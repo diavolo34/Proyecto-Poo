@@ -29,7 +29,7 @@ public class NotificadorBrevo extends NotificadorCorreo {
 
     @Override
     protected void enviar(Correo correo) {
-        String cuerpo = "{\"sender\":{\"name\":\"ConstruTrack\",\"email\":" + Json.texto(remitente) + "},"
+        String cuerpo = "{\"sender\":{\"name\":\"ConstruTrack · AteStackDev\",\"email\":" + Json.texto(remitente) + "},"
                 + "\"to\":[{\"email\":" + Json.texto(correo.para()) + "}],"
                 + "\"subject\":" + Json.texto(correo.asunto()) + ","
                 + "\"htmlContent\":" + Json.texto(correo.html()) + ","

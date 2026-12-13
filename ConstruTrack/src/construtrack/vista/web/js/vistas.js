@@ -137,7 +137,7 @@ async function vistaAsistencia() {
           ${hoy ? `<span class="suave pequeno">Entraste hoy a las ${esc(hoy.horaEntrada)}${hoy.tarde ? ' (tarde)' : ''}</span>` : ''}</div>
         <p class="suave pequeno">Horario: ${esc(textoDias(u.horario.dias))}, de ${esc(u.horario.horaEntrada)} a ${esc(u.horario.horaSalida)}
           ${u.puesto ? ' · ' + esc(u.puesto) : ''}${u.obra ? ' · Proyecto: ' + esc(u.obra) : ''}${u.supervisor ? ' · Supervisor: ' + esc(u.supervisor.nombre) : ''}</p>
-        <p class="pequeno control-marca">Al marcar se registra tu ubicación${u.controlObra && u.controlObra.exigeCodigo ? ' y se pide el código QR del proyecto' : ''}.
+        <p class="pequeno control-marca">Al marcar entrada se toma una <strong>foto verificada con GPS y dirección del sitio</strong>${u.controlObra && u.controlObra.exigeCodigo ? ' junto al código QR del proyecto' : ''}.
           ${u.rol === 'Gerente' ? '' : 'Si no permites la ubicación, la marca queda por confirmar hasta que la revise tu supervisor.'}</p>
         <div class="acciones" style="justify-content:flex-start">
           <button class="btn btn-primario" id="marcar-entrada" ${u.presente || incapacidad ? 'disabled' : ''}>Marcar entrada</button>
@@ -155,11 +155,11 @@ async function vistaAsistencia() {
     </div>
     <section class="tarjeta" style="margin-top:16px"><h2>Historial reciente</h2>
       <div class="tabla-contenedor"><table>
-        <thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Llegada</th><th>Horas</th><th>Extra</th><th>Control</th><th>Ubicación</th></tr></thead>
+        <thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Llegada</th><th>Horas</th><th>Extra</th><th>Control</th><th>Ubicación y foto</th></tr></thead>
         <tbody>${u.asistencias.map((a) => `<tr><td>${fecha(a.fecha)}</td><td>${esc(a.horaEntrada)}</td>
           <td>${a.horaSalida ? esc(a.horaSalida) : chip('En curso', 'azul')}</td>
           <td>${a.tarde ? chip('Tarde', 'amarillo') : chip('Puntual', 'verde')}</td><td>${horas(a)}</td><td>${extra(a)}</td>
-          <td>${chipControl(a)}</td><td>${Mapa.boton(a.ubicacionEntrada, 'Entrada del ' + fecha(a.fecha))}</td></tr>`).join('')
+          <td>${chipControl(a)}</td><td style="white-space:nowrap">${Mapa.boton(a.ubicacionEntrada, 'Entrada del ' + fecha(a.fecha))}${FotoAsistencia.boton(a, 'Foto de entrada · ' + fecha(a.fecha))}</td></tr>`).join('')
           || '<tr><td colspan="8" class="vacio">Aún no tienes jornadas registradas. Marca tu primera entrada.</td></tr>'}</tbody>
       </table></div></section>
     <div class="rejilla-2" style="margin-top:16px">
@@ -176,7 +176,7 @@ async function vistaAsistencia() {
     </div>`;
   const marcar = async (tipo, codigo) => {
     try {
-      const respuesta = await Marcacion.marcar(tipo, u.controlObra, codigo);
+      const respuesta = await Marcacion.marcar(tipo, u.controlObra, codigo, u);
       if (!respuesta) return;
       aviso(respuesta.mensaje, respuesta.mensaje.includes('por confirmar') ? 'aviso' : 'ok');
       await vistaAsistencia();
@@ -303,7 +303,7 @@ async function vistaSupervision() {
       ${ubicaciones.length ? `<div class="tabla-contenedor"><table><thead><tr><th>Persona</th><th>Proyecto</th><th>Entrada</th><th>Salida</th>
         <th>Control</th></tr></thead><tbody>
         ${ubicaciones.map((m) => `<tr><td>${esc(m.nombre)}</td><td>${esc(m.obra ? m.obra.nombre : '—')}</td>
-          <td>${esc(m.jornada.horaEntrada)}<br>${Mapa.boton(m.jornada.ubicacionEntrada, 'Entrada de ' + m.nombre, m.obra)}${distanciaObra(m.jornada.ubicacionEntrada, m.obra)}</td>
+          <td>${esc(m.jornada.horaEntrada)}<br>${Mapa.boton(m.jornada.ubicacionEntrada, 'Entrada de ' + m.nombre, m.obra)}${FotoAsistencia.boton(m.jornada, 'Entrada de ' + m.nombre)}${distanciaObra(m.jornada.ubicacionEntrada, m.obra)}</td>
           <td>${m.jornada.horaSalida ? esc(m.jornada.horaSalida) + '<br>' + Mapa.boton(m.jornada.ubicacionSalida, 'Salida de ' + m.nombre, m.obra)
             + distanciaObra(m.jornada.ubicacionSalida, m.obra) : chip('En curso', 'azul')}</td>
           <td>${chipControl(m.jornada)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="suave">Nadie marcó ese día.</p>'}</section>
@@ -313,7 +313,7 @@ async function vistaSupervision() {
       ${marcas.length ? `<div class="tabla-contenedor"><table><thead><tr><th>Persona</th><th>Proyecto</th><th>Fecha</th>
         <th>Entrada – salida</th><th>Motivo</th><th><span class="solo-lector">Acciones</span></th></tr></thead><tbody>
         ${marcas.map((m) => `<tr><td>${esc(m.nombre)}</td><td>${esc(m.obra || '—')}</td><td>${fecha(m.fecha)}</td>
-          <td>${esc(m.horaEntrada)} – ${esc(m.horaSalida || '…')}</td><td>${esc(m.motivo)}<br>${Mapa.boton(m.ubicacionEntrada, 'Entrada de ' + m.nombre, m.obraMapa)}</td>
+          <td>${esc(m.horaEntrada)} – ${esc(m.horaSalida || '…')}</td><td>${esc(m.motivo)}<br>${Mapa.boton(m.ubicacionEntrada, 'Entrada de ' + m.nombre, m.obraMapa)}${FotoAsistencia.boton(m, 'Entrada de ' + m.nombre + ' · ' + fecha(m.fecha))}</td>
           <td style="white-space:nowrap"><button class="btn btn-exito btn-chico" data-marca="CONFIRMADA" data-cedula="${esc(m.cedula)}" data-fecha="${esc(m.fecha)}" data-entrada="${esc(m.horaEntrada)}">Confirmar</button>
             <button class="btn btn-peligro btn-chico" data-marca="RECHAZADA" data-cedula="${esc(m.cedula)}" data-fecha="${esc(m.fecha)}" data-entrada="${esc(m.horaEntrada)}">Rechazar</button></td></tr>`).join('')}
         </tbody></table></div>` : '<p class="suave">No hay marcas por confirmar.</p>'}</section>
@@ -335,7 +335,7 @@ async function vistaSupervision() {
           <option value="asistencia">Asistencia</option><option value="puntualidad">Puntualidad</option>
           <option value="permisos">Permisos y reposos</option><option value="reportes-obra">Reportes de proyecto</option></select></div>
         <div class="campo" style="margin:0"><label for="formato-reporte">Formato</label><select id="formato-reporte">
-          <option value="csv">Excel (CSV)</option><option value="txt">Texto</option></select></div>
+          <option value="xlsx">Excel con fotos (.xlsx)</option><option value="csv">Excel ligero (CSV)</option><option value="txt">Texto</option></select></div>
         <div class="campo" style="margin:0"><label for="periodo-reporte">Período</label><select id="periodo-reporte">
           <option value="${esc(periodo)}">El elegido arriba</option><option value="todo">Todo el historial</option></select></div>
         <button class="btn btn-primario" id="descargar-reporte">Descargar reporte</button>
@@ -500,11 +500,11 @@ async function historialPersona(cedula) {
       ${u.fechaIngreso ? ' · En la empresa desde el ' + fecha(u.fechaIngreso) : ''}</p>
       <div class="pestanas" role="tablist">${pestanas.map(([id, texto], i) => `<button type="button" role="tab" class="pestana${i ? '' : ' activa'}"
         aria-selected="${i ? 'false' : 'true'}" data-pestana="${id}">${esc(texto)}</button>`).join('')}</div>
-      <div id="h-asistencia" role="tabpanel"><div class="tabla-contenedor"><table><thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Llegada</th><th>Horas</th><th>Extra</th><th>Ubicación</th></tr></thead><tbody>
+      <div id="h-asistencia" role="tabpanel"><div class="tabla-contenedor"><table><thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Llegada</th><th>Horas</th><th>Extra</th><th>Ubicación y foto</th></tr></thead><tbody>
       ${u.asistencias.map((a) => `<tr><td>${fecha(a.fecha)}</td><td>${esc(a.horaEntrada)}</td><td>${esc(a.horaSalida || 'En curso')}</td>
         <td>${a.tarde ? chip('Tarde', 'amarillo') : chip('Puntual', 'verde')}</td><td>${a.horaSalida ? formatoHoras(a.minutos) : '—'}</td>
         <td>${a.minutosExtra ? '+' + formatoHoras(a.minutosExtra) + ' · ' + esc(a.estadoExtra) : '—'}</td>
-        <td>${Mapa.boton(a.ubicacionEntrada, 'Entrada de ' + u.nombre + ' · ' + fecha(a.fecha))}</td></tr>`).join('')
+        <td style="white-space:nowrap">${Mapa.boton(a.ubicacionEntrada, 'Entrada de ' + u.nombre + ' · ' + fecha(a.fecha))}${FotoAsistencia.boton(a, 'Entrada de ' + u.nombre + ' · ' + fecha(a.fecha))}</td></tr>`).join('')
         || '<tr><td colspan="7" class="vacio">Sin jornadas registradas.</td></tr>'}</tbody></table></div></div>
       <div id="h-ausencias" role="tabpanel" class="oculto">${ausencias.length ? `<ul class="lista-simple">${ausencias.map((a) => `<li><span>${fecha(a.fecha)}</span>
         ${chip(a.tipo, a.tipo === 'Incapacidad' ? 'morado' : a.justificada ? 'azul' : 'rojo')}</li>`).join('')}</ul>`

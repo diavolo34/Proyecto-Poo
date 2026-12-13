@@ -17,7 +17,9 @@ public class ControladorReportes implements ControladorWeb {
 
     private Respuesta descargar(Peticion p) {
         Exportacion exportacion = supervision.exportar(p.usuario(), p.parametro("tipo"),
-                p.consulta("formato", "csv"), p.consulta("periodo", "ultimos7"));
-        return Respuesta.descarga(exportacion.contenido(), exportacion.mime(), exportacion.nombreArchivo());
+                p.consulta("formato", "xlsx"), p.consulta("periodo", "ultimos7"));
+        return exportacion.esBinaria()
+                ? Respuesta.descargaBinaria(exportacion.bytes(), exportacion.mime(), exportacion.nombreArchivo())
+                : Respuesta.descarga(exportacion.contenido(), exportacion.mime(), exportacion.nombreArchivo());
     }
 }

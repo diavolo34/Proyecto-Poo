@@ -98,4 +98,12 @@ public class ServicioAutenticacion extends ServicioBase {
         Empresa demo = plataforma.empresaDemo();
         return demo == null ? "ConstruTrack" : demo.getNombre();
     }
+
+    public long ahoraEpochMs() {
+        return reloj.millis();
+    }
+
+    public String zonaId() {
+        return reloj.getZone().getId();
+    }
 }

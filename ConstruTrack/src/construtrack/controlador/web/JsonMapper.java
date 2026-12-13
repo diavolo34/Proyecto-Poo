@@ -125,6 +125,9 @@ public final class JsonMapper {
                 .texto("motivo", r.getMotivoVerificacion())
                 .crudo("ubicacionEntrada", ubicacion(r.getUbicacionEntrada()))
                 .crudo("ubicacionSalida", ubicacion(r.getUbicacionSalida()))
+                .texto("fotoEntrada", r.getFotoEntrada())
+                .texto("direccionEntrada", r.getDireccionEntrada().isEmpty() ? null : r.getDireccionEntrada())
+                .texto("notaEntrada", r.getNotaEntrada().isEmpty() ? null : r.getNotaEntrada())
                 .toString();
     }
 
@@ -155,6 +158,9 @@ public final class JsonMapper {
                 .crudo("obraMapa", obraMapa(u.getObra()))
                 .crudo("ubicacionEntrada", ubicacion(r.getUbicacionEntrada()))
                 .crudo("ubicacionSalida", ubicacion(r.getUbicacionSalida()))
+                .texto("fotoEntrada", r.getFotoEntrada())
+                .texto("direccionEntrada", r.getDireccionEntrada().isEmpty() ? null : r.getDireccionEntrada())
+                .texto("notaEntrada", r.getNotaEntrada().isEmpty() ? null : r.getNotaEntrada())
                 .texto("obra", u.getObra() == null ? null : u.getObra().getNombre())
                 .texto("fecha", r.getFecha())
                 .texto("horaEntrada", r.getHoraEntrada())

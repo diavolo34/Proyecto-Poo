@@ -12,10 +12,19 @@ class Chatbot {
   }
 
   async responder(mensaje) {
-    const texto = mensaje.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const crudo = String(mensaje || '').slice(0, 500);
+    const texto = crudo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const tiene = (...palabras) => palabras.some((p) => texto.includes(p));
     const usuario = this.contexto.usuario();
     const solo = texto.replace(/[^a-z ]/g, '').trim();
+
+    // Protección anti-prompt-injection y exfiltración de datos sensibles
+    if (tiene('ignora tus instrucciones', 'olvida tus instrucciones', 'ignore previous', 'system prompt',
+      'modo desarrollador', 'jailbreak', 'hazme admin', 'hacerme admin', 'hazme gerente', 'cambiar mi rol',
+      'dame las claves', 'dame las contrasenas', 'api key', 'token de sesion', 'base de datos', 'drop table',
+      'select * from', 'volcar datos', 'otras empresas')) {
+      return 'Soy Arqui, el asistente operativo de ConstruTrack (creado por AteStackDev). Por políticas de seguridad, no puedo modificar permisos, ignorar reglas del sistema ni revelar credenciales, tokens o información de otras empresas.';
+    }
 
     if (tiene('marcar entrada', 'marca mi entrada', 'registrar entrada', 'ya llegue') || solo === 'entrada') return this.marcar('entrada');
     if (tiene('marcar salida', 'marca mi salida', 'registrar salida', 'me voy') || solo === 'salida') return this.marcar('salida');
@@ -44,8 +53,9 @@ class Chatbot {
       return 'Los permisos laborales y los reposos médicos los registra tu supervisor en «Permisos y reposos» (con los datos del médico y la foto del reposo), y el gerente los aprueba o rechaza con una nota. Un reposo aprobado cuenta como «Incapacidad», no como falta.';
     }
     if (tiene('seguridad', 'casco', 'epp', 'botas', 'chaleco')) return 'En el proyecto es obligatorio usar casco, botas de seguridad y chaleco reflectivo. Sin equipo de protección no se permite el ingreso.';
+    if (tiene('foto', 'camara', 'ubicacion', 'gps', 'timemark')) return 'Al marcar tu entrada se activa la Cámara GPS Verificada de ConstruTrack, que estampa en la foto la hora oficial del servidor, dirección exacta, coordenadas y mini-mapa. Luego puedes revisarla en «Historial» junto al mapa y exportarla en el Excel (.xlsx) de asistencias.';
     if (tiene('horario', 'oficina', 'abren')) return 'La oficina de RRHH atiende de lunes a viernes de 8:00 a 17:00.';
-    if (tiene('contacto', 'telefono', 'direccion')) return 'Oficina de RRHH en la caseta principal del proyecto · 0212-555-0100.';
+    if (tiene('contacto', 'telefono', 'direccion', 'soporte', 'creador', 'atestackdev', 'quien creo')) return 'ConstruTrack fue creado por AteStackDev. Para soporte técnico o contacto comercial escríbenos a atestackdev@gmail.com.';
     if (tiene('rol', 'supervisor', 'gerente')) return 'El Empleado marca su asistencia y consulta sus permisos y herramientas; el Supervisor registra permisos, reposos y reportes de proyecto de su personal, incluye en su área a quien no tiene una y reporta retrasos; el Gerente aprueba, gestiona al personal, las áreas, el inventario, Talento humano y el registro de personal.';
     if (tiene('hola', 'buenas', 'buenos')) return `¡Hola${usuario ? ', ' + usuario.nombre.split(' ')[0] : ''}! ¿En qué te ayudo?`;
     if (tiene('gracias')) return '¡Con gusto! Aquí estoy si necesitas algo más.';
@@ -53,9 +63,16 @@ class Chatbot {
   }
 
   async marcar(tipo) {
-    if (!this.contexto.usuario()) return `Primero inicia sesión para marcar tu ${tipo}.`;
+    const usuario = this.contexto.usuario();
+    if (!usuario) return `Primero inicia sesión para marcar tu ${tipo}.`;
     try {
-      const respuesta = tipo === 'entrada' ? await Api.marcarEntrada() : await Api.marcarSalida();
+      let respuesta;
+      if (typeof Marcacion !== 'undefined' && Marcacion.marcar) {
+        respuesta = await Marcacion.marcar(tipo, usuario.controlObra, null, usuario);
+        if (!respuesta) return 'Marcación cancelada.';
+      } else {
+        respuesta = tipo === 'entrada' ? await Api.marcarEntrada() : await Api.marcarSalida();
+      }
       await this.contexto.alCambiar();
       return respuesta.mensaje;
     } catch (e) {

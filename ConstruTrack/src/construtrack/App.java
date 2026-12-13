@@ -9,9 +9,13 @@ import construtrack.persistencia.AlmacenArchivo;
 import construtrack.persistencia.AlmacenArchivos;
 import construtrack.persistencia.AlmacenArchivosCarpeta;
 import construtrack.persistencia.AlmacenArchivosDrive;
+import construtrack.persistencia.AlmacenArchivosSql;
 import construtrack.persistencia.AlmacenMemoria;
 import construtrack.persistencia.AlmacenUpstash;
+import construtrack.persistencia.BaseDatosSql;
 import construtrack.persistencia.GeneradorDatosPrueba;
+import construtrack.persistencia.RepositorioDatos;
+import construtrack.persistencia.RepositorioSql;
 import construtrack.persistencia.RepositorioTexto;
 import construtrack.servicio.Notificador;
 import construtrack.servicio.NotificadorBrevo;
@@ -19,11 +23,16 @@ import construtrack.servicio.NotificadorConsola;
 import construtrack.servicio.NotificadorGmail;
 import construtrack.servicio.Servicios;
 import java.awt.GraphicsEnvironment;
+import java.io.IOException;
 import java.net.BindException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -44,15 +53,19 @@ public final class App {
         String claveDemo = entorno("DEMO_CLAVE", "");
 
         FabricaNovedades fabrica = FabricaNovedades.conTiposPorDefecto();
-        RepositorioTexto repositorio = new RepositorioTexto(almacen(),
-                modoDemo ? new GeneradorDatosPrueba(reloj, fabrica) : () -> null, fabrica);
+        BaseDatosSql baseSql = baseDatosSql();
+        java.util.function.Supplier<construtrack.modelo.Empresa> datosIniciales =
+                modoDemo ? new GeneradorDatosPrueba(reloj, fabrica) : () -> null;
+        RepositorioDatos repositorio = baseSql != null
+                ? new RepositorioSql(baseSql, datosIniciales, fabrica)
+                : new RepositorioTexto(almacen(), datosIniciales, fabrica);
         Plataforma plataforma = repositorio.cargar();
         ExecutorService correos = Executors.newSingleThreadExecutor(tarea -> {
             Thread hilo = new Thread(tarea, "envio-correos");
             hilo.setDaemon(true);
             return hilo;
         });
-        AlmacenArchivos archivos = almacenArchivos();
+        AlmacenArchivos archivos = baseSql != null ? new AlmacenArchivosSql(baseSql) : almacenArchivos();
         Servicios servicios = new Servicios(plataforma, repositorio, reloj, repositorio.siguienteIdNovedad(),
                 notificador(puerto), correos, archivos);
         Servicios demo = claveDemo.isEmpty() ? null : demoPrivada(reloj, fabrica);
@@ -67,8 +80,8 @@ public final class App {
             return;
         }
         web.iniciar();
-        System.out.println("ConstruTrack listo en " + web.getUrl()
-                + " (" + plataforma.listarEmpresas().size() + " empresa(s), datos en " + repositorio.getAlmacen().descripcion()
+        System.out.println("ConstruTrack · AteStackDev listo en " + web.getUrl()
+                + " (" + plataforma.listarEmpresas().size() + " empresa(s), datos en " + repositorio.descripcionAlmacen()
                 + ", correo " + (servicios.invitaciones().correoReal() ? "real activado" : "solo registrado en consola")
                 + ", adjuntos en " + archivos.descripcion()
                 + ", " + (modoDemo ? "modo demostración" : "modo producción")
@@ -94,17 +107,25 @@ public final class App {
             return new NotificadorGmail(script, claveScript, sitio);
         }
         String clave = entorno("BREVO_API_KEY", "");
-        String remitente = entorno("CORREO_REMITENTE", "");
+        String remitente = entorno("CORREO_REMITENTE", "atestackdev@gmail.com");
         if (!clave.isEmpty() && !remitente.isEmpty()) {
             return new NotificadorBrevo(NotificadorBrevo.API, clave, remitente, sitio);
         }
         return new NotificadorConsola(sitio);
     }
 
+    private static BaseDatosSql baseDatosSql() {
+        String urlBd = entorno("DATABASE_URL", "");
+        if (urlBd.isEmpty()) {
+            return null;
+        }
+        return new BaseDatosSql(urlBd, entorno("DB_USER", ""), entorno("DB_PASSWORD", ""));
+    }
+
     private static AlmacenArchivos almacenArchivos() {
         String script = entorno("GMAIL_SCRIPT_URL", "");
         String claveScript = entorno("GMAIL_SCRIPT_CLAVE", "");
-        if (!script.isEmpty() && !claveScript.isEmpty() && !"false".equalsIgnoreCase(entorno("ADJUNTOS_EN_DRIVE", "true"))) {
+        if (!script.isEmpty() && !claveScript.isEmpty() && "true".equalsIgnoreCase(entorno("ADJUNTOS_EN_DRIVE", "false"))) {
             return new AlmacenArchivosDrive(script, claveScript);
         }
         return new AlmacenArchivosCarpeta(Path.of(entorno("ADJUNTOS", "adjuntos_construtrack")));
@@ -119,8 +140,41 @@ public final class App {
         return new AlmacenArchivo(Path.of(entorno("DATOS", "datos_construtrack.txt")));
     }
 
+    private static final Map<String, String> ARCHIVO_ENV = cargarArchivoEnv();
+
     private static String entorno(String nombre, String porDefecto) {
         String valor = System.getenv(nombre);
+        if (valor == null || valor.isBlank()) {
+            valor = ARCHIVO_ENV.get(nombre);
+        }
         return valor == null || valor.isBlank() ? porDefecto : valor;
+    }
+
+    private static Map<String, String> cargarArchivoEnv() {
+        Map<String, String> mapa = new HashMap<>();
+        for (Path candidato : new Path[] { Path.of(".env"), Path.of("..", ".env") }) {
+            if (Files.isRegularFile(candidato)) {
+                try {
+                    for (String linea : Files.readAllLines(candidato, StandardCharsets.UTF_8)) {
+                        String limpia = linea.trim();
+                        if (limpia.isEmpty() || limpia.startsWith("#")) {
+                            continue;
+                        }
+                        int igual = limpia.indexOf('=');
+                        if (igual > 0) {
+                            String clave = limpia.substring(0, igual).trim();
+                            String valor = limpia.substring(igual + 1).trim();
+                            if ((valor.startsWith("\"") && valor.endsWith("\""))
+                                    || (valor.startsWith("'") && valor.endsWith("'"))) {
+                                valor = valor.substring(1, valor.length() - 1);
+                            }
+                            mapa.putIfAbsent(clave, valor);
+                        }
+                    }
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        return mapa;
     }
 }

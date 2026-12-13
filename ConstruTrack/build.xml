@@ -70,4 +70,17 @@
     nbproject/build-impl.xml file. 
 
     -->
+
+    <!-- Test Project (Alt+F6): ejecuta las pruebas JUnit 5 con el jar incluido en lib/,
+         sin depender de la biblioteca JUnit instalada en NetBeans. -->
+    <target name="test" depends="init,compile-test" description="Ejecuta todas las pruebas JUnit 5">
+        <java jar="lib/junit-platform-console-standalone-1.10.2.jar" fork="true" failonerror="true" dir="${basedir}">
+            <arg value="execute"/>
+            <arg value="--disable-banner"/>
+            <arg value="--details=tree"/>
+            <arg value="--class-path"/>
+            <arg path="${build.classes.dir}${path.separator}${build.test.classes.dir}"/>
+            <arg value="--scan-class-path"/>
+        </java>
+    </target>
 </project>

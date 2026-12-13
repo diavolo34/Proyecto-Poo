@@ -1,22 +1,22 @@
 const ILUSTRACION_IZQUIERDA = `<svg viewBox="0 0 400 420" aria-hidden="true">
-  <rect x="0" y="250" width="400" height="170" fill="#1d7afc"/><rect x="0" y="300" width="400" height="120" fill="#0c66e4"/>
-  <rect x="40" y="150" width="70" height="150" fill="#e9f2ff"/><rect x="130" y="90" width="80" height="210" fill="#fff"/>
-  <rect x="230" y="170" width="60" height="130" fill="#e9f2ff"/>
-  ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="146" y="${110 + i * 30}" width="18" height="14" fill="#85b8ff"/><rect x="176" y="${110 + i * 30}" width="18" height="14" fill="#85b8ff"/>`).join('')}
-  <rect x="318" y="40" width="6" height="260" fill="#fca700"/><rect x="230" y="40" width="150" height="6" fill="#fca700"/>
-  <rect x="250" y="46" width="2" height="60" fill="#fca700"/><rect x="242" y="104" width="18" height="14" fill="#fca700"/>
-  <circle cx="70" cy="290" r="9" fill="#172b4d"/><rect x="62" y="298" width="16" height="30" rx="4" fill="#fca700"/>
+  <rect x="0" y="250" width="400" height="170" fill="#1E4E79"/><rect x="0" y="300" width="400" height="120" fill="#0F172A"/>
+  <rect x="40" y="150" width="70" height="150" fill="#E2E8F0"/><rect x="130" y="90" width="80" height="210" fill="#fff"/>
+  <rect x="230" y="170" width="60" height="130" fill="#E2E8F0"/>
+  ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="146" y="${110 + i * 30}" width="18" height="14" fill="#64748B"/><rect x="176" y="${110 + i * 30}" width="18" height="14" fill="#1E4E79"/>`).join('')}
+  <rect x="318" y="40" width="6" height="260" fill="#E07A1F"/><rect x="230" y="40" width="150" height="6" fill="#E07A1F"/>
+  <rect x="250" y="46" width="2" height="60" fill="#E07A1F"/><rect x="242" y="104" width="18" height="14" fill="#E07A1F"/>
+  <circle cx="70" cy="290" r="9" fill="#0F172A"/><rect x="62" y="298" width="16" height="30" rx="4" fill="#E07A1F"/>
 </svg>`;
 
 const ILUSTRACION_DERECHA = `<svg viewBox="0 0 400 420" aria-hidden="true">
-  <rect x="0" y="260" width="400" height="160" fill="#1d7afc"/><rect x="0" y="310" width="400" height="110" fill="#0c66e4"/>
-  <rect x="120" y="110" width="200" height="190" rx="6" fill="#fff" stroke="#dcdfe4"/>
-  <rect x="136" y="128" width="50" height="8" rx="3" fill="#44546f"/>
-  ${[0, 1, 2].map((c) => `<rect x="${136 + c * 60}" y="146" width="52" height="140" rx="4" fill="#f1f2f4"/>
-    <rect x="${140 + c * 60}" y="${156}" width="44" height="30" rx="3" fill="#fff"/><rect x="${144 + c * 60}" y="${176}" width="8" height="6" fill="${['#0c66e4', '#6a9a23', '#fca700'][c]}"/>`).join('')}
-  <circle cx="300" cy="120" r="38" fill="none" stroke="#0c66e4" stroke-width="10"/>
-  <rect x="320" y="150" width="14" height="60" rx="6" transform="rotate(-40 327 180)" fill="#0c66e4"/>
-  <rect x="285" y="112" width="30" height="12" rx="4" fill="#fca700"/>
+  <rect x="0" y="260" width="400" height="160" fill="#1E4E79"/><rect x="0" y="310" width="400" height="110" fill="#0F172A"/>
+  <rect x="120" y="110" width="200" height="190" rx="6" fill="#fff" stroke="#E2E8F0"/>
+  <rect x="136" y="128" width="50" height="8" rx="3" fill="#64748B"/>
+  ${[0, 1, 2].map((c) => `<rect x="${136 + c * 60}" y="146" width="52" height="140" rx="4" fill="#F8FAFC"/>
+    <rect x="${140 + c * 60}" y="${156}" width="44" height="30" rx="3" fill="#fff"/><rect x="${144 + c * 60}" y="${176}" width="8" height="6" fill="${['#1E4E79', '#16a34a', '#E07A1F'][c]}"/>`).join('')}
+  <circle cx="300" cy="120" r="38" fill="none" stroke="#1E4E79" stroke-width="10"/>
+  <rect x="320" y="150" width="14" height="60" rx="6" transform="rotate(-40 327 180)" fill="#1E4E79"/>
+  <rect x="285" y="112" width="30" height="12" rx="4" fill="#E07A1F"/>
 </svg>`;
 
 function marcoAcceso(contenido) {
@@ -25,7 +25,9 @@ function marcoAcceso(contenido) {
     <main class="acceso-caja" id="principal">
       <a class="marca" href="index.html">${LOGO} ConstruTrack</a>
       ${contenido}
-      <div class="acceso-pie"><a href="index.html">Volver a la portada</a></div>
+      <div class="acceso-pie"><a href="index.html">Volver a la portada</a>
+        <div class="pequeno suave" style="margin-top:10px">Creado por <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+      </div>
     </main>
     <div class="acceso-lado">${ILUSTRACION_DERECHA}</div>
   </div>`;

@@ -79,8 +79,8 @@ const Modal = {
 };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && Modal.abierto()) Modal.cerrar(); });
 
-const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0c66e4"/>
-  <path d="M8 23V13l8-5 8 5v10h-5v-6h-6v6z" fill="#fff"/><rect x="21" y="6" width="3" height="7" fill="#fca700"/></svg>`;
+const LOGO = `<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1E4E79"/>
+  <path d="M8 23V13l8-5 8 5v10h-5v-6h-6v6z" fill="#fff"/><rect x="21" y="6" width="3" height="7" fill="#E07A1F"/></svg>`;
 
 document.addEventListener('input', (evento) => {
   const campo = evento.target;
@@ -254,6 +254,50 @@ document.addEventListener('click', (evento) => {
   if (!boton) return;
   const datos = JSON.parse(boton.dataset.mapa);
   Mapa.abrir(datos.punto, datos.titulo, datos.obra);
+});
+
+const FotoAsistencia = {
+  boton(registro, titulo) {
+    if (!registro || !registro.fotoEntrada) {
+      return '<span class="pequeno suave" style="margin-left:6px">· Sin foto</span>';
+    }
+    const payload = {
+      id: registro.fotoEntrada,
+      titulo: titulo || 'Foto verificada de entrada',
+      direccion: registro.direccionEntrada || '',
+      nota: registro.notaEntrada || '',
+      ubicacion: registro.ubicacionEntrada || null,
+    };
+    return `<button type="button" class="btn btn-enlace btn-chico" style="margin-left:6px" data-foto-marca='${esc(JSON.stringify(payload))}'>📷 Ver foto</button>`;
+  },
+  async abrir(datos) {
+    try {
+      const archivo = await Api.archivo(datos.id);
+      const url = URL.createObjectURL(archivo.datos);
+      const u = datos.ubicacion;
+      const coords = u ? `${Number(u.latitud).toFixed(6)}, ${Number(u.longitud).toFixed(6)}${u.precision ? ` (±${Math.round(u.precision)} m)` : ''}` : '';
+      Modal.abrir(datos.titulo || archivo.nombre, `
+        <div class="vista-documento"><img src="${url}" alt="${esc(datos.titulo || archivo.nombre)}"></div>
+        ${(datos.direccion || datos.nota || coords) ? `<div class="ficha-evidencia-gps">
+          ${datos.direccion ? `<div><strong>Sitio detectado:</strong> ${esc(datos.direccion)}</div>` : ''}
+          ${coords ? `<div><strong>Coordenadas GPS:</strong> ${esc(coords)}</div>` : ''}
+          ${datos.nota ? `<div><strong>Nota en obra:</strong> ${esc(datos.nota)}</div>` : ''}
+        </div>` : ''}
+        <div class="acciones">
+          ${u ? `<a class="btn btn-secundario" href="${Mapa.enlace(u)}" target="_blank" rel="noopener noreferrer">📍 Abrir ubicación</a>` : ''}
+          <a class="btn btn-secundario" href="${url}" download="${esc(archivo.nombre)}">Descargar foto</a>
+          <button type="button" class="btn btn-primario" data-cerrar>Cerrar</button>
+        </div>`, () => URL.revokeObjectURL(url));
+    } catch (e) {
+      aviso(e.message, 'error');
+    }
+  },
+};
+
+document.addEventListener('click', (evento) => {
+  const boton = evento.target.closest && evento.target.closest('[data-foto-marca]');
+  if (!boton) return;
+  FotoAsistencia.abrir(JSON.parse(boton.dataset.fotoMarca));
 });
 
 function confirmar(titulo, mensaje, textoBoton, peligro) {

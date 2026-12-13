@@ -22,6 +22,33 @@ $('#form-empezar').addEventListener('submit', (evento) => {
   location.href = 'app.html#registro' + (correo ? '?correo=' + encodeURIComponent(correo) : '');
 });
 
+// Pestañas interactivas de Soluciones (estilo GeoVictoria)
+document.querySelectorAll('[data-solucion]').forEach((boton) => {
+  boton.addEventListener('click', () => {
+    const destino = boton.dataset.solucion;
+    document.querySelectorAll('[data-solucion]').forEach((b) => {
+      const activo = b === boton;
+      b.classList.toggle('activo', activo);
+      b.setAttribute('aria-selected', String(activo));
+      const panel = document.getElementById(b.dataset.solucion);
+      if (panel) panel.classList.toggle('oculto', !activo);
+    });
+  });
+});
+
+// Selector interactivo del Tutorial paso a paso por rol
+document.querySelectorAll('[data-tutorial]').forEach((boton) => {
+  boton.addEventListener('click', () => {
+    document.querySelectorAll('[data-tutorial]').forEach((b) => {
+      const activo = b === boton;
+      b.classList.toggle('activo', activo);
+      b.setAttribute('aria-selected', String(activo));
+      const panel = document.getElementById(b.dataset.tutorial);
+      if (panel) panel.classList.toggle('oculto', !activo);
+    });
+  });
+});
+
 const cifra = (valor, texto) =>
   `<div class="lp-cifra"><span class="lp-cifra-valor">${esc(valor)}</span><span class="lp-cifra-texto">${esc(texto)}</span></div>`;
 
@@ -29,29 +56,31 @@ const cifra = (valor, texto) =>
   const estado = $('#estado-servidor');
   await Api.conectar((intento, segundos) => {
     if (intento === 2) {
-      estado.innerHTML = '<span class="girando"></span> Despertando el servidor (puede tardar hasta un minuto)…';
+      estado.innerHTML = '<span class="girando"></span> Despertando servidor…';
     } else if (intento > 2) {
-      estado.innerHTML = `<span class="girando"></span> Despertando el servidor… ${segundos} s`;
+      estado.innerHTML = `<span class="girando"></span> Conectando (${segundos} s)…`;
     }
   });
-  estado.innerHTML = '<span class="chip chip-verde">● Sistema en línea</span>';
+  estado.innerHTML = '<span style="color:#4ade80">●</span> Servidor en línea';
   try {
     const datos = await Api.publico();
     const promedio = typeof datos.avancePromedio === 'number' ? datos.avancePromedio
       : Math.round(datos.obras.reduce((s, o) => s + o.avance, 0) / Math.max(1, datos.obras.length));
     const obrasActivas = typeof datos.obrasActivas === 'number' ? datos.obrasActivas : datos.obras.length;
     const cifras = [
-      [datos.personal, 'Personas registradas'],
-      [datos.presentes, 'En el proyecto ahora'],
+      [datos.personal, 'Colaboradores registrados'],
+      [datos.presentes, 'En obra en este momento'],
       [obrasActivas, 'Proyectos activos'],
-      [promedio + '%', 'Avance promedio del plazo'],
+      [promedio + '%', 'Avance promedio de cronograma'],
     ];
 
-    if (typeof datos.empresas === 'number') cifras.unshift([datos.empresas, datos.empresas === 1 ? 'Empresa usa ConstruTrack' : 'Empresas usan ConstruTrack']);
+    if (typeof datos.empresas === 'number') {
+      cifras.unshift([datos.empresas, datos.empresas === 1 ? 'Empresa activa en plataforma' : 'Empresas activas en plataforma']);
+    }
     $('#cifras').innerHTML = datos.empresas === 0
-      ? `<div class="lp-primera"><p class="lp-primera-titulo">Sé la primera empresa en usar ConstruTrack</p>
-          <p>Crea tu empresa en dos minutos, registra tus proyectos y suma a tu personal con un código de registro.</p>
-          <a class="btn btn-primario" href="app.html#registro?tipo=gerente">Crear mi empresa</a></div>`
+      ? `<div class="lp-primera"><p class="lp-primera-titulo">Plataforma lista para producción corporativa</p>
+          <p>Registra tu constructora en menos de dos minutos, configura tus proyectos con geocerca GPS e invita a tu equipo con códigos únicos.</p>
+          <a class="btn btn-primario btn-grande" href="app.html#registro?tipo=gerente">Registrar mi empresa</a></div>`
       : cifras.map(([valor, texto]) => cifra(valor, texto)).join('');
     $('#lista-obras').innerHTML = datos.obras.map((o) => `
       <article class="lp-obra">
@@ -59,14 +88,14 @@ const cifra = (valor, texto) =>
           <div><h4>${esc(o.nombre)}</h4><p>${esc(o.ubicacion)}</p></div></div>
         <div class="barra-avance" role="progressbar" aria-valuenow="${o.avance}" aria-valuemin="0" aria-valuemax="100"
           aria-label="Avance del plazo de ${esc(o.nombre)}"><span style="width:${o.avance}%"></span></div>
-        <p class="lp-obra-pie"><strong>${o.avance}%</strong> del plazo · fin estimado ${fecha(o.finEstimado)}</p>
+        <p class="lp-obra-pie"><strong>${o.avance}%</strong> del plazo · conclusión estimada ${fecha(o.finEstimado)}</p>
       </article>`).join('')
-      || `<p class="lp-sin-obras">Los proyectos de cada empresa son privados: solo los ve su personal.
-        <a href="app.html#registro?tipo=gerente">Crea tu empresa</a> y registra la primera.</p>`;
+      || `<p class="lp-sin-obras">Los proyectos y marcaciones de cada constructora son estrictamente privados y aislados por empresa.
+        <a href="app.html#registro?tipo=gerente">Crea tu empresa</a> para gestionar tus proyectos.</p>`;
     $('#titulo-obras').hidden = datos.obras.length === 0;
     if (datos.empresas === 0) $('#lista-obras').innerHTML = '';
   } catch (e) {
-    $('#lista-obras').innerHTML = `<p>${esc(e.message)}</p>`;
+    $('#lista-obras').innerHTML = `<p class="lp-sin-obras">${esc(e.message)}</p>`;
   }
 }());
 
@@ -82,10 +111,13 @@ if ('IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-
 }
 
 ChatUI.montar({ usuario: () => null, alCambiar: () => {} });
-$('#lp-abrir-arqui').addEventListener('click', () => {
-  if ($('#chat-panel').classList.contains('oculto')) ChatUI.alternar();
-  else $('#chat-texto').focus();
-});
+const btnArqui = $('#lp-abrir-arqui');
+if (btnArqui) {
+  btnArqui.addEventListener('click', () => {
+    if ($('#chat-panel').classList.contains('oculto')) ChatUI.alternar();
+    else $('#chat-texto').focus();
+  });
+}
 
 (function rotarPalabras() {
   const rotador = $('#lp-rotador');
@@ -102,6 +134,6 @@ $('#lp-abrir-arqui').addEventListener('click', () => {
       palabra.classList.remove('lp-saliendo');
       palabra.classList.add('lp-entrando');
       requestAnimationFrame(() => requestAnimationFrame(() => palabra.classList.remove('lp-entrando')));
-    }, 320);
-  }, 2800);
+    }, 280);
+  }, 3000);
 }());

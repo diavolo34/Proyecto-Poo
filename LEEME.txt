@@ -1,0 +1,29 @@
+ConstruTrack · Plataforma Corporativa de Control de Personal y Operaciones en Obra
+Creado por AteStackDev · Contacto y soporte: atestackdev@gmail.com
+
+CONTENIDO PRINCIPAL DEL ENTREGABLE
+  ConstruTrack/                 Código fuente Java 17+ (MVC + SOLID) + Interfaz Web Corporativa
+  ConstruTrack/dist/            ConstruTrack.jar compilado listo para ejecutar sin NetBeans
+  sql/schema.sql                Esquema relacional propio PostgreSQL (15 tablas + archivos binarios)
+  docker-compose.yml            Despliegue 100 % propio (PostgreSQL 16 + ConstruTrack Web/API)
+  Dockerfile                    Contenedor de producción con conector JDBC PostgreSQL integrado
+  compilar_y_ejecutar.ps1       Script para compilar y ejecutar desde terminal Windows sin NetBeans
+  compilar_y_ejecutar.sh        Script para compilar y ejecutar desde terminal Linux / macOS
+  tools/correo-gmail/Codigo.gs  Script oficial de correo para la cuenta atestackdev@gmail.com
+
+1. EJECUCIÓN 100 % PROPIA CON POSTGRESQL EN DOCKER (0 DOMINIOS EXTERNOS)
+  En la raíz del proyecto ejecuta:
+    docker compose up --build -d
+  Abre http://localhost:8080 (portada corporativa en /, aplicación en /app.html).
+  Tanto todas las tablas SQL como las fotos GPS verificadas y PDFs se guardan en tu propio PostgreSQL.
+
+2. EJECUCIÓN DIRECTA SIN NETBEANS (WINDOWS / LINUX / MAC)
+  - Windows (doble clic): ConstruTrack\Ejecutar.bat  (o Ejecutar_demo.bat para datos de ejemplo)
+  - PowerShell (recompila y ejecuta): .\compilar_y_ejecutar.ps1
+  - Linux / macOS: ./compilar_y_ejecutar.sh
+  Para conectarlo a cualquier servidor PostgreSQL (local o en la nube como Neon/Supabase), define la
+  variable de entorno DATABASE_URL (ej. postgres://usuario:clave@host:5432/construtrack).
+
+3. PRUEBAS AUTOMATIZADAS Y AUDITORÍA DE CIBERSEGURIDAD
+  127 pruebas JUnit 5 aprobadas (incluyendo la batería completa de 14 pruebas de ciberseguridad,
+  Cámara GPS Verificada en entrada, visor en Historial y exportación Excel .xlsx con fotos incrustadas).

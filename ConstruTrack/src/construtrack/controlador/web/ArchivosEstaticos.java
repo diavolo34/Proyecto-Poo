@@ -5,6 +5,8 @@ import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 public class ArchivosEstaticos implements HttpHandler {
     private static final String CARPETA = "/construtrack/vista/web";
@@ -12,49 +14,73 @@ public class ArchivosEstaticos implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         CabecerasSeguridad.pagina(exchange);
+        String metodo = exchange.getRequestMethod();
+        if (!"GET".equalsIgnoreCase(metodo) && !"HEAD".equalsIgnoreCase(metodo)) {
+            responder404(exchange);
+            return;
+        }
         String ruta = exchange.getRequestURI().getPath();
-        if (ruta.equals("/") || ruta.isEmpty()) {
+        if (ruta == null || ruta.equals("/") || ruta.isEmpty()) {
             ruta = "/index.html";
         }
-        InputStream archivo = ruta.contains("..") ? null : getClass().getResourceAsStream(CARPETA + ruta);
+        String tipo = esRutaSegura(ruta) ? tipoContenidoPermitido(ruta) : null;
+        InputStream archivo = tipo == null ? null : getClass().getResourceAsStream(CARPETA + ruta);
         if (archivo == null) {
-            byte[] mensaje = "404 - Archivo no encontrado".getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(404, mensaje.length);
-            try (OutputStream salida = exchange.getResponseBody()) {
-                salida.write(mensaje);
-            }
+            responder404(exchange);
             return;
         }
         try (InputStream entrada = archivo; OutputStream salida = exchange.getResponseBody()) {
             byte[] bytes = entrada.readAllBytes();
-            exchange.getResponseHeaders().add("Content-Type", tipoContenido(ruta));
+            exchange.getResponseHeaders().add("Content-Type", tipo);
+            if ("HEAD".equalsIgnoreCase(metodo)) {
+                exchange.sendResponseHeaders(200, -1);
+                return;
+            }
             exchange.sendResponseHeaders(200, bytes.length);
             salida.write(bytes);
         }
     }
 
-    private String tipoContenido(String ruta) {
-        if (ruta.endsWith(".html")) {
+    private static boolean esRutaSegura(String ruta) {
+        return ruta.startsWith("/") && !ruta.contains("..") && !ruta.contains("\\") && !ruta.contains("\0")
+                && !ruta.startsWith("/.");
+    }
+
+    private static void responder404(HttpExchange exchange) throws IOException {
+        byte[] mensaje = "404 - Recurso no encontrado".getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
+        exchange.sendResponseHeaders(404, mensaje.length);
+        try (OutputStream salida = exchange.getResponseBody()) {
+            salida.write(mensaje);
+        }
+    }
+
+    private static String tipoContenidoPermitido(String ruta) {
+        String r = ruta.toLowerCase(Locale.ROOT);
+        if (r.endsWith(".html")) {
             return "text/html; charset=utf-8";
         }
-        if (ruta.endsWith(".js")) {
+        if (r.endsWith(".js")) {
             return "application/javascript; charset=utf-8";
         }
-        if (ruta.endsWith(".css")) {
+        if (r.endsWith(".css")) {
             return "text/css; charset=utf-8";
         }
-        if (ruta.endsWith(".png")) {
+        if (r.endsWith(".png")) {
             return "image/png";
         }
-        if (ruta.endsWith(".svg")) {
+        if (r.endsWith(".jpg") || r.endsWith(".jpeg")) {
+            return "image/jpeg";
+        }
+        if (r.endsWith(".svg")) {
             return "image/svg+xml";
         }
-        if (ruta.endsWith(".ico")) {
+        if (r.endsWith(".ico")) {
             return "image/x-icon";
         }
-        if (ruta.endsWith(".webp")) {
+        if (r.endsWith(".webp")) {
             return "image/webp";
         }
-        return "application/octet-stream";
+        return null;
     }
 }

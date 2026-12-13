@@ -2,6 +2,7 @@ package construtrack.servicio;
 
 import construtrack.modelo.ArchivoAdjunto;
 import construtrack.modelo.Empleado;
+import construtrack.modelo.Empresa;
 import construtrack.modelo.Firma;
 import construtrack.modelo.Gerente;
 import construtrack.modelo.Plataforma;
@@ -71,6 +72,45 @@ public class ServicioArchivos extends ServicioBase {
 
     public String descripcionAlmacen() {
         return almacen.descripcion();
+    }
+
+    public static String validarFotoAsistencia(byte[] datos) {
+        if (datos == null || datos.length == 0) {
+            throw new DatoInvalidoException("La foto de asistencia está vacía.");
+        }
+        if (datos.length > TAMANO_MAXIMO) {
+            throw new DatoInvalidoException("La foto de asistencia supera el máximo de 5 MB.");
+        }
+        String tipo = tipoReal(datos);
+        if (!tipo.startsWith("image/")) {
+            throw new DatoInvalidoException("La foto de asistencia debe ser una imagen válida (JPG, PNG o WEBP).");
+        }
+        return tipo;
+    }
+
+    public ArchivoAdjunto guardarFotoAsistenciaEnTransaccion(Usuario actual, byte[] datos) {
+        String tipo = validarFotoAsistencia(datos);
+        String nombre = limpiarNombre("entrada-" + actual.getCedula() + "-" + LocalDateTime.now(reloj).toLocalDate(), tipo);
+        String id = almacen.guardar(nombre, tipo, datos);
+        ArchivoAdjunto adjunto = new ArchivoAdjunto(id, nombre, tipo, datos.length, LocalDateTime.now(reloj),
+                Firma.de(actual), actual.getCedula(), false);
+        empresaDe(actual).agregarArchivo(adjunto);
+        return adjunto;
+    }
+
+    public byte[] leerFotoDeEmpresa(Empresa empresa, String id) {
+        if (empresa == null || id == null || id.isBlank()) {
+            return null;
+        }
+        ArchivoAdjunto adjunto = empresa.buscarArchivo(id);
+        if (adjunto == null || !adjunto.tipo().startsWith("image/")) {
+            return null;
+        }
+        try {
+            return almacen.leer(adjunto.id());
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     static String tipoReal(byte[] d) {

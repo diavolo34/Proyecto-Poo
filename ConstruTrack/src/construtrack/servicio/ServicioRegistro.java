@@ -7,11 +7,13 @@ import construtrack.modelo.Invitacion;
 import construtrack.modelo.Gerente;
 import construtrack.modelo.Usuario;
 import construtrack.modelo.excepciones.DatoInvalidoException;
+import construtrack.modelo.excepciones.DemasiadosIntentosException;
 import construtrack.modelo.excepciones.NoEncontradoException;
 import construtrack.modelo.excepciones.OperacionInvalidaException;
 import construtrack.modelo.excepciones.PermisoDenegadoException;
 import construtrack.persistencia.EscritorDatos;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -23,10 +25,12 @@ public class ServicioRegistro extends ServicioBase {
 
     private final ServicioVerificacionCorreo verificacion;
     private final Map<String, String> empresasPorFundar = new ConcurrentHashMap<>();
+    private final LimiteIntentos fallosInvitacion;
 
     public ServicioRegistro(Plataforma plataforma, EscritorDatos escritor, Clock reloj, ServicioVerificacionCorreo verificacion) {
         super(plataforma, escritor, reloj);
         this.verificacion = verificacion;
+        this.fallosInvitacion = new LimiteIntentos(5, Duration.ofMinutes(15), reloj);
     }
 
     public Cuenta registrar(Map<String, String> datos) {
@@ -89,13 +93,29 @@ public class ServicioRegistro extends ServicioBase {
     }
 
     public Usuario unirse(Cuenta cuenta, String textoCodigo) {
-        CodigoInvitacion codigo = CodigoInvitacion.de(textoCodigo);
-        return modificar(() -> {
+        if (cuenta == null) {
+            throw new PermisoDenegadoException("Inicia sesión para unirte a una empresa.");
+        }
+        String llave = cuenta.getCorreo();
+        if (fallosInvitacion.bloqueado(llave)) {
+            throw new DemasiadosIntentosException(fallosInvitacion.minutosDeEspera(llave));
+        }
+        final CodigoInvitacion codigo;
+        try {
+            codigo = CodigoInvitacion.de(textoCodigo);
+        } catch (DatoInvalidoException e) {
+            fallosInvitacion.registrar(llave);
+            throw e;
+        }
+        Usuario unido = modificar(() -> {
             Invitacion invitacion = plataforma.buscarInvitacion(codigo);
             if (invitacion == null) {
+                fallosInvitacion.registrar(llave);
                 throw new NoEncontradoException("No encontramos el código de registro " + codigo + ". Revisa el código o pide uno nuevo.");
             }
             return invitacion.canjear(cuenta, LocalDateTime.now(reloj));
         });
+        fallosInvitacion.limpiar(llave);
+        return unido;
     }
 }

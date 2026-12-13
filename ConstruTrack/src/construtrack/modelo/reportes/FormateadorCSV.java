@@ -27,10 +27,17 @@ public class FormateadorCSV implements FormateadorReporte {
     }
 
     private static String escapar(String valor) {
-        if (valor.contains(";") || valor.contains("\"") || valor.contains("\n")) {
-            return "\"" + valor.replace("\"", "\"\"") + "\"";
+        String seguro = valor;
+        if (!seguro.isEmpty()) {
+            char primero = seguro.charAt(0);
+            if (primero == '=' || primero == '+' || primero == '@') {
+                seguro = "'" + seguro;
+            }
         }
-        return valor;
+        if (seguro.contains(";") || seguro.contains("\"") || seguro.contains("\n") || seguro.contains("\r")) {
+            return "\"" + seguro.replace("\"", "\"\"") + "\"";
+        }
+        return seguro;
     }
 
     @Override

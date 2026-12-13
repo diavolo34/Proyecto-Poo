@@ -1,0 +1,53 @@
+# =============================================================================
+# ConstruTrack · Despliegue 100 % Propio con PostgreSQL + Servidor Web/API Java
+# Creado por AteStackDev (atestackdev@gmail.com)
+# Uso: docker compose up --build -d
+# Acceso: http://localhost:8080
+# =============================================================================
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: construtrack-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-construtrack}
+      POSTGRES_USER: ${POSTGRES_USER:-construtrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ConstruTrack_SQL_2026!}
+      TZ: America/Caracas
+    volumes:
+      - construtrack_pgdata:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-construtrack} -d ${POSTGRES_DB:-construtrack}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: construtrack-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      ZONA: America/Caracas
+      DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-construtrack}
+      DB_USER: ${POSTGRES_USER:-construtrack}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-ConstruTrack_SQL_2026!}
+      CORREO_REMITENTE: atestackdev@gmail.com
+      URL_SITIO: ${URL_SITIO:-http://localhost:8080}
+      GMAIL_SCRIPT_URL: ${GMAIL_SCRIPT_URL:-}
+      GMAIL_SCRIPT_CLAVE: ${GMAIL_SCRIPT_CLAVE:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      DEMO_CLAVE: ${DEMO_CLAVE:-}
+    ports:
+      - "8080:8080"
+
+volumes:
+  construtrack_pgdata:
