@@ -1,37 +1,31 @@
-# Blueprint de Render: publica el servidor Java (API + páginas) desde este repositorio.
-# En Render: New + → Blueprint → elige este repositorio → Apply.
+# Blueprint de despliegue en la nube (Render + PostgreSQL propio via DATABASE_URL)
+# ConstruTrack · Creado por AteStackDev (atestackdev@gmail.com)
 services:
   - type: web
-    name: construtrack-api
+    name: construtrack-app
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/estado
     envVars:
-      # Sitios que pueden usar la API desde el navegador (separados por coma)
-      # Hora de la obra: el servidor usa UTC; sin esto las entradas quedan 4 h adelantadas y salen como retardos
       - key: ZONA
         value: America/Caracas
-      - key: CORS_ORIGEN
-        value: https://construtrackfm.netlify.app,https://diavolo34.github.io
-      # Datos permanentes: el plan gratuito borra el disco al reiniciar, así que se guardan en Upstash Redis.
-      # Copia los valores desde console.upstash.com (pestaña REST API) en Render → Environment.
-      - key: UPSTASH_REDIS_REST_URL
+      # Base de datos relacional PostgreSQL (ej. postgres://usuario:clave@host:5432/bd?sslmode=require)
+      # Guarda tanto todas las tablas SQL como los documentos y fotos GPS verificadas.
+      - key: DATABASE_URL
         sync: false
-      - key: UPSTASH_REDIS_REST_TOKEN
-        sync: false
-      # Demo privada en app.html#demo: solo entra quien conoce esta clave (sin ella, la demo queda apagada)
-      - key: DEMO_CLAVE
-        sync: false
-      # Invitaciones por correo desde Gmail con Google Apps Script (tools/correo-gmail/Codigo.gs)
+      - key: CORREO_REMITENTE
+        value: atestackdev@gmail.com
+      # Envío de correos oficiales desde atestackdev@gmail.com con tools/correo-gmail/Codigo.gs
       - key: GMAIL_SCRIPT_URL
         sync: false
       - key: GMAIL_SCRIPT_CLAVE
         sync: false
-      # Alternativa: invitaciones por correo con Brevo (gratis, 300 al día). Sin estas variables solo se registran en la consola.
+      # Alternativa Brevo API con remitente atestackdev@gmail.com
       - key: BREVO_API_KEY
         sync: false
-      - key: CORREO_REMITENTE
+      # Demo privada opcional en /app.html#demo
+      - key: DEMO_CLAVE
         sync: false
-      - key: URL_SITIO
-        value: https://construtrackfm.netlify.app
+      - key: CORS_ORIGEN
+        value: "*"

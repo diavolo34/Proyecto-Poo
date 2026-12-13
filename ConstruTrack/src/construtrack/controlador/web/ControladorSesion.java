@@ -47,6 +47,8 @@ public class ControladorSesion implements ControladorWeb {
                 .texto("status", "ok")
                 .texto("servidor", "Java")
                 .texto("empresa", autenticacion.getNombreEmpresa())
+                .numero("ahoraEpoch", autenticacion.ahoraEpochMs())
+                .texto("zona", autenticacion.zonaId())
                 .logico("demo", modoDemo)
                 .logico("demoPrivada", demoPrivada)
                 .toString());

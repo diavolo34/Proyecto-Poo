@@ -20,6 +20,8 @@ import construtrack.modelo.excepciones.DatoInvalidoException;
 import construtrack.modelo.excepciones.NoEncontradoException;
 import construtrack.modelo.excepciones.PermisoDenegadoException;
 import construtrack.modelo.inventario.Asignacion;
+import construtrack.modelo.reportes.Documento;
+import construtrack.modelo.reportes.ExportadorExcel;
 import construtrack.modelo.reportes.FormateadorReporte;
 import construtrack.modelo.reportes.Reporte;
 import construtrack.persistencia.EscritorDatos;
@@ -36,13 +38,21 @@ public class ServicioSupervision extends ServicioBase {
     private final MonitorSupervision monitor;
     private final Map<String, Reporte> reportes;
     private final Map<String, FormateadorReporte> formatos;
+    private final ServicioArchivos archivos;
 
     public ServicioSupervision(Plataforma plataforma, EscritorDatos escritor, Clock reloj,
             MonitorSupervision monitor, Map<String, Reporte> reportes, Map<String, FormateadorReporte> formatos) {
+        this(plataforma, escritor, reloj, monitor, reportes, formatos, null);
+    }
+
+    public ServicioSupervision(Plataforma plataforma, EscritorDatos escritor, Clock reloj,
+            MonitorSupervision monitor, Map<String, Reporte> reportes, Map<String, FormateadorReporte> formatos,
+            ServicioArchivos archivos) {
         super(plataforma, escritor, reloj);
         this.monitor = monitor;
         this.reportes = Map.copyOf(reportes);
         this.formatos = Map.copyOf(formatos);
+        this.archivos = archivos;
     }
 
     public List<Alerta> alertas(Usuario actual, String nombrePeriodo) {
@@ -89,14 +99,28 @@ public class ServicioSupervision extends ServicioBase {
 
     public Exportacion exportar(Usuario actual, String tipo, String nombreFormato, String nombrePeriodo) {
         Reporte reporte = reportes.get(tipo);
-        FormateadorReporte formateador = formatos.get(nombreFormato);
         if (reporte == null) {
             throw new DatoInvalidoException("Tipo de reporte no válido. Usa asistencia, puntualidad, permisos o reportes-obra (reportes de proyecto).");
         }
-        if (formateador == null) {
-            throw new DatoInvalidoException("Formato no válido. Usa txt o csv.");
-        }
         LocalDate hoy = LocalDate.now(reloj);
+        if ("xlsx".equalsIgnoreCase(nombreFormato)) {
+            byte[] excel = leer(() -> {
+                Empresa empresa = empresaDe(actual);
+                List<Usuario> personas = alcance(actual);
+                Periodo periodo = "todo".equals(nombrePeriodo) ? historialCompleto(personas, hoy) : periodo(nombrePeriodo, hoy);
+                Documento doc = reporte.generar(personas, periodo, hoy);
+                if ("asistencia".equals(tipo)) {
+                    return ExportadorExcel.exportarAsistenciaConFotos(doc, personas, periodo,
+                            id -> archivos == null ? null : archivos.leerFotoDeEmpresa(empresa, id));
+                }
+                return ExportadorExcel.exportarDocumento("Reporte " + tipo, doc);
+            });
+            return Exportacion.binaria(excel, ExportadorExcel.MIME, "construtrack-" + tipo + "-" + hoy + ".xlsx");
+        }
+        FormateadorReporte formateador = formatos.get(nombreFormato);
+        if (formateador == null) {
+            throw new DatoInvalidoException("Formato no válido. Usa xlsx, csv o txt.");
+        }
         String contenido = leer(() -> {
             List<Usuario> personas = alcance(actual);
             Periodo periodo = "todo".equals(nombrePeriodo) ? historialCompleto(personas, hoy) : periodo(nombrePeriodo, hoy);

@@ -17,7 +17,6 @@ public class ServidorWeb {
 
     public ServidorWeb(Servicios servicios, boolean modoDemo, Servicios demo, String claveDemo, int puerto,
             String origenPermitido) throws IOException {
-        this.puerto = puerto;
         boolean demoPrivada = demo != null && claveDemo != null && !claveDemo.isBlank();
         GestorSesiones sesiones = new GestorSesiones(servicios.autenticacion());
         List<ControladorWeb> controladores = List.of(
@@ -39,6 +38,7 @@ public class ServidorWeb {
                 new ControladorObras(servicios.obras()),
                 new ControladorPublico(servicios.personal(), modoDemo));
         servidor = HttpServer.create(new InetSocketAddress(puerto), 0);
+        this.puerto = servidor.getAddress().getPort();
         servidor.createContext("/api/", new ManejadorApi(sesiones, controladores, origenPermitido));
         if (demoPrivada) {
             GestorSesiones sesionesDemo = new GestorSesiones(demo.autenticacion());

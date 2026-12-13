@@ -15,6 +15,9 @@ public class RegistroAsistencia {
     private String motivoVerificacion = "";
     private Ubicacion ubicacionEntrada;
     private Ubicacion ubicacionSalida;
+    private String fotoEntrada;
+    private String direccionEntrada = "";
+    private String notaEntrada = "";
 
     public record Ubicacion(double latitud, double longitud, Double precision) {
         public static Ubicacion de(Double latitud, Double longitud, Double precision) {
@@ -160,5 +163,31 @@ public class RegistroAsistencia {
 
     public boolean isTarde() {
         return tarde;
+    }
+
+    public void registrarEvidenciaEntrada(String fotoId, String direccion, String nota) {
+        this.fotoEntrada = fotoId == null || fotoId.isBlank() ? null : fotoId.trim();
+        this.direccionEntrada = limpiarTextoEvidencia(direccion, 240);
+        this.notaEntrada = limpiarTextoEvidencia(nota, 160);
+    }
+
+    public String getFotoEntrada() {
+        return fotoEntrada;
+    }
+
+    public String getDireccionEntrada() {
+        return direccionEntrada;
+    }
+
+    public String getNotaEntrada() {
+        return notaEntrada;
+    }
+
+    private static String limpiarTextoEvidencia(String valor, int maximo) {
+        if (valor == null) {
+            return "";
+        }
+        String limpio = valor.replaceAll("\\p{Cntrl}", " ").trim();
+        return limpio.length() > maximo ? limpio.substring(0, maximo).trim() : limpio;
     }
 }

@@ -6,21 +6,32 @@ public class Respuesta {
     private final String cuerpo;
     private final String nombreArchivo;
     private final byte[] binario;
+    private final boolean forzarDescarga;
 
     private Respuesta(int codigo, String tipo, String cuerpo, String nombreArchivo) {
-        this(codigo, tipo, cuerpo, nombreArchivo, null);
+        this(codigo, tipo, cuerpo, nombreArchivo, null, false);
     }
 
-    private Respuesta(int codigo, String tipo, String cuerpo, String nombreArchivo, byte[] binario) {
+    private Respuesta(int codigo, String tipo, String cuerpo, String nombreArchivo, byte[] binario, boolean forzarDescarga) {
         this.codigo = codigo;
         this.tipo = tipo;
         this.cuerpo = cuerpo;
         this.nombreArchivo = nombreArchivo;
         this.binario = binario;
+        this.forzarDescarga = forzarDescarga;
     }
 
     public static Respuesta archivo(byte[] datos, String tipo, String nombreArchivo) {
-        return new Respuesta(200, tipo, "", nombreArchivo, datos.clone());
+        boolean esPdf = tipo != null && tipo.toLowerCase(java.util.Locale.ROOT).contains("pdf");
+        return new Respuesta(200, tipo, "", nombreArchivo, datos.clone(), esPdf);
+    }
+
+    public static Respuesta descargaBinaria(byte[] datos, String tipo, String nombreArchivo) {
+        return new Respuesta(200, tipo, "", nombreArchivo, datos.clone(), true);
+    }
+
+    public boolean esDescargaForzada() {
+        return forzarDescarga || binario == null;
     }
 
     public byte[] getBytes() {

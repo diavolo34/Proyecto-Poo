@@ -82,6 +82,7 @@ function dibujarApp(vista) {
       <nav class="lateral" aria-label="Menú principal">
         ${grupos.map((g) => (g ? `<div class="titulo-lateral">${esc(g)}</div>` : '') + disponibles.filter((v) => v.grupo === g).map((v) =>
           `<a href="#${v.id}" ${v.id === vista.id ? 'aria-current="page"' : ''}><span aria-hidden="true">${v.icono}</span>${esc(v.titulo)}</a>`).join('')).join('')}
+        <div class="firma-lateral">Creado por <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;

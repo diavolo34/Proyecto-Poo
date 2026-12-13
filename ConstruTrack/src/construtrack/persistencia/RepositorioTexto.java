@@ -42,7 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-public class RepositorioTexto implements LectorDatos, EscritorDatos {
+public class RepositorioTexto implements RepositorioDatos {
     private static final String SEPARADOR = "|";
     private static final String NULO = "-";
 
@@ -65,6 +65,12 @@ public class RepositorioTexto implements LectorDatos, EscritorDatos {
         return almacen;
     }
 
+    @Override
+    public String descripcionAlmacen() {
+        return almacen.descripcion();
+    }
+
+    @Override
     public int siguienteIdNovedad() {
         return contadorIds;
     }
@@ -173,7 +179,8 @@ public class RepositorioTexto implements LectorDatos, EscritorDatos {
             for (RegistroAsistencia a : u.getAsistencias()) {
                 lineas.add(unir("A", u.getCedula(), a.getFecha(), a.getHoraEntrada(), nulo(a.getHoraSalida()), a.isTarde(),
                         a.getEstadoExtra().name(), a.getVerificacion().name(), Campos.escapar(a.getMotivoVerificacion()),
-                        ubicacion(a.getUbicacionEntrada()), ubicacion(a.getUbicacionSalida())));
+                        ubicacion(a.getUbicacionEntrada()), ubicacion(a.getUbicacionSalida()),
+                        nulo(a.getFotoEntrada()), texto(a.getDireccionEntrada()), texto(a.getNotaEntrada())));
             }
         }
         for (Usuario u : empresa.listarTodos()) {
@@ -294,6 +301,9 @@ public class RepositorioTexto implements LectorDatos, EscritorDatos {
         }
         registro.registrarUbicacionEntrada(numero(c, 9), numero(c, 10), numero(c, 11));
         registro.registrarUbicacionSalida(numero(c, 12), numero(c, 13), numero(c, 14));
+        if (c.length > 15) {
+            registro.registrarEvidenciaEntrada(NULO.equals(c[15]) ? null : c[15], leerTexto(c, 16), leerTexto(c, 17));
+        }
         return registro;
     }
 

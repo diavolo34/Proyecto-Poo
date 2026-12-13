@@ -1,27 +1,25 @@
 /**
- * ConstruTrack · correos desde tu Gmail y archivos en tu Google Drive.
+ * ConstruTrack · Servicio oficial de envío de correos de AteStackDev (atestackdev@gmail.com).
  *
- * Primera vez: pégalo en https://script.google.com (Nuevo proyecto), cambia CLAVE por una frase larga solo tuya y
- * publícalo en Implementar → Nueva implementación → Aplicación web:
- *   - Ejecutar como: Yo
- *   - Quién tiene acceso: Cualquier usuario
- * Copia la URL que termina en /exec y ponla en Render junto con la misma CLAVE:
- *   GMAIL_SCRIPT_URL   = la URL /exec
- *   GMAIL_SCRIPT_CLAVE = la CLAVE de abajo
+ * IMPORTANTE — Cómo desvincular tu correo personal anterior y activar atestackdev@gmail.com:
+ *   1. En tu cuenta de Google PERSONAL anterior: abre https://script.google.com, entra al proyecto viejo de ConstruTrack,
+ *      ve a «Implementar → Gestionar implementaciones → Archivar» (o elimina ese proyecto). Con eso tu correo personal
+ *      queda 100 % desvinculado.
+ *   2. Inicia sesión en https://script.google.com con la cuenta oficial: atestackdev@gmail.com
+ *   3. Crea un «Nuevo proyecto», pega todo este código, cambia CLAVE por una frase larga y secreta, y pulsa «Implementar →
+ *      Nueva implementación → Aplicación web»:
+ *        - Ejecutar como: Yo (atestackdev@gmail.com)
+ *        - Quién tiene acceso: Cualquier usuario
+ *   4. Copia la URL que termina en /exec y configúrala en tus variables de entorno (Render o Docker):
+ *        GMAIL_SCRIPT_URL   = la URL /exec nueva de atestackdev@gmail.com
+ *        GMAIL_SCRIPT_CLAVE = la CLAVE secreta que definiste abajo
  *
- * Para actualizar un script que ya usabas (conserva la misma URL):
- *   1. Reemplaza todo el código por este y guarda, sin cambiar tu CLAVE.
- *   2. Elige la función «autorizar» y pulsa Ejecutar: Google pedirá permiso para Gmail y Drive. Acéptalo.
- *   3. Implementar → Gestionar implementaciones → lápiz (Editar) → Versión: «Nueva versión» → Implementar.
- *
- * Los reposos, vouchers de pago y cartas de renuncia se guardan en la carpeta «ConstruTrack · Adjuntos» de tu Drive,
- * sin compartir con nadie: solo el servidor de ConstruTrack los lee con la CLAVE y se los muestra a quien tiene permiso.
- * Google permite unos 100 correos al día con una cuenta gratuita.
+ * Nota: Ya NO se solicitan permisos de Google Drive porque todos los documentos y fotos GPS verificadas ahora se almacenan
+ * directamente en la base de datos propia PostgreSQL de ConstruTrack.
  */
-const CLAVE = 'CAMBIA-ESTA-FRASE-POR-UNA-LARGA-Y-SECRETA';
-const CARPETA = 'ConstruTrack · Adjuntos';
-const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-const MAXIMO_BYTES = 5 * 1024 * 1024;
+const CLAVE = 'CAMBIA-ESTA-FRASE-POR-UNA-LARGA-Y-SECRETA-ATESTACKDEV';
+const NOMBRE_REMITENTE = 'ConstruTrack · AteStackDev';
+const CORREO_CONTACTO = 'atestackdev@gmail.com';
 
 function doPost(e) {
   try {
@@ -31,11 +29,9 @@ function doPost(e) {
     }
     const accion = datos.accion || 'correo';
     if (accion === 'correo') return enviarCorreo(datos);
-    if (accion === 'subir') return subirArchivo(datos);
-    if (accion === 'leer') return leerArchivo(datos);
-    return responder({ ok: false, error: 'Acción desconocida: ' + accion });
+    return responder({ ok: false, error: 'Acción no habilitada (los adjuntos ahora viven en PostgreSQL): ' + accion });
   } catch (error) {
-    return responder({ ok: false, error: String(error && error.message || error) });
+    return responder({ ok: false, error: String((error && error.message) || error) });
   }
 }
 
@@ -45,55 +41,28 @@ function enviarCorreo(datos) {
   }
   MailApp.sendEmail({
     to: datos.para,
-    subject: String(datos.asunto || 'Invitación a ConstruTrack').slice(0, 200),
+    subject: String(datos.asunto || 'Notificación de ConstruTrack').slice(0, 200),
     htmlBody: String(datos.html || ''),
     body: String(datos.texto || ''),
-    name: 'ConstruTrack',
+    name: NOMBRE_REMITENTE,
+    replyTo: CORREO_CONTACTO,
   });
   return responder({ ok: true, restantes: MailApp.getRemainingDailyQuota() });
 }
 
-function subirArchivo(datos) {
-  if (TIPOS.indexOf(datos.tipo) < 0) {
-    return responder({ ok: false, error: 'Tipo de archivo no permitido' });
-  }
-  const bytes = Utilities.base64Decode(String(datos.datos || ''));
-  if (!bytes.length || bytes.length > MAXIMO_BYTES) {
-    return responder({ ok: false, error: 'El archivo está vacío o supera 5 MB' });
-  }
-  const nombre = String(datos.nombre || 'adjunto').replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
-  const archivo = carpeta().createFile(Utilities.newBlob(bytes, datos.tipo, nombre));
-  return responder({ ok: true, id: archivo.getId() });
-}
-
-function leerArchivo(datos) {
-  let archivo;
-  try {
-    archivo = DriveApp.getFileById(String(datos.id || ''));
-  } catch (error) {
-    return responder({ ok: false, error: 'No encontrado' });
-  }
-  const padre = archivo.getParents();
-  if (!padre.hasNext() || padre.next().getName() !== CARPETA) {
-    return responder({ ok: false, error: 'No encontrado' });
-  }
-  return responder({ ok: true, datos: Utilities.base64Encode(archivo.getBlob().getBytes()) });
-}
-
-function carpeta() {
-  const existentes = DriveApp.getFoldersByName(CARPETA);
-  return existentes.hasNext() ? existentes.next() : DriveApp.createFolder(CARPETA);
-}
-
-/** Ejecútala una vez desde el editor para que Google pida los permisos de Gmail y Drive. */
+/** Ejecútala una vez desde el editor con atestackdev@gmail.com para autorizar únicamente el envío de correos. */
 function autorizar() {
-  carpeta();
   MailApp.getRemainingDailyQuota();
 }
 
-/** Prueba rápida desde el editor: Ejecutar → probar (te llega un correo a ti mismo). */
+/** Prueba rápida desde el editor: Ejecutar → probar (envía un correo de prueba a atestackdev@gmail.com). */
 function probar() {
-  MailApp.sendEmail(Session.getActiveUser().getEmail(), 'Prueba de ConstruTrack', 'Si lees esto, el envío funciona.');
+  MailApp.sendEmail({
+    to: Session.getActiveUser().getEmail(),
+    subject: 'Prueba oficial de ConstruTrack · AteStackDev',
+    body: 'Envío verificado desde la cuenta corporativa AteStackDev.',
+    name: NOMBRE_REMITENTE,
+  });
 }
 
 function responder(objeto) {

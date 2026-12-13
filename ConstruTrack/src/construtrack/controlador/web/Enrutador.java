@@ -50,7 +50,9 @@ public class Enrutador {
 
         boolean coincide(Peticion peticion) {
             String[] partes = peticion.ruta().split("/");
-            if (!metodo.equals(peticion.metodo()) || partes.length != segmentos.length) {
+            boolean metodoOk = metodo.equals(peticion.metodo())
+                    || ("GET".equals(metodo) && "HEAD".equals(peticion.metodo()));
+            if (!metodoOk || partes.length != segmentos.length) {
                 return false;
             }
             for (int i = 0; i < partes.length; i++) {

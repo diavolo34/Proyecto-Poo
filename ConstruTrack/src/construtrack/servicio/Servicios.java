@@ -50,8 +50,9 @@ public class Servicios {
 
     public Servicios(Plataforma plataforma, EscritorDatos escritor, Clock reloj, int siguienteIdNovedad,
             Notificador notificador, Executor envioCorreos, AlmacenArchivos almacenArchivos) {
+        this.archivos = new ServicioArchivos(plataforma, escritor, reloj, almacenArchivos);
         this.autenticacion = new ServicioAutenticacion(plataforma, escritor, reloj);
-        this.asistencia = new ServicioAsistencia(plataforma, escritor, reloj);
+        this.asistencia = new ServicioAsistencia(plataforma, escritor, reloj, this.archivos);
         this.personal = new ServicioPersonal(plataforma, escritor, reloj);
         this.novedades = new ServicioNovedades(plataforma, escritor, reloj, FabricaNovedades.conTiposPorDefecto(),
                 siguienteIdNovedad);
@@ -59,7 +60,7 @@ public class Servicios {
                 Map.of("asistencia", new ReporteAsistencia(), "puntualidad", new ReportePuntualidad(),
                         "permisos", new ReporteNovedades(Categoria.LICENCIA),
                         "reportes-obra", new ReporteNovedades(Categoria.REPORTE_OBRA)),
-                Map.of("txt", new FormateadorTexto(), "csv", new FormateadorCSV()));
+                Map.of("txt", new FormateadorTexto(), "csv", new FormateadorCSV()), this.archivos);
         this.registro = new ServicioRegistro(plataforma, escritor, reloj,
                 new ServicioVerificacionCorreo(plataforma, escritor, reloj, notificador, envioCorreos));
         this.invitaciones = new ServicioInvitaciones(plataforma, escritor, reloj, notificador);
@@ -69,7 +70,6 @@ public class Servicios {
         this.catalogo = new ServicioCatalogo(plataforma, escritor, reloj);
         this.talento = new ServicioTalento(plataforma, escritor, reloj);
         this.inventario = new ServicioInventario(plataforma, escritor, reloj);
-        this.archivos = new ServicioArchivos(plataforma, escritor, reloj, almacenArchivos);
         this.areas = new ServicioAreas(plataforma, escritor, reloj);
     }
 
