@@ -1,36 +1,64 @@
-const ILUSTRACION_IZQUIERDA = `<svg viewBox="0 0 400 420" aria-hidden="true">
-  <rect x="0" y="250" width="400" height="170" fill="#1E4E79"/><rect x="0" y="300" width="400" height="120" fill="#0F172A"/>
-  <rect x="40" y="150" width="70" height="150" fill="#E2E8F0"/><rect x="130" y="90" width="80" height="210" fill="#fff"/>
-  <rect x="230" y="170" width="60" height="130" fill="#E2E8F0"/>
-  ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="146" y="${110 + i * 30}" width="18" height="14" fill="#64748B"/><rect x="176" y="${110 + i * 30}" width="18" height="14" fill="#1E4E79"/>`).join('')}
-  <rect x="318" y="40" width="6" height="260" fill="#E07A1F"/><rect x="230" y="40" width="150" height="6" fill="#E07A1F"/>
-  <rect x="250" y="46" width="2" height="60" fill="#E07A1F"/><rect x="242" y="104" width="18" height="14" fill="#E07A1F"/>
-  <circle cx="70" cy="290" r="9" fill="#0F172A"/><rect x="62" y="298" width="16" height="30" rx="4" fill="#E07A1F"/>
-</svg>`;
+const DIAPOSITIVAS_ACCESO = [
+  { img: 'img/acceso-bg-1.jpg', leyenda: 'Control de asistencia y operaciones en múltiples frentes de obra' },
+  { img: 'img/acceso-bg-2.jpg', leyenda: 'Supervisión ejecutiva en tiempo real desde cualquier dispositivo' },
+  { img: 'img/acceso-bg-3.jpg', leyenda: 'Coordinación diaria de cuadrillas con puntualidad comprobable' },
+  { img: 'img/acceso-bg-4.jpg', leyenda: 'Custodia responsable de herramientas, equipos y dotación' },
+];
 
-const ILUSTRACION_DERECHA = `<svg viewBox="0 0 400 420" aria-hidden="true">
-  <rect x="0" y="260" width="400" height="160" fill="#1E4E79"/><rect x="0" y="310" width="400" height="110" fill="#0F172A"/>
-  <rect x="120" y="110" width="200" height="190" rx="6" fill="#fff" stroke="#E2E8F0"/>
-  <rect x="136" y="128" width="50" height="8" rx="3" fill="#64748B"/>
-  ${[0, 1, 2].map((c) => `<rect x="${136 + c * 60}" y="146" width="52" height="140" rx="4" fill="#F8FAFC"/>
-    <rect x="${140 + c * 60}" y="${156}" width="44" height="30" rx="3" fill="#fff"/><rect x="${144 + c * 60}" y="${176}" width="8" height="6" fill="${['#1E4E79', '#16a34a', '#E07A1F'][c]}"/>`).join('')}
-  <circle cx="300" cy="120" r="38" fill="none" stroke="#1E4E79" stroke-width="10"/>
-  <rect x="320" y="150" width="14" height="60" rx="6" transform="rotate(-40 327 180)" fill="#1E4E79"/>
-  <rect x="285" y="112" width="30" height="12" rx="4" fill="#E07A1F"/>
-</svg>`;
+let temporizadorCarruselAcceso = null;
 
 function marcoAcceso(contenido) {
+  if (temporizadorCarruselAcceso) {
+    clearInterval(temporizadorCarruselAcceso);
+    temporizadorCarruselAcceso = null;
+  }
   $('#raiz').innerHTML = `<div class="pagina-acceso">
-    <div class="acceso-lado">${ILUSTRACION_IZQUIERDA}</div>
-    <main class="acceso-caja" id="principal">
-      <a class="marca" href="index.html">${LOGO} ConstruTrack</a>
-      ${contenido}
-      <div class="acceso-pie"><a href="index.html">Volver a la portada</a>
-        <div class="pequeno suave" style="margin-top:10px">Creado por <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+    <div class="acceso-carrusel" aria-hidden="true">
+      ${DIAPOSITIVAS_ACCESO.map((d, i) => `
+        <div class="acceso-slide${i === 0 ? ' activo' : ''}" style="background-image:url('${d.img}')"></div>
+      `).join('')}
+      <div class="acceso-velo"></div>
+    </div>
+    <div class="acceso-envoltorio">
+      <main class="acceso-caja" id="principal">
+        <a class="marca" href="index.html">${LOGO} ConstruTrack</a>
+        ${contenido}
+        <div class="acceso-pie"><a href="index.html">← Volver a la página principal</a>
+          <div class="pequeno suave" style="margin-top:10px">Creado por <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+        </div>
+      </main>
+      <div class="acceso-indicadores" aria-hidden="true">
+        <span class="acceso-leyenda" id="acceso-leyenda">${esc(DIAPOSITIVAS_ACCESO[0].leyenda)}</span>
+        <div class="acceso-puntos">
+          ${DIAPOSITIVAS_ACCESO.map((_, i) => `<button type="button" class="acceso-punto${i === 0 ? ' activo' : ''}" data-slide="${i}" tabindex="-1"></button>`).join('')}
+        </div>
       </div>
-    </main>
-    <div class="acceso-lado">${ILUSTRACION_DERECHA}</div>
+    </div>
   </div>`;
+
+  const slides = [...document.querySelectorAll('.acceso-slide')];
+  const puntos = [...document.querySelectorAll('.acceso-punto')];
+  const leyenda = $('#acceso-leyenda');
+  let actual = 0;
+
+  const irASlide = (nuevo) => {
+    if (!slides.length || !slides[0].isConnected) {
+      if (temporizadorCarruselAcceso) clearInterval(temporizadorCarruselAcceso);
+      return;
+    }
+    actual = (nuevo + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle('activo', i === actual));
+    puntos.forEach((p, i) => p.classList.toggle('activo', i === actual));
+    if (leyenda) leyenda.textContent = DIAPOSITIVAS_ACCESO[actual].leyenda;
+  };
+
+  puntos.forEach((p) => p.addEventListener('click', () => {
+    irASlide(Number(p.dataset.slide));
+  }));
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    temporizadorCarruselAcceso = setInterval(() => irASlide(actual + 1), 5200);
+  }
 }
 
 function mostrarErrorFormulario(formulario, mensaje) {
@@ -294,7 +322,9 @@ function pantallaRegistro(parametros) {
       estado.cuenta = sesion.cuenta;
       estado.usuario = sesion.usuario;
       if (sesion.pendiente) {
-        aviso('Cuenta creada. Te enviamos un código a tu correo para confirmarlo.');
+        aviso(sesion.cuenta && sesion.cuenta.verificada === false
+          ? 'Cuenta creada. Te enviamos un código a tu correo para confirmarlo.'
+          : 'Cuenta creada. Ingresa el código de invitación de tu empresa para continuar.');
         location.hash = 'unirse';
       } else {
         aviso(`Tu empresa «${sesion.usuario.empresa}» está lista. Ahora invita a tu personal.`);
@@ -350,10 +380,15 @@ function pantallaVerificarCorreo() {
     }
   });
   $('#reenviar-codigo').addEventListener('click', async () => {
+    const btnReenviar = $('#reenviar-codigo');
+    btnReenviar.disabled = true;
     try {
       aviso((await Api.reenviarCodigo()).mensaje);
     } catch (e) {
+      mostrarErrorFormulario(formulario, e.message);
       aviso(e.message, 'error');
+    } finally {
+      btnReenviar.disabled = false;
     }
   });
   $('#salir-verificar').addEventListener('click', cerrarSesion);

@@ -19,14 +19,26 @@ public class NotificadorGmail extends NotificadorCorreo {
     private final String clave;
 
     private final HttpClient cliente = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.ALWAYS)
+            .connectTimeout(Duration.ofSeconds(12))
             .build();
 
     public NotificadorGmail(String urlScript, String clave, String urlSitio) {
         super(urlSitio);
-        this.urlScript = urlScript;
-        this.clave = clave;
+        this.urlScript = limpiarValor(urlScript);
+        this.clave = limpiarValor(clave);
+    }
+
+    private static String limpiarValor(String valor) {
+        if (valor == null) {
+            return "";
+        }
+        String limpio = valor.trim();
+        if (limpio.length() >= 2 && ((limpio.startsWith("\"") && limpio.endsWith("\""))
+                || (limpio.startsWith("'") && limpio.endsWith("'")))) {
+            limpio = limpio.substring(1, limpio.length() - 1).trim();
+        }
+        return limpio;
     }
 
     @Override
@@ -59,7 +71,9 @@ public class NotificadorGmail extends NotificadorCorreo {
                     + "Revisa que esté implementado como aplicación web con acceso para «Cualquier usuario».");
         }
         if (!"true".equals(datos.get("ok"))) {
-            throw new OperacionInvalidaException("Gmail no envió el correo: " + datos.getOrDefault("error", "motivo desconocido"));
+            String detalle = datos.getOrDefault("error", "motivo desconocido");
+            LOG.warning(() -> "El script de Gmail rechazó el envío a " + correo.para() + ": " + detalle);
+            throw new OperacionInvalidaException("Gmail no envió el correo: " + detalle);
         }
     }
 }

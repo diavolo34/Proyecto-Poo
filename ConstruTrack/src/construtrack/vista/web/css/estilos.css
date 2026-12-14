@@ -5,7 +5,7 @@
   --acento: #E07A1F;
   --acento-oscuro: #C56713;
   --acento-suave: #FDF1E6;
-  --fondo: #F8FAFC;
+  --fondo: #EAEEF3;
   --superficie: #FFFFFF;
   --borde: #E2E8F0;
   --borde-fuerte: #94A3B8;
@@ -163,14 +163,105 @@ tbody tr:hover { background: #fafbfc; }
 .tarjeta-kanban p { font-size: 13.5px; margin: 0 0 4px; }
 .tarjeta-kanban .acciones { justify-content: flex-start; margin-top: 8px; gap: 6px; }
 
-.pagina-acceso { min-height: 100vh; display: grid; grid-template-columns: 1fr minmax(380px, 460px) 1fr; background: #fafbfc; }
-.acceso-lado { position: relative; overflow: hidden; }
-.acceso-lado svg { position: absolute; bottom: 0; width: 100%; height: auto; }
-.acceso-caja { background: var(--superficie); box-shadow: var(--sombra); padding: 40px 40px 28px; margin: 24px 0; border-radius: 4px; align-self: start; }
-.acceso-caja .marca { justify-content: center; width: 100%; font-size: 26px; color: var(--azul); margin-bottom: 18px; }
-.acceso-caja h1 { font-size: 18px; text-align: center; margin-bottom: 6px; }
+.pagina-acceso {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  background: #0F172A;
+  overflow: hidden;
+}
+.acceso-carrusel {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+.acceso-slide {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 1.3s ease-in-out, transform 6.5s ease-out;
+}
+.acceso-slide.activo {
+  opacity: 1;
+  transform: scale(1);
+}
+.acceso-velo {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.48) 0%, rgba(15, 23, 42, 0.78) 100%),
+    linear-gradient(135deg, rgba(224, 122, 31, 0.22) 0%, rgba(15, 23, 42, 0.72) 65%);
+}
+.acceso-envoltorio {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 470px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: entrarAcceso 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes entrarAcceso {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.acceso-caja {
+  width: 100%;
+  background: rgba(248, 250, 252, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-top: 5px solid var(--acento);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
+  padding: 36px 38px 26px;
+  border-radius: 16px;
+}
+.acceso-caja .marca { justify-content: center; width: 100%; font-size: 26px; color: var(--texto); margin-bottom: 16px; }
+.acceso-caja h1 { font-size: 20px; text-align: center; margin-bottom: 6px; color: var(--texto); }
 .acceso-caja .bajada { text-align: center; color: var(--texto-suave); font-size: 14px; margin-bottom: 20px; }
 .acceso-pie { text-align: center; font-size: 13px; color: var(--texto-suave); border-top: 1px solid var(--borde); padding-top: 14px; margin-top: 18px; }
+.acceso-pie a { color: var(--acento-oscuro); font-weight: 600; text-decoration: none; }
+.acceso-pie a:hover { text-decoration: underline; }
+.acceso-indicadores {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.acceso-leyenda {
+  color: #F8FAFC;
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+  background: rgba(15, 23, 42, 0.55);
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 122, 31, 0.4);
+}
+.acceso-puntos { display: flex; gap: 8px; }
+.acceso-punto {
+  width: 26px;
+  height: 5px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.35);
+  transition: background-color 0.25s, width 0.25s;
+}
+.acceso-punto.activo {
+  width: 40px;
+  background: var(--acento);
+}
 .demo-usuarios { font-size: 12.5px; background: var(--gris-suave); border-radius: 6px; padding: 10px 12px; margin-top: 14px; }
 .demo-usuarios button { font-size: 12.5px; }
 .codigo-grande { font-size: 22px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; text-align: center; }
@@ -255,9 +346,7 @@ tbody tr:hover { background: #fafbfc; }
   .rejilla-2, .rejilla-formulario { grid-template-columns: 1fr; }
   .cifras { grid-template-columns: 1fr 1fr; }
   .kanban { grid-template-columns: repeat(4, 260px); overflow-x: auto; padding-bottom: 8px; }
-  .pagina-acceso { grid-template-columns: 1fr; }
-  .acceso-lado { display: none; }
-  .acceso-caja { margin: 24px auto; width: calc(100% - 32px); max-width: 460px; }
+  .acceso-caja { padding: 28px 22px 22px; }
 }
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); }

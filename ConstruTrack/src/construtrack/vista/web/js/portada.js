@@ -19,35 +19,32 @@ document.addEventListener('keydown', (evento) => {
 $('#form-empezar').addEventListener('submit', (evento) => {
   evento.preventDefault();
   const correo = $('#correo-empezar').value.trim();
-  location.href = 'app.html#registro' + (correo ? '?correo=' + encodeURIComponent(correo) : '');
+  location.href = 'app.html#registro' + (correo ? '?tipo=gerente&correo=' + encodeURIComponent(correo) : '?tipo=gerente');
 });
 
-// Pestañas interactivas de Soluciones (estilo GeoVictoria)
-document.querySelectorAll('[data-solucion]').forEach((boton) => {
-  boton.addEventListener('click', () => {
-    const destino = boton.dataset.solucion;
-    document.querySelectorAll('[data-solucion]').forEach((b) => {
-      const activo = b === boton;
-      b.classList.toggle('activo', activo);
-      b.setAttribute('aria-selected', String(activo));
-      const panel = document.getElementById(b.dataset.solucion);
-      if (panel) panel.classList.toggle('oculto', !activo);
+function activarPestanaAnimada(selectorBotones, atributo) {
+  document.querySelectorAll(selectorBotones).forEach((boton) => {
+    boton.addEventListener('click', () => {
+      document.querySelectorAll(selectorBotones).forEach((b) => {
+        const activo = b === boton;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-selected', String(activo));
+        const panel = document.getElementById(b.dataset[atributo]);
+        if (panel) {
+          panel.classList.toggle('oculto', !activo);
+          panel.classList.remove('lp-panel-activo');
+          if (activo) {
+            void panel.offsetWidth;
+            panel.classList.add('lp-panel-activo');
+          }
+        }
+      });
     });
   });
-});
+}
 
-// Selector interactivo del Tutorial paso a paso por rol
-document.querySelectorAll('[data-tutorial]').forEach((boton) => {
-  boton.addEventListener('click', () => {
-    document.querySelectorAll('[data-tutorial]').forEach((b) => {
-      const activo = b === boton;
-      b.classList.toggle('activo', activo);
-      b.setAttribute('aria-selected', String(activo));
-      const panel = document.getElementById(b.dataset.tutorial);
-      if (panel) panel.classList.toggle('oculto', !activo);
-    });
-  });
-});
+activarPestanaAnimada('[data-solucion]', 'solucion');
+activarPestanaAnimada('[data-tutorial]', 'tutorial');
 
 const cifra = (valor, texto) =>
   `<div class="lp-cifra"><span class="lp-cifra-valor">${esc(valor)}</span><span class="lp-cifra-texto">${esc(texto)}</span></div>`;
@@ -56,30 +53,30 @@ const cifra = (valor, texto) =>
   const estado = $('#estado-servidor');
   await Api.conectar((intento, segundos) => {
     if (intento === 2) {
-      estado.innerHTML = '<span class="girando"></span> Despertando servidor…';
+      estado.innerHTML = '<span class="girando"></span> Iniciando servicio…';
     } else if (intento > 2) {
       estado.innerHTML = `<span class="girando"></span> Conectando (${segundos} s)…`;
     }
   });
-  estado.innerHTML = '<span style="color:#4ade80">●</span> Servidor en línea';
+  estado.innerHTML = '<span style="color:#FDBA74">●</span> Servicio disponible';
   try {
     const datos = await Api.publico();
     const promedio = typeof datos.avancePromedio === 'number' ? datos.avancePromedio
       : Math.round(datos.obras.reduce((s, o) => s + o.avance, 0) / Math.max(1, datos.obras.length));
     const obrasActivas = typeof datos.obrasActivas === 'number' ? datos.obrasActivas : datos.obras.length;
     const cifras = [
-      [datos.personal, 'Colaboradores registrados'],
+      [datos.personal, 'Colaboradores gestionados'],
       [datos.presentes, 'En obra en este momento'],
-      [obrasActivas, 'Proyectos activos'],
-      [promedio + '%', 'Avance promedio de cronograma'],
+      [obrasActivas, 'Proyectos en operación'],
+      [promedio + '%', 'Cumplimiento promedio de plazo'],
     ];
 
     if (typeof datos.empresas === 'number') {
-      cifras.unshift([datos.empresas, datos.empresas === 1 ? 'Empresa activa en plataforma' : 'Empresas activas en plataforma']);
+      cifras.unshift([datos.empresas, datos.empresas === 1 ? 'Empresa operando en ConstruTrack' : 'Empresas operando en ConstruTrack']);
     }
     $('#cifras').innerHTML = datos.empresas === 0
-      ? `<div class="lp-primera"><p class="lp-primera-titulo">Plataforma lista para producción corporativa</p>
-          <p>Registra tu constructora en menos de dos minutos, configura tus proyectos con geocerca GPS e invita a tu equipo con códigos únicos.</p>
+      ? `<div class="lp-primera"><p class="lp-primera-titulo">Impulsa el control y la puntualidad de tu próximo proyecto</p>
+          <p>Abre el espacio corporativo de tu empresa en minutos, organiza tus obras e incorpora a tus supervisores y cuadrillas de forma inmediata.</p>
           <a class="btn btn-primario btn-grande" href="app.html#registro?tipo=gerente">Registrar mi empresa</a></div>`
       : cifras.map(([valor, texto]) => cifra(valor, texto)).join('');
     $('#lista-obras').innerHTML = datos.obras.map((o) => `
@@ -88,10 +85,10 @@ const cifra = (valor, texto) =>
           <div><h4>${esc(o.nombre)}</h4><p>${esc(o.ubicacion)}</p></div></div>
         <div class="barra-avance" role="progressbar" aria-valuenow="${o.avance}" aria-valuemin="0" aria-valuemax="100"
           aria-label="Avance del plazo de ${esc(o.nombre)}"><span style="width:${o.avance}%"></span></div>
-        <p class="lp-obra-pie"><strong>${o.avance}%</strong> del plazo · conclusión estimada ${fecha(o.finEstimado)}</p>
+        <p class="lp-obra-pie"><strong>${o.avance}%</strong> del cronograma · entrega estimada ${fecha(o.finEstimado)}</p>
       </article>`).join('')
-      || `<p class="lp-sin-obras">Los proyectos y marcaciones de cada constructora son estrictamente privados y aislados por empresa.
-        <a href="app.html#registro?tipo=gerente">Crea tu empresa</a> para gestionar tus proyectos.</p>`;
+      || `<p class="lp-sin-obras">La información operativa de cada empresa es estrictamente privada y exclusiva para su equipo autorizado.
+        <a href="app.html#registro?tipo=gerente">Registra tu empresa</a> para comenzar.</p>`;
     $('#titulo-obras').hidden = datos.obras.length === 0;
     if (datos.empresas === 0) $('#lista-obras').innerHTML = '';
   } catch (e) {
@@ -134,6 +131,6 @@ if (btnArqui) {
       palabra.classList.remove('lp-saliendo');
       palabra.classList.add('lp-entrando');
       requestAnimationFrame(() => requestAnimationFrame(() => palabra.classList.remove('lp-entrando')));
-    }, 280);
-  }, 3000);
+    }, 300);
+  }, 3100);
 }());
