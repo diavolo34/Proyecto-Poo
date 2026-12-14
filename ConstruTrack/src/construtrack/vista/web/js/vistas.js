@@ -755,28 +755,45 @@ function formularioObra(obra) {
       <label class="opcion-check"><input type="checkbox" name="exigeCodigo" value="true" ${obra && obra.exigeCodigo ? 'checked' : ''}>
         Exigir el código QR del proyecto al marcar</label>
       <p class="ayuda">El supervisor muestra en su teléfono un QR que cambia cada 30 segundos. Quien marca sin él queda por confirmar.</p>
-      <div class="fila">
-        <div class="campo"><label for="o-lat">Latitud</label><input id="o-lat" name="latitud" inputmode="decimal" value="${obra && obra.latitud !== null ? obra.latitud : ''}" placeholder="10.4806"></div>
-        <div class="campo"><label for="o-lon">Longitud</label><input id="o-lon" name="longitud" inputmode="decimal" value="${obra && obra.longitud !== null ? obra.longitud : ''}" placeholder="-66.9036"></div>
-        <div class="campo"><label for="o-radio">Radio (m)</label><input id="o-radio" name="radio" type="number" min="20" max="2000" value="${obra && obra.radio ? obra.radio : 150}"></div>
+      <div class="campo">
+        <label for="o-buscar-lugar">Ubicación del proyecto en el mapa</label>
+        <div class="mapa-buscador">
+          <input id="o-buscar-lugar" type="search" autocomplete="off" placeholder="Buscar por nombre, dirección o ciudad (ej.: UCAB, Caracas)">
+          <button type="button" class="btn btn-secundario btn-chico" id="o-btn-buscar-lugar">Buscar</button>
+        </div>
+        <div id="o-sugerencias-lugar" class="mapa-sugerencias oculto" role="listbox" aria-label="Lugares encontrados"></div>
       </div>
-      <button type="button" class="btn btn-secundario btn-chico" id="o-mi-ubicacion">Usar mi ubicación actual</button>
-      <p class="ayuda">Con la ubicación, las marcas hechas lejos del proyecto quedan por confirmar. Déjala vacía para no usarla.</p>
+      <div id="o-mapa-selector" class="mapa-selector-contenedor"></div>
+      <div class="mapa-estado-barra">
+        <span id="o-mapa-estado" class="pequeno suave"></span>
+        <button type="button" class="btn btn-enlace btn-chico oculto" id="o-limpiar-ubicacion">Quitar ubicación</button>
+      </div>
+      <input type="hidden" id="o-lat" name="latitud" value="${obra && obra.latitud !== null ? obra.latitud : ''}">
+      <input type="hidden" id="o-lon" name="longitud" value="${obra && obra.longitud !== null ? obra.longitud : ''}">
+      <div class="mapa-pie-controles">
+        <div class="campo"><label for="o-radio">Radio permitido (m)</label>
+          <input id="o-radio" name="radio" type="number" min="20" max="2000" value="${obra && obra.radio ? obra.radio : 150}"></div>
+        <button type="button" class="btn btn-secundario btn-chico" id="o-mi-ubicacion">Usar mi ubicación actual</button>
+      </div>
+      <p class="ayuda">Busca el lugar por nombre o haz clic directamente en el mapa. Las marcas hechas fuera del radio quedan por confirmar.</p>
     </fieldset>
     <div class="mensaje mensaje-error oculto" role="alert"></div>
     <div class="acciones"><button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
       <button class="btn btn-primario" type="submit">Guardar</button></div></form>`);
   const formulario = modal.querySelector('form');
-  modal.querySelector('#o-mi-ubicacion').addEventListener('click', () => {
-    if (!navigator.geolocation) {
-      mostrarErrorFormulario(formulario, 'Este navegador no puede leer la ubicación.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition((p) => {
-      modal.querySelector('#o-lat').value = p.coords.latitude.toFixed(6);
-      modal.querySelector('#o-lon').value = p.coords.longitude.toFixed(6);
-    }, () => mostrarErrorFormulario(formulario, 'No se pudo leer tu ubicación. Revisa el permiso del navegador.'),
-    { enableHighAccuracy: true, timeout: 12000 });
+  MapaSelector.montar({
+    contenedor: modal.querySelector('#o-mapa-selector'),
+    inputLat: modal.querySelector('#o-lat'),
+    inputLon: modal.querySelector('#o-lon'),
+    inputRadio: modal.querySelector('#o-radio'),
+    inputUbicacion: modal.querySelector('#o-ubicacion'),
+    inputBusqueda: modal.querySelector('#o-buscar-lugar'),
+    btnBuscar: modal.querySelector('#o-btn-buscar-lugar'),
+    listaSugerencias: modal.querySelector('#o-sugerencias-lugar'),
+    estadoTexto: modal.querySelector('#o-mapa-estado'),
+    btnLimpiar: modal.querySelector('#o-limpiar-ubicacion'),
+    btnMiUbicacion: modal.querySelector('#o-mi-ubicacion'),
+    alError: (msg) => mostrarErrorFormulario(formulario, msg),
   });
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();

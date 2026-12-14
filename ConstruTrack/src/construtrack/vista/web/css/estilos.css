@@ -130,7 +130,7 @@ tbody tr:hover { background: #fafbfc; }
 .cifra .valor { font-size: 30px; font-weight: 700; line-height: 1.1; }
 .cifra .descripcion { color: var(--texto-suave); font-size: 13px; }
 
-#avisos { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }
+#avisos { position: fixed; right: 20px; bottom: 82px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }
 .aviso {
   background: var(--texto); color: #fff; padding: 12px 16px; border-radius: 6px; box-shadow: var(--sombra-alta);
   max-width: 380px; animation: entrar .2s ease-out;
@@ -268,49 +268,89 @@ tbody tr:hover { background: #fafbfc; }
 
 .app { display: grid; grid-template-columns: 256px minmax(0, 1fr); grid-template-rows: 60px 1fr; min-height: 100vh; }
 .barra-superior {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 20px;
-  background: var(--marino); color: #F8FAFC; border-bottom: 1px solid rgba(226, 232, 240, .14); position: sticky; top: 0; z-index: 20;
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 20px; min-width: 0;
+  background: var(--marino); color: #F8FAFC; border-bottom: 1px solid rgba(226, 232, 240, .14); position: sticky; top: 0; z-index: 25;
 }
-.barra-superior .marca { font-size: 18px; color: #FFFFFF; }
+.barra-superior .marca { font-size: 18px; color: #FFFFFF; flex-shrink: 0; white-space: nowrap; }
 .barra-superior .empresa-actual { color: #CBD5E1; border-left-color: rgba(226, 232, 240, .2); }
-.selector-empresa { position: relative; }
+.selector-empresa { position: relative; min-width: 0; flex: 0 1 auto; }
 .selector-empresa > summary { list-style: none; }
 .selector-empresa > summary::-webkit-details-marker { display: none; }
 .selector-empresa-boton {
-  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 8px;
-  background: rgba(255, 255, 255, .09); border: 1px solid rgba(224, 122, 31, .45); color: #F8FAFC;
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px 5px 6px; border-radius: 999px;
+  max-width: 100%; min-width: 0;
+  background: rgba(255, 255, 255, .10); border: 1px solid rgba(224, 122, 31, .45); color: #F8FAFC;
   font-size: 13.5px; font-weight: 600; cursor: pointer; user-select: none; transition: background .15s, border-color .15s;
 }
 .selector-empresa-boton:hover { background: rgba(224, 122, 31, .2); border-color: var(--acento); }
-.selector-empresa-nombre { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.selector-empresa-flecha { color: #FDBA74; font-size: 12px; }
+.selector-empresa-avatar {
+  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--acento), var(--acento-oscuro)); color: #fff;
+  display: grid; place-items: center; font-size: 11px; font-weight: 800; letter-spacing: .3px;
+}
+.selector-empresa-nombre { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.selector-empresa-flecha { color: #FDBA74; font-size: 12px; flex-shrink: 0; transition: transform .18s ease; }
+.selector-empresa[open] .selector-empresa-flecha { transform: rotate(180deg); }
 .selector-empresa-menu {
-  position: absolute; top: calc(100% + 8px); left: 0; min-width: 270px; max-width: 330px; z-index: 60;
-  background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: 10px;
-  box-shadow: var(--sombra-alta); padding: 8px;
+  position: absolute; top: calc(100% + 10px); left: 0; width: 340px; max-width: calc(100vw - 24px); z-index: 65;
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, .22), 0 2px 8px rgba(15, 23, 42, .08); padding: 12px;
+  animation: aparecerMenu .16s ease-out;
 }
-.selector-empresa-titulo {
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
-  color: var(--texto-suave); padding: 4px 10px 6px;
+@keyframes aparecerMenu { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.meta-switcher-cabecera {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 2px 6px 10px; border-bottom: 1px solid var(--borde); margin-bottom: 8px;
 }
+.meta-switcher-titulo { font-size: 15px; font-weight: 800; color: var(--texto); }
+.meta-switcher-subtitulo { font-size: 12px; color: var(--texto-suave); margin-top: 2px; word-break: break-word; }
+.meta-switcher-contador {
+  flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--azul); background: var(--azul-suave);
+  padding: 3px 8px; border-radius: 999px;
+}
+.meta-switcher-lista { display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
 .selector-empresa-opcion {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  text-align: left; font: inherit; background: none; border: 0; border-radius: 7px; padding: 8px 10px;
-  cursor: pointer; color: var(--texto);
+  width: 100%; display: flex; align-items: center; gap: 11px;
+  text-align: left; font: inherit; background: none; border: 1px solid transparent; border-radius: 12px; padding: 9px 10px;
+  cursor: pointer; color: var(--texto); transition: background .15s, border-color .15s, transform .12s;
 }
-.selector-empresa-opcion:hover { background: var(--fondo); }
-.selector-empresa-opcion.activa { background: var(--acento-suave); }
-.selector-empresa-marca { color: var(--acento-oscuro); font-weight: 800; }
-.selector-empresa-acciones { border-top: 1px solid var(--borde); margin-top: 6px; padding-top: 6px; display: flex; flex-direction: column; gap: 2px; }
+.selector-empresa-opcion:hover { background: var(--fondo); border-color: var(--borde); }
+.selector-empresa-opcion.activa { background: var(--acento-suave); border-color: rgba(224, 122, 31, .35); }
+.meta-empresa-avatar {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  background: var(--azul-suave); color: var(--azul);
+  display: grid; place-items: center; font-weight: 800; font-size: 14px;
+}
+.meta-empresa-avatar.activa { background: linear-gradient(135deg, var(--acento), var(--acento-oscuro)); color: #fff; }
+.meta-empresa-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.meta-empresa-nombre { font-size: 14px; font-weight: 700; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-empresa-puesto { font-size: 12.5px; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-empresa-estado { flex-shrink: 0; display: flex; align-items: center; }
+.selector-empresa-marca {
+  width: 24px; height: 24px; border-radius: 50%; background: var(--acento); color: #fff;
+  display: grid; place-items: center; font-size: 13px; font-weight: 800;
+}
+.meta-ingresar {
+  font-size: 12px; font-weight: 700; color: var(--azul); background: var(--azul-suave);
+  padding: 4px 9px; border-radius: 999px; transition: background .15s, color .15s;
+}
+.selector-empresa-opcion:hover .meta-ingresar { background: var(--azul); color: #fff; }
+.selector-empresa-acciones { border-top: 1px solid var(--borde); margin-top: 8px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .selector-empresa-accion {
-  width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 600;
-  color: var(--acento-oscuro); background: none; border: 0; border-radius: 7px; padding: 8px 10px; cursor: pointer;
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 13.5px; font-weight: 600;
+  color: var(--texto); background: none; border: 0; border-radius: 10px; padding: 8px 10px; cursor: pointer; transition: background .15s;
 }
-.selector-empresa-accion:hover { background: var(--acento-suave); }
+.selector-empresa-accion:hover { background: var(--acento-suave); color: var(--acento-oscuro); }
+.meta-accion-icono {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--gris-suave); color: var(--azul);
+  display: grid; place-items: center; font-size: 14px; flex-shrink: 0;
+}
+.selector-empresa-accion:hover .meta-accion-icono { background: var(--acento); color: #fff; }
 .tarjeta-peligro { border-color: #FCA5A5; border-left: 4px solid var(--rojo); background: #FFFDFD; }
 .tarjeta-peligro h2 { color: var(--rojo); }
-.barra-superior .espacio { flex: 1; }
-.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--acento); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.barra-superior .espacio { flex: 1; min-width: 4px; }
+.barra-superior #cerrar-sesion { flex-shrink: 0; }
+.avatar { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; background: var(--acento); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 .lateral { background: var(--superficie); border-right: 1px solid var(--borde); padding: 14px 12px; display: flex; flex-direction: column; }
 .lateral .titulo-lateral { font-size: 11px; font-weight: 700; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .6px; margin: 14px 10px 6px; }
 .lateral a {
@@ -355,14 +395,14 @@ tbody tr:hover { background: #fafbfc; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
 .chat-boton {
-  position: fixed; left: 18px; bottom: 18px; z-index: 40; border-radius: 28px; box-shadow: var(--sombra-alta);
+  position: fixed; right: 20px; left: auto; bottom: 20px; z-index: 40; border-radius: 28px; box-shadow: var(--sombra-alta);
 }
 .chat-panel {
-  position: fixed; left: 18px; bottom: 76px; z-index: 40; width: 360px; max-width: calc(100vw - 36px);
+  position: fixed; right: 20px; left: auto; bottom: 78px; z-index: 40; width: 360px; max-width: calc(100vw - 32px);
   background: var(--superficie); border-radius: 12px; box-shadow: var(--sombra-alta); overflow: hidden; display: flex; flex-direction: column;
 }
 
-.con-insignia-netlify #avisos { bottom: 84px; }
+.con-insignia-netlify #avisos { bottom: 92px; }
 .chat-cabecera { background: var(--azul); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
 .chat-cabecera .btn { color: #fff; }
 .chat-mensajes { padding: 12px; max-height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
@@ -394,9 +434,21 @@ tbody tr:hover { background: #fafbfc; }
   .barra-superior .ocultar-movil { display: none; }
   .barra-superior { gap: 8px; padding: 0 10px; }
   .barra-superior .marca { font-size: 16px; }
+  .selector-empresa { flex: 1 1 auto; max-width: 220px; min-width: 0; }
+  .selector-empresa-boton { width: 100%; padding: 4px 9px 4px 5px; font-size: 13px; gap: 6px; }
+  .selector-empresa-nombre { flex: 1; max-width: none; }
+  .selector-empresa-menu { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; max-width: none; }
+  .chat-boton { right: 14px; bottom: 14px; }
+  .chat-panel { right: 14px; bottom: 70px; max-width: calc(100vw - 28px); }
   .titulo-vista input { width: 100% !important; }
   .cifras-3 { grid-template-columns: repeat(3, 1fr); }
   .cifra .valor { font-size: 24px; }
+}
+@media (max-width: 560px) {
+  .barra-superior .marca-texto { display: none; }
+  .barra-superior .marca { gap: 0; }
+  .selector-empresa { max-width: none; }
+  .avatar { width: 32px; height: 32px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -557,3 +609,62 @@ fieldset.control-obra legend { font-weight: 700; padding: 0 6px; }
   margin-top: 10px; padding: 10px 14px; background: var(--fondo); border: 1px solid var(--borde);
   border-radius: 8px; font-size: 13.5px; display: grid; gap: 4px;
 }
+
+.mapa-buscador { display: flex; gap: 8px; align-items: stretch; }
+.mapa-buscador input { flex: 1; min-width: 0; }
+.mapa-sugerencias {
+  margin-top: 6px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie);
+  box-shadow: var(--sombra); overflow: hidden; max-height: 190px; overflow-y: auto;
+}
+.mapa-sugerencia {
+  width: 100%; text-align: left; font: inherit; background: none; border: 0; border-bottom: 1px solid var(--borde);
+  padding: 8px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; color: var(--texto);
+}
+.mapa-sugerencia:last-child { border-bottom: 0; }
+.mapa-sugerencia:hover { background: var(--acento-suave); }
+.mapa-sugerencia strong { font-size: 13.5px; }
+.mapa-sugerencia span { font-size: 12px; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mapa-sugerencia-estado { padding: 10px 12px; font-size: 13px; color: var(--texto-suave); }
+.mapa-selector-contenedor { margin: 8px 0; }
+.mapa-visor {
+  position: relative; width: 100%; height: 240px; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--borde); background: #E5E7EB; cursor: crosshair; touch-action: none; user-select: none;
+}
+.mapa-visor.arrastrando { cursor: grabbing; }
+.mapa-tiles, .mapa-capa-pin { position: absolute; inset: 0; pointer-events: none; }
+.mapa-tile { position: absolute; top: 0; left: 0; width: 256px; height: 256px; max-width: none; }
+.mapa-radio {
+  position: absolute; top: 0; left: 0; border-radius: 50%;
+  background: rgba(224, 122, 31, .18); border: 2px solid var(--acento); box-sizing: border-box;
+}
+.mapa-pin {
+  position: absolute; top: 0; left: 0; width: 0; height: 0;
+}
+.mapa-pin span {
+  position: absolute; left: -11px; top: -22px; width: 22px; height: 22px;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  background: var(--acento); border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(15, 23, 42, .4);
+}
+.mapa-pin span::after {
+  content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #fff;
+}
+.mapa-controles {
+  position: absolute; right: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; gap: 4px;
+}
+.mapa-ctrl {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--borde); background: rgba(255,255,255,.95);
+  color: var(--texto); font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer;
+  display: grid; place-items: center; box-shadow: 0 2px 6px rgba(15, 23, 42, .16);
+}
+.mapa-ctrl:hover { background: var(--acento-suave); color: var(--acento-oscuro); }
+.mapa-atribucion {
+  position: absolute; left: 8px; bottom: 6px; z-index: 4; font-size: 10.5px; color: #334155;
+  background: rgba(255,255,255,.82); padding: 1px 6px; border-radius: 4px; pointer-events: none;
+}
+.mapa-estado-barra {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px;
+}
+.mapa-pie-controles {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.mapa-pie-controles .campo { flex: 1 1 160px; margin-bottom: 0; }

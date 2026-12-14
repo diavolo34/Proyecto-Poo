@@ -48,15 +48,27 @@ public class ControladorRegistro implements ControladorWeb {
         return Respuesta.creado(JsonMapper.sesion(sesiones.iniciarSesion(ingreso), ingreso));
     }
 
+    private Cuenta exigirCuentaParaMultiempresa(Peticion p) {
+        Cuenta cuenta = sesiones.obtenerCuenta(p.token());
+        if (cuenta != null) {
+            return cuenta;
+        }
+        if (sesiones.obtenerUsuario(p.token()) != null) {
+            throw new construtrack.modelo.excepciones.PermisoDenegadoException(
+                    "Para crear o unirte a varias empresas debes iniciar sesión con una cuenta de correo registrada.");
+        }
+        throw new SesionRequeridaException();
+    }
+
     private Respuesta unirse(Peticion p) {
-        Usuario usuario = registro.unirse(p.cuenta(), p.cuerpo().get("codigo"));
+        Usuario usuario = registro.unirse(exigirCuentaParaMultiempresa(p), p.cuerpo().get("codigo"));
         sesiones.seleccionarEmpresa(p.token(), usuario.getEmpresa().getNombre());
         return Respuesta.json(JsonMapper.mensaje("¡Te damos la bienvenida a " + usuario.getEmpresa().getNombre()
                 + "! Ya eres " + usuario.getRol().toLowerCase() + ".", JsonMapper.usuario(usuario, true)));
     }
 
     private Respuesta crearEmpresa(Peticion p) {
-        Usuario gerente = registro.crearEmpresa(p.cuenta(), p.cuerpo().get("nombre"));
+        Usuario gerente = registro.crearEmpresa(exigirCuentaParaMultiempresa(p), p.cuerpo().get("nombre"));
         sesiones.seleccionarEmpresa(p.token(), gerente.getEmpresa().getNombre());
         return Respuesta.creado(JsonMapper.mensaje("Tu empresa «" + gerente.getEmpresa().getNombre()
                 + "» está lista. Ahora invita a tu equipo.", JsonMapper.usuario(gerente, true)));

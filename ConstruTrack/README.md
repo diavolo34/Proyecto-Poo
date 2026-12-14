@@ -14,14 +14,14 @@ separados por coma). Argumento `--sin-ventana` para levantar solo el servidor.
 
 ## Pruebas
 
-`test/construtrack/` contiene 112 pruebas JUnit 5. En NetBeans: *Test Project* (Alt+F6) con la biblioteca **JUnit 5**.
-Por terminal:
+`test/construtrack/` contiene 112 pruebas JUnit 5. En NetBeans: *Test Project* (Alt+F6). JUnit 5 viene incluido en
+`lib/junit-platform-console-standalone-1.10.2.jar`, así que no hace falta instalar la biblioteca en NetBeans.
+Por terminal (con Ant): `ant test`.
 
-```bash
-javac --release 17 -encoding UTF-8 -d out $(find src -name "*.java")
-javac --release 17 -encoding UTF-8 -cp out:junit-platform-console-standalone.jar -d out-test $(find test -name "*.java")
-java -jar junit-platform-console-standalone.jar execute -cp out:out-test --scan-class-path
-```
+## Sin NetBeans
+
+`dist/ConstruTrack.jar` ya va compilado. Con Java 17 o superior: doble clic en `Ejecutar.bat`
+(o `Ejecutar_demo.bat` para entrar con los datos de ejemplo), o `java -jar dist/ConstruTrack.jar`.
 
 ## Paquetes
 
