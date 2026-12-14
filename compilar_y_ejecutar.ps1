@@ -29,8 +29,9 @@ $buildOut = Join-Path $PSScriptRoot "ConstruTrack\build\classes"
 if (Test-Path $buildOut) { Remove-Item $buildOut -Recurse -Force }
 New-Item -ItemType Directory -Path $buildOut -Force | Out-Null
 
-$javaFiles = Get-ChildItem -Path "ConstruTrack\src" -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
-javac --release 17 -encoding UTF-8 -d $buildOut $javaFiles
+$sourcesFile = Join-Path $PSScriptRoot "ConstruTrack\build\sources.txt"
+Get-ChildItem -Path "ConstruTrack\src" -Recurse -Filter "*.java" | ForEach-Object { '"' + ($_.FullName -replace '\\','/') + '"' } | Set-Content -Path $sourcesFile -Encoding ASCII
+javac --release 17 -encoding UTF-8 -cp "ConstruTrack\lib\*" -d $buildOut "@$sourcesFile"
 if ($LASTEXITCODE -ne 0) { throw "Error de compilación en ConstruTrack." }
 
 $srcRoot = (Resolve-Path "ConstruTrack\src").Path

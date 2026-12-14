@@ -3,10 +3,14 @@
 FROM eclipse-temurin:21-jdk AS compilacion
 WORKDIR /app
 COPY ConstruTrack/src ./src
-RUN mkdir -p out lib \
- && curl -sSfL --retry 5 --retry-delay 5 -o lib/postgresql-42.7.4.jar \
-    https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar \
- && javac --release 17 -encoding UTF-8 -cp lib/postgresql-42.7.4.jar -d out $(find src -name "*.java") \
+COPY ConstruTrack/lib ./lib
+RUN mkdir -p out \
+ && if [ ! -f lib/postgresql-42.7.4.jar ]; then \
+      curl -sSfL --retry 5 --retry-delay 5 -o lib/postgresql-42.7.4.jar \
+        https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar; \
+    fi \
+ && rm -f lib/junit-platform-console-standalone-1.10.2.jar \
+ && javac --release 17 -encoding UTF-8 -cp "lib/*" -d out $(find src -name "*.java") \
  && cd src && find . -type f ! -name "*.java" -exec cp --parents {} ../out/ \;
 
 # Etapa 2: imagen liviana solo con el JRE y el driver JDBC.

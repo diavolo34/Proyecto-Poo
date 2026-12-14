@@ -16,7 +16,7 @@ fi
 
 echo "Compilando ConstruTrack (Java 17+)..."
 rm -rf ConstruTrack/build/classes/*
-javac --release 17 -encoding UTF-8 -d ConstruTrack/build/classes $(find ConstruTrack/src -name "*.java")
+javac --release 17 -encoding UTF-8 -cp "ConstruTrack/lib/*" -d ConstruTrack/build/classes $(find ConstruTrack/src -name "*.java")
 (cd ConstruTrack/src && find . -type f ! -name "*.java" -exec cp --parents {} ../build/classes/ \;)
 
 printf "Manifest-Version: 1.0\nMain-Class: construtrack.App\nClass-Path: ../lib/postgresql-42.7.4.jar lib/postgresql-42.7.4.jar\n" > ConstruTrack/build/MANIFEST.MF

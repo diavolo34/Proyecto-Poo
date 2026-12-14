@@ -85,26 +85,61 @@ function enrutar() {
   dibujarApp(vista);
 }
 
+function inicialesEmpresa(nombre) {
+  const partes = String(nombre || 'CT').trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return 'CT';
+  return partes.length === 1
+    ? partes[0].slice(0, 2).toUpperCase()
+    : (partes[0][0] + partes[1][0]).toUpperCase();
+}
+
 function renderSelectorEmpresa(u) {
   if (!u.empresa) return '';
-  const empresas = (u.empresas && u.empresas.length ? u.empresas : [{ nombre: u.empresa, rol: u.rol, activo: true, actual: true }])
+  const empresas = (u.empresas && u.empresas.length ? u.empresas : [{ nombre: u.empresa, rol: u.rol, puesto: u.puesto, activo: true, actual: true }])
     .filter((e) => e.activo !== false);
+  const subtituloCuenta = u.correo || u.nombre || '';
   return `<details class="selector-empresa" id="selector-empresa">
     <summary class="selector-empresa-boton" title="Cambiar de empresa o sumarte a otra">
-      <span class="selector-empresa-icono" aria-hidden="true">🏢</span>
+      <span class="selector-empresa-avatar" aria-hidden="true">${esc(inicialesEmpresa(u.empresa))}</span>
       <span class="selector-empresa-nombre">${esc(u.empresa)}</span>
       <span class="selector-empresa-flecha" aria-hidden="true">▾</span>
     </summary>
-    <div class="selector-empresa-menu" role="menu">
-      <div class="selector-empresa-titulo">Mis empresas (${empresas.length})</div>
-      ${empresas.map((e) => `<button type="button" class="selector-empresa-opcion${e.actual || e.nombre === u.empresa ? ' activa' : ''}"
-        data-cambiar-empresa="${esc(e.nombre)}" role="menuitem">
-        <div><strong>${esc(e.nombre)}</strong><span class="pequeno suave" style="display:block">${esc(e.rol)}${e.puesto ? ' · ' + esc(e.puesto) : ''}</span></div>
-        ${e.actual || e.nombre === u.empresa ? '<span class="selector-empresa-marca" aria-label="Empresa activa">✓</span>' : ''}
-      </button>`).join('')}
+    <div class="selector-empresa-menu" role="menu" aria-label="Selector de empresas">
+      <div class="meta-switcher-cabecera">
+        <div>
+          <div class="meta-switcher-titulo">Cambiar de empresa</div>
+          <div class="meta-switcher-subtitulo">${esc(subtituloCuenta)}</div>
+        </div>
+        <span class="meta-switcher-contador">${empresas.length} ${empresas.length === 1 ? 'empresa' : 'empresas'}</span>
+      </div>
+      <div class="meta-switcher-lista">
+        ${empresas.map((e) => {
+          const esActual = Boolean(e.actual || e.nombre === u.empresa);
+          const sublinea = e.puesto ? `${e.puesto} · ${e.rol}` : e.rol;
+          return `<button type="button" class="selector-empresa-opcion${esActual ? ' activa' : ''}"
+            data-cambiar-empresa="${esc(e.nombre)}" role="menuitem">
+            <span class="meta-empresa-avatar${esActual ? ' activa' : ''}" aria-hidden="true">${esc(inicialesEmpresa(e.nombre))}</span>
+            <span class="meta-empresa-info">
+              <strong class="meta-empresa-nombre">${esc(e.nombre)}</strong>
+              <span class="meta-empresa-puesto">${esc(sublinea)}</span>
+            </span>
+            <span class="meta-empresa-estado">
+              ${esActual
+                ? '<span class="selector-empresa-marca" aria-label="Empresa activa">✓</span>'
+                : '<span class="meta-ingresar">Ingresar →</span>'}
+            </span>
+          </button>`;
+        }).join('')}
+      </div>
       ${Api.esDemo() ? '' : `<div class="selector-empresa-acciones">
-        <button type="button" class="selector-empresa-accion" id="btn-unirse-otra">＋ Unirme a otra empresa (código)</button>
-        <button type="button" class="selector-empresa-accion" id="btn-crear-otra">＋ Crear nueva empresa</button>
+        <button type="button" class="selector-empresa-accion" id="btn-crear-otra">
+          <span class="meta-accion-icono" aria-hidden="true">＋</span>
+          <span>Crear nueva empresa</span>
+        </button>
+        <button type="button" class="selector-empresa-accion" id="btn-unirse-otra">
+          <span class="meta-accion-icono" aria-hidden="true">🔑</span>
+          <span>Unirme con código de invitación</span>
+        </button>
       </div>`}
     </div>
   </details>`;
@@ -185,6 +220,12 @@ document.addEventListener('click', (ev) => {
   if (selector && selector.open && !selector.contains(ev.target)) selector.open = false;
 }, true);
 
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  const selector = $('#selector-empresa');
+  if (selector && selector.open) selector.open = false;
+});
+
 function dibujarApp(vista) {
   const u = estado.usuario;
   const disponibles = VISTAS.filter((v) => v.disponible() && !v.oculta);
@@ -192,7 +233,7 @@ function dibujarApp(vista) {
   $('#raiz').innerHTML = `<a class="saltar" href="#principal">Saltar al contenido</a>
     <div class="app">
       <header class="barra-superior">
-        <a class="marca" href="index.html">${LOGO} ConstruTrack</a>
+        <a class="marca" href="index.html" aria-label="ConstruTrack">${LOGO}<span class="marca-texto">ConstruTrack</span></a>
         ${Api.esDemo() ? '<span class="chip chip-amarillo" title="Datos de prueba que se reinician con el servidor">Demo privada</span>' : ''}
         ${renderSelectorEmpresa(u)}
         <span class="espacio"></span>
@@ -212,14 +253,22 @@ function dibujarApp(vista) {
   if (selector) {
     selector.querySelectorAll('[data-cambiar-empresa]').forEach((btn) => btn.addEventListener('click', async () => {
       const destino = btn.dataset.cambiarEmpresa;
-      selector.open = false;
-      if (destino === u.empresa) return;
+      if (destino === u.empresa) {
+        selector.open = false;
+        return;
+      }
+      btn.disabled = true;
+      const estadoEtiqueta = btn.querySelector('.meta-ingresar');
+      if (estadoEtiqueta) estadoEtiqueta.textContent = 'Entrando…';
       try {
         const respuesta = await Api.cambiarEmpresa(destino);
+        selector.open = false;
         estado.usuario = respuesta.usuario;
         aviso(respuesta.mensaje);
         enrutar();
       } catch (e) {
+        btn.disabled = false;
+        if (estadoEtiqueta) estadoEtiqueta.textContent = 'Ingresar →';
         aviso(e.message, 'error');
       }
     }));
