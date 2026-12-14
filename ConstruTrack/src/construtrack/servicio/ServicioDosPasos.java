@@ -43,6 +43,10 @@ public class ServicioDosPasos extends ServicioBase {
         super(plataforma, escritor, reloj);
     }
 
+    private static String llaveInscripcion(Usuario actual) {
+        return (actual.getEmpresa() == null ? "" : actual.getEmpresa().getNombre() + "|") + actual.getCedula();
+    }
+
     public Inscripcion iniciar(Usuario actual) {
         if (!actual.admiteDosPasos()) {
             throw new PermisoDenegadoException("Solo los gerentes pueden activar la verificación en dos pasos.");
@@ -51,7 +55,7 @@ public class ServicioDosPasos extends ServicioBase {
             throw new OperacionInvalidaException("La verificación en dos pasos ya está activa.");
         }
         String secreto = Totp.nuevoSecreto();
-        inscripciones.put(actual.getCedula(), new Pendiente(secreto, reloj.instant().plus(VIGENCIA_INSCRIPCION)));
+        inscripciones.put(llaveInscripcion(actual), new Pendiente(secreto, reloj.instant().plus(VIGENCIA_INSCRIPCION)));
         String cuenta = actual.getCuenta() != null ? actual.getCuenta().getCorreo() : actual.getCedula();
         String etiqueta = URLEncoder.encode("ConstruTrack:" + cuenta, StandardCharsets.UTF_8).replace("+", "%20");
         return new Inscripcion(secreto, "otpauth://totp/" + etiqueta + "?secret=" + secreto
@@ -59,9 +63,10 @@ public class ServicioDosPasos extends ServicioBase {
     }
 
     public List<String> activar(Usuario actual, String codigo) {
-        Pendiente pendiente = inscripciones.get(actual.getCedula());
+        String llave = llaveInscripcion(actual);
+        Pendiente pendiente = inscripciones.get(llave);
         if (pendiente == null || reloj.instant().isAfter(pendiente.vence())) {
-            inscripciones.remove(actual.getCedula());
+            inscripciones.remove(llave);
             throw new OperacionInvalidaException("La activación venció. Empieza de nuevo.");
         }
         if (Totp.verificar(pendiente.secreto(), codigo, reloj.instant(), 1) == Totp.SIN_COINCIDENCIA) {
@@ -79,7 +84,7 @@ public class ServicioDosPasos extends ServicioBase {
             actual.activarDosPasos(pendiente.secreto(), huellas);
             return null;
         });
-        inscripciones.remove(actual.getCedula());
+        inscripciones.remove(llave);
         return respaldos;
     }
 

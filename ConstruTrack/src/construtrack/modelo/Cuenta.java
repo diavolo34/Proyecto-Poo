@@ -3,6 +3,9 @@ package construtrack.modelo;
 import construtrack.modelo.excepciones.DatoInvalidoException;
 import construtrack.modelo.excepciones.OperacionInvalidaException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class Cuenta {
     private final String correo;
@@ -13,7 +16,7 @@ public class Cuenta {
     private String nombre;
     private String apellido;
     private String telefono;
-    private Usuario usuario;
+    private final List<Usuario> usuarios = new ArrayList<>();
 
     private Cuenta(String correo, String nombre, String apellido, String documento, String telefono,
             LocalDateTime registrada) {
@@ -79,23 +82,33 @@ public class Cuenta {
     }
 
     public void renovarCifrado(String clave) {
-        if (usuario != null) {
-            usuario.renovarCifrado(clave);
-        } else {
-            claveResumen = CifradoClave.resumir(clave);
-        }
+        String nuevoResumen = CifradoClave.resumir(clave);
+        sincronizarClave(nuevoResumen);
     }
 
     void vincular(Usuario usuario) {
-        this.usuario = usuario;
+        if (usuario == null) {
+            return;
+        }
+        usuarios.removeIf(u -> u == usuario
+                || (u.getEmpresa() != null && usuario.getEmpresa() != null
+                        && u.getEmpresa().getNombre().equalsIgnoreCase(usuario.getEmpresa().getNombre())));
+        usuarios.add(usuario);
+    }
+
+    void desvincular(Usuario usuario) {
+        usuarios.remove(usuario);
     }
 
     void desvincular() {
-        this.usuario = null;
+        usuarios.clear();
     }
 
     void sincronizarClave(String resumen) {
         this.claveResumen = resumen;
+        for (Usuario u : usuarios) {
+            u.sincronizarClaveDesdeCuenta(resumen);
+        }
     }
 
     public void restaurarClaveResumen(String resumen) {
@@ -124,7 +137,28 @@ public class Cuenta {
     }
 
     public boolean perteneceAEmpresa() {
-        return usuario != null;
+        return !usuarios.isEmpty();
+    }
+
+    public boolean perteneceAEmpresa(Empresa empresa) {
+        return empresa != null && usuarios.stream().anyMatch(u -> u.getEmpresa() == empresa);
+    }
+
+    public List<Usuario> getUsuarios() {
+        return Collections.unmodifiableList(usuarios);
+    }
+
+    public Usuario usuarioEn(String nombreEmpresa) {
+        if (nombreEmpresa == null || nombreEmpresa.isBlank()) {
+            return null;
+        }
+        String buscada = nombreEmpresa.trim();
+        for (Usuario u : usuarios) {
+            if (u.getEmpresa() != null && u.getEmpresa().getNombre().equalsIgnoreCase(buscada)) {
+                return u;
+            }
+        }
+        return null;
     }
 
     public String getNombreCompleto() {
@@ -164,6 +198,11 @@ public class Cuenta {
     }
 
     public Usuario getUsuario() {
-        return usuario;
+        for (Usuario u : usuarios) {
+            if (u.estaActivo()) {
+                return u;
+            }
+        }
+        return usuarios.isEmpty() ? null : usuarios.get(0);
     }
 }

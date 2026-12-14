@@ -54,7 +54,16 @@ public final class JsonMapper {
             json.numero("empleadosACargo", s.verEmpleadosACargo().size());
         }
         if (u.getCuenta() != null) {
-            json.texto("correo", u.getCuenta().getCorreo()).texto("telefono", u.getCuenta().getTelefono());
+            json.texto("correo", u.getCuenta().getCorreo())
+                    .texto("telefono", u.getCuenta().getTelefono())
+                    .crudo("empresas", empresasDeCuenta(u.getCuenta(), u.getEmpresa()));
+        } else if (u.getEmpresa() != null) {
+            json.crudo("empresas", "[" + new JsonObjeto()
+                    .texto("nombre", u.getEmpresa().getNombre())
+                    .texto("rol", u.getRol())
+                    .texto("puesto", u.getPuesto())
+                    .logico("activo", u.estaActivo())
+                    .logico("actual", true).toString() + "]");
         }
         if (detalle) {
             json.logico("admiteDosPasos", u.admiteDosPasos()).logico("dosPasos", u.tieneDosPasos());
@@ -195,7 +204,18 @@ public final class JsonMapper {
                 .texto("telefono", c.getTelefono())
                 .logico("perteneceAEmpresa", c.perteneceAEmpresa())
                 .logico("verificada", c.estaVerificada())
+                .crudo("empresas", empresasDeCuenta(c, null))
                 .toString();
+    }
+
+    public static String empresasDeCuenta(construtrack.modelo.Cuenta c, construtrack.modelo.Empresa actual) {
+        return Json.lista(c.getUsuarios(), m -> new JsonObjeto()
+                .texto("nombre", m.getEmpresa() == null ? null : m.getEmpresa().getNombre())
+                .texto("rol", m.getRol())
+                .texto("puesto", m.getPuesto())
+                .logico("activo", m.estaActivo())
+                .logico("actual", actual != null && m.getEmpresa() == actual)
+                .toString());
     }
 
     public static String invitacion(construtrack.modelo.Invitacion v, java.time.LocalDateTime ahora) {

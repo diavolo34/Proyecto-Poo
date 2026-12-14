@@ -42,6 +42,17 @@ public class AlmacenArchivosCarpeta implements AlmacenArchivos {
     }
 
     @Override
+    public void eliminar(String id) {
+        if (id == null || !id.matches("[0-9a-f-]{36}")) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(carpeta.resolve(id));
+        } catch (IOException ignored) {
+        }
+    }
+
+    @Override
     public String descripcion() {
         return "carpeta " + carpeta.toAbsolutePath();
     }

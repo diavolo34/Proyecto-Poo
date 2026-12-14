@@ -62,7 +62,7 @@ public class Servicios {
                         "reportes-obra", new ReporteNovedades(Categoria.REPORTE_OBRA)),
                 Map.of("txt", new FormateadorTexto(), "csv", new FormateadorCSV()), this.archivos);
         this.registro = new ServicioRegistro(plataforma, escritor, reloj,
-                new ServicioVerificacionCorreo(plataforma, escritor, reloj, notificador, envioCorreos));
+                new ServicioVerificacionCorreo(plataforma, escritor, reloj, notificador, envioCorreos), this.archivos);
         this.invitaciones = new ServicioInvitaciones(plataforma, escritor, reloj, notificador);
         this.obras = new ServicioObras(plataforma, escritor, reloj);
         this.recuperacion = new ServicioRecuperacion(plataforma, escritor, reloj, notificador, envioCorreos);

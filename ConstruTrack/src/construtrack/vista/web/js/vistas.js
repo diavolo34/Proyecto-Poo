@@ -33,13 +33,26 @@ async function vistaSeguridad() {
   const zona = contenido();
   const info = await Api.dosPasos();
   if (!zona.isConnected) return;
+  const u = estado.usuario;
   zona.innerHTML = encabezado('', 'Seguridad') + `
     <section class="tarjeta tarjeta-angosta" aria-labelledby="t-dos-pasos">
       <h2 id="t-dos-pasos">Verificación en dos pasos ${info.activa ? chip('Activa', 'verde') : chip('Desactivada', 'gris')}</h2>
       <p class="suave">Además de tu clave, al entrar se te pedirá un código de 6 dígitos que genera una aplicación en tu
         teléfono. Así, aunque alguien descubra tu clave, no podrá entrar a tu empresa.</p>
       <div id="zona-dos-pasos"></div>
-    </section>`;
+    </section>
+    ${esGerente() && !Api.esDemo() ? `
+    <section class="tarjeta tarjeta-angosta tarjeta-peligro" aria-labelledby="t-eliminar-empresa" style="margin-top:20px">
+      <h2 id="t-eliminar-empresa">Zona de alta seguridad · Eliminar empresa</h2>
+      <p class="suave">Elimina de forma permanente la empresa <strong>«${esc(u.empresa)}»</strong> junto con sus proyectos,
+        registros de asistencia, permisos, inventario y códigos de invitación.
+        Tu cuenta personal y cualquier otra empresa a la que pertenezcas se conservarán intactas.</p>
+      <button class="btn btn-peligro" id="btn-iniciar-eliminar-empresa" type="button">Eliminar empresa «${esc(u.empresa)}»…</button>
+    </section>` : ''}`;
+  const btnEliminarEmpresa = zona.querySelector('#btn-iniciar-eliminar-empresa');
+  if (btnEliminarEmpresa) {
+    btnEliminarEmpresa.addEventListener('click', () => abrirModalEliminarEmpresa(u.empresa, info.activa));
+  }
   const panel = zona.querySelector('#zona-dos-pasos');
   if (info.activa) {
     panel.innerHTML = `<p>Te quedan <strong>${info.respaldosRestantes}</strong> códigos de respaldo.</p>
@@ -103,6 +116,93 @@ async function vistaSeguridad() {
       }
     });
     $('#a-codigo').focus();
+  });
+}
+
+function abrirModalEliminarEmpresa(nombreEmpresa, requiereDosPasos) {
+  const modal = Modal.abrir('Confirmar eliminación de empresa', `<form novalidate>
+    <div class="mensaje mensaje-error" role="alert">
+      <strong>Advertencia irreversible:</strong> se borrarán permanentemente todos los proyectos, asistencias, reportes,
+      herramientas y fichas asociadas a <strong>«${esc(nombreEmpresa)}»</strong>.
+    </div>
+    <label class="opcion-check" style="margin:12px 0;display:flex;gap:8px;align-items:flex-start">
+      <input type="checkbox" id="el-acepto" required style="width:auto;margin-top:3px">
+      <span class="pequeno">Entiendo que esta acción es definitiva y no se puede deshacer.</span>
+    </label>
+    <div class="campo">
+      <label for="el-empresa">1. Escribe exactamente el nombre de la empresa (<strong>${esc(nombreEmpresa)}</strong>) *</label>
+      <input id="el-empresa" name="empresa" autocomplete="off" required placeholder="${esc(nombreEmpresa)}">
+    </div>
+    <div class="campo">
+      <label for="el-confirmacion">2. Escribe la palabra <strong>ELIMINAR</strong> en mayúsculas *</label>
+      <input id="el-confirmacion" name="confirmacion" autocomplete="off" required placeholder="ELIMINAR">
+    </div>
+    <div class="campo">
+      <label for="el-clave">3. Confirma con tu clave actual *</label>
+      <input id="el-clave" name="clave" type="password" autocomplete="current-password" required>
+    </div>
+    ${requiereDosPasos ? `<div class="campo">
+      <label for="el-codigo">4. Código de 6 dígitos de tu aplicación de autenticación *</label>
+      <input id="el-codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required placeholder="000000">
+    </div>` : ''}
+    <div class="mensaje mensaje-error oculto" id="el-error" role="alert"></div>
+    <div class="acciones">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button class="btn btn-peligro" id="el-submit" type="submit" disabled>Eliminar empresa definitivamente</button>
+    </div>
+  </form>`);
+  const formulario = modal.querySelector('form');
+  const btnSubmit = modal.querySelector('#el-submit');
+  const cajaError = modal.querySelector('#el-error');
+  const validarPasos = () => {
+    const okAcepto = modal.querySelector('#el-acepto').checked;
+    const okNombre = modal.querySelector('#el-empresa').value.trim() === nombreEmpresa;
+    const okPalabra = modal.querySelector('#el-confirmacion').value.trim() === 'ELIMINAR';
+    const okClave = modal.querySelector('#el-clave').value.length > 0;
+    const ok2fa = !requiereDosPasos || modal.querySelector('#el-codigo').value.trim().length >= 6;
+    btnSubmit.disabled = !(okAcepto && okNombre && okPalabra && okClave && ok2fa);
+  };
+  formulario.querySelectorAll('input').forEach((inp) => {
+    inp.addEventListener('input', validarPasos);
+    inp.addEventListener('change', validarPasos);
+  });
+  formulario.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Eliminando…';
+    cajaError.classList.add('oculto');
+    try {
+      const respuesta = await Api.eliminarEmpresa({
+        empresa: modal.querySelector('#el-empresa').value.trim(),
+        confirmacion: modal.querySelector('#el-confirmacion').value.trim(),
+        clave: modal.querySelector('#el-clave').value,
+        codigo: requiereDosPasos ? modal.querySelector('#el-codigo').value.trim() : '',
+      });
+      Modal.cerrar();
+      aviso(respuesta.mensaje);
+      if (respuesta.usuario) {
+        estado.usuario = respuesta.usuario;
+        estado.cuenta = respuesta.cuenta || estado.cuenta;
+        location.hash = 'asistencia';
+        enrutar();
+      } else if (respuesta.cuenta) {
+        estado.usuario = null;
+        estado.cuenta = respuesta.cuenta;
+        location.hash = 'unirse';
+        enrutar();
+      } else {
+        Api.guardarToken(null);
+        estado.usuario = null;
+        estado.cuenta = null;
+        location.hash = 'login';
+        enrutar();
+      }
+    } catch (e) {
+      cajaError.textContent = e.message;
+      cajaError.classList.remove('oculto');
+      btnSubmit.textContent = 'Eliminar empresa definitivamente';
+      validarPasos();
+    }
   });
 }
 
@@ -729,8 +829,8 @@ async function vistaInvitaciones() {
       const creada = await Api.crearInvitacion(datosFormulario(evento.target));
       const v = creada.invitacion;
       await vistaInvitaciones();
-      const enlace = location.href.split('#')[0] + '#registro';
-      const mensaje = `Regístrate en ConstruTrack: crea tu cuenta en ${enlace} y escribe el código de registro ${v.codigo}`;
+      const enlace = location.href.split('#')[0] + '#registro?codigo=' + encodeURIComponent(v.codigo);
+      const mensaje = `Únete a nuestra empresa en ConstruTrack: abre ${enlace} (o ingresa el código ${v.codigo} si ya tienes cuenta).`;
       const caja = $('#codigo-creado');
       caja.classList.remove('oculto');
       caja.innerHTML = `<div class="mensaje mensaje-info"><div class="codigo-grande">${esc(v.codigo)}</div>

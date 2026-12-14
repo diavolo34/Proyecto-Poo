@@ -128,13 +128,76 @@ class MultiempresaTest {
     }
 
     @Test
-    @DisplayName("Una cuenta ya registrada puede crear su empresa después")
-    void crearEmpresaDespues() {
+    @DisplayName("Una cuenta ya registrada puede crear su empresa después y pertenecer a varias empresas con distintos roles")
+    void crearEmpresaDespuesYMultiempresaPorUsuario() {
         Cuenta cuenta = registrarYConfirmar(datos("luisa@correo.com", "19222333", null, null));
         assertFalse(cuenta.perteneceAEmpresa());
-        Gerente luisa = servicios.registro().crearEmpresa(cuenta, "Obras Luisa");
-        assertNotNull(luisa.getEmpresa());
-        assertThrows(OperacionInvalidaException.class, () -> servicios.registro().crearEmpresa(cuenta, "Otra más"));
+        Gerente luisaGerente = servicios.registro().crearEmpresa(cuenta, "Obras Luisa");
+        assertNotNull(luisaGerente.getEmpresa());
+        assertEquals(1, cuenta.getUsuarios().size());
+
+        // La misma cuenta Luisa puede trabajar como Empleada o Supervisora en otra empresa (ej. Constructora Norte)
+        Gerente marta = registrarJefaNorte();
+        var invNorte = servicios.invitaciones().crear(marta, "Supervisor", "", "", 7, "luisa@correo.com");
+        Usuario luisaEnNorte = servicios.registro().unirse(cuenta, invNorte.getCodigo().toString());
+        assertEquals("Supervisor", luisaEnNorte.getRol());
+        assertEquals("Constructora Norte", luisaEnNorte.getEmpresa().getNombre());
+        assertEquals(2, cuenta.getUsuarios().size());
+        assertSame(luisaGerente, cuenta.usuarioEn("Obras Luisa"));
+        assertSame(luisaEnNorte, cuenta.usuarioEn("Constructora Norte"));
+
+        // No puede unirse dos veces a la misma empresa
+        var invRepetida = servicios.invitaciones().crear(marta, "Empleado", "", "", 7, "");
+        assertThrows(OperacionInvalidaException.class,
+                () -> servicios.registro().unirse(cuenta, invRepetida.getCodigo().toString()));
+
+        // Guardar y cargar conserva las múltiples membresías de la misma cuenta
+        FabricaNovedades fabrica = FabricaNovedades.conTiposPorDefecto();
+        Path archivo = carpeta.resolve("multiempresa-usuario.txt");
+        new RepositorioTexto(archivo, () -> d.empresa, fabrica).guardar(d.empresa.getPlataforma());
+        var cargada = new RepositorioTexto(archivo, () -> null, fabrica).cargar();
+        Cuenta luisaCargada = cargada.buscarCuenta("luisa@correo.com");
+        assertEquals(2, luisaCargada.getUsuarios().size());
+        assertEquals("Gerente", luisaCargada.usuarioEn("Obras Luisa").getRol());
+        assertEquals("Supervisor", luisaCargada.usuarioEn("Constructora Norte").getRol());
+    }
+
+    @Test
+    @DisplayName("Eliminar empresa exige validaciones estrictas de seguridad y conserva las demás empresas del usuario")
+    void eliminarEmpresaConPasosDeSeguridad() {
+        Cuenta cuenta = registrarYConfirmar(datos("dueno@correo.com", "18444555", null, null));
+        Gerente g1 = servicios.registro().crearEmpresa(cuenta, "Constructora Alfa");
+        Gerente g2 = servicios.registro().crearEmpresa(cuenta, "Constructora Beta");
+        assertEquals(2, cuenta.getUsuarios().size());
+
+        // Un empleado o supervisor no puede eliminar la empresa
+        var inv = servicios.invitaciones().crear(g1, "Supervisor", "", "", 7, "");
+        Cuenta supCuenta = registrarYConfirmar(datos("sup@correo.com", "21333444", null, null));
+        Usuario sup = servicios.registro().unirse(supCuenta, inv.getCodigo().toString());
+        assertThrows(PermisoDenegadoException.class,
+                () -> servicios.registro().eliminarEmpresa(sup, "Constructora Alfa", "ELIMINAR", "clave123", ""));
+
+        // Falla si el nombre no coincide, falta la palabra ELIMINAR o la clave es incorrecta
+        assertThrows(construtrack.modelo.excepciones.DatoInvalidoException.class,
+                () -> servicios.registro().eliminarEmpresa(g1, "Constructora Equivocada", "ELIMINAR", "clave123", ""));
+        assertThrows(construtrack.modelo.excepciones.DatoInvalidoException.class,
+                () -> servicios.registro().eliminarEmpresa(g1, "Constructora Alfa", "BORRAR", "clave123", ""));
+        assertThrows(construtrack.modelo.excepciones.DatoInvalidoException.class,
+                () -> servicios.registro().eliminarEmpresa(g1, "Constructora Alfa", "ELIMINAR", "claveErronea9", ""));
+
+        // Eliminación válida borra solo Constructora Alfa y conserva Constructora Beta y la cuenta
+        Usuario restante = servicios.registro().eliminarEmpresa(g1, "Constructora Alfa", "ELIMINAR", "clave123", "");
+        assertSame(g2, restante);
+        assertEquals(1, cuenta.getUsuarios().size());
+        assertEquals(null, d.empresa.getPlataforma().buscarEmpresa("Constructora Alfa"));
+        assertNotNull(d.empresa.getPlataforma().buscarEmpresa("Constructora Beta"));
+
+        // El enlace de invitación incluye correo y código HTTPS
+        MensajeInvitacion msg = new MensajeInvitacion("https://construtrackfm.netlify.app/");
+        var invBeta = servicios.invitaciones().crear(g2, "Empleado", "", "", 7, "");
+        String html = msg.html(invBeta, "nuevo@correo.com");
+        assertTrue(html.contains("https://construtrackfm.netlify.app/app.html#registro?correo=nuevo%40correo.com&amp;codigo="
+                + invBeta.getCodigo()));
     }
 
     @Test

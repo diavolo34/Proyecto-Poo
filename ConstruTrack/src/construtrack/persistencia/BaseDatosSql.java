@@ -118,15 +118,73 @@ public class BaseDatosSql {
 
     public void inicializarEsquema() {
         String sql = leerRecursoEsquema();
-        try (Connection conn = abrirConexion(); Statement st = conn.createStatement()) {
-            for (String sentencia : sql.split(";")) {
-                String limpia = limpiarComentarios(sentencia);
-                if (!limpia.isEmpty()) {
-                    st.execute(limpia);
+        try (Connection conn = abrirConexion()) {
+            migrarEsquemaExistenteSiAplica(conn);
+            try (Statement st = conn.createStatement()) {
+                for (String sentencia : sql.split(";")) {
+                    String limpia = limpiarComentarios(sentencia);
+                    if (!limpia.isEmpty()) {
+                        st.execute(limpia);
+                    }
                 }
             }
         } catch (SQLException e) {
             throw new IllegalStateException("No se pudo inicializar el esquema SQL en " + etiquetaSegura + ": " + e.getMessage(), e);
+        }
+    }
+
+    private void migrarEsquemaExistenteSiAplica(Connection conn) throws SQLException {
+        // Si la tabla usuarios aún no existe, el script schema.sql creará directamente el esquema v2 multiempresa.
+        boolean existeUsuarios = false;
+        try (var rs = conn.getMetaData().getTables(null, "public", "usuarios", null)) {
+            existeUsuarios = rs.next();
+        }
+        if (!existeUsuarios) {
+            return;
+        }
+        int columnasPkUsuarios = 0;
+        try (var ps = conn.prepareStatement(
+                "SELECT COUNT(*) FROM information_schema.table_constraints tc "
+                        + "JOIN information_schema.key_column_usage kcu "
+                        + "ON tc.constraint_name = kcu.constraint_name AND tc.table_schema = kcu.table_schema "
+                        + "WHERE tc.table_schema = 'public' AND tc.table_name = 'usuarios' AND tc.constraint_type = 'PRIMARY KEY'");
+                var rs = ps.executeQuery()) {
+            if (rs.next()) {
+                columnasPkUsuarios = rs.getInt(1);
+            }
+        }
+        if (columnasPkUsuarios >= 2) {
+            return;
+        }
+        boolean autoAnterior = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try (Statement st = conn.createStatement()) {
+            st.execute("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS cuenta_correo VARCHAR(200)");
+            st.execute("UPDATE usuarios u SET cuenta_correo = c.correo FROM cuentas c "
+                    + "WHERE c.documento = u.cedula AND u.cuenta_correo IS NULL");
+            st.execute("ALTER TABLE registros_asistencia ADD COLUMN IF NOT EXISTS empresa_id INTEGER");
+            st.execute("UPDATE registros_asistencia r SET empresa_id = u.empresa_id FROM usuarios u "
+                    + "WHERE u.cedula = r.usuario_cedula AND r.empresa_id IS NULL");
+            st.execute("DELETE FROM registros_asistencia WHERE empresa_id IS NULL");
+            st.execute("ALTER TABLE registros_asistencia ALTER COLUMN empresa_id SET NOT NULL");
+            st.execute("ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_pkey CASCADE");
+            st.execute("ALTER TABLE usuarios ADD PRIMARY KEY (empresa_id, cedula)");
+            st.execute("ALTER TABLE areas ADD CONSTRAINT fk_areas_supervisor "
+                    + "FOREIGN KEY (empresa_id, supervisor_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE SET NULL");
+            st.execute("ALTER TABLE registros_asistencia ADD CONSTRAINT fk_asistencia_usuario "
+                    + "FOREIGN KEY (empresa_id, usuario_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE CASCADE");
+            st.execute("ALTER TABLE novedades ADD CONSTRAINT fk_novedades_afectado "
+                    + "FOREIGN KEY (empresa_id, afectado_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE CASCADE");
+            st.execute("ALTER TABLE invitaciones ADD CONSTRAINT fk_invitaciones_supervisor "
+                    + "FOREIGN KEY (empresa_id, supervisor_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE SET NULL");
+            st.execute("ALTER TABLE invitaciones ADD CONSTRAINT fk_invitaciones_creador "
+                    + "FOREIGN KEY (empresa_id, creada_por_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE CASCADE");
+            conn.commit();
+        } catch (SQLException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(autoAnterior);
         }
     }
 

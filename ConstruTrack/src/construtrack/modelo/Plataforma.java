@@ -36,14 +36,7 @@ public class Plataforma {
     }
 
     public Gerente fundarEmpresa(String nombre, Cuenta cuenta, LocalDate hoy) {
-        if (cuenta.perteneceAEmpresa()) {
-            throw new OperacionInvalidaException("Tu cuenta ya pertenece a una empresa.");
-        }
         cuenta.exigirVerificada();
-        if (existeCedula(cuenta.getDocumento())) {
-            throw new OperacionInvalidaException("Ya hay una persona con el documento " + cuenta.getDocumento()
-                    + " en ConstruTrack.");
-        }
         verificarNombreDisponible(nombre);
         Empresa empresa = crearEmpresa(nombre);
         Gerente gerente = (Gerente) Usuario.restaurar(Gerente.ROL, cuenta.getDocumento(), cuenta.getNombreCompleto(),
@@ -52,6 +45,19 @@ public class Plataforma {
         empresa.agregarUsuario(gerente);
         gerente.vincularCuenta(cuenta);
         return gerente;
+    }
+
+    public List<String> eliminarEmpresa(Empresa empresa) {
+        if (empresa == null || !empresas.contains(empresa)) {
+            throw new OperacionInvalidaException("La empresa seleccionada no existe.");
+        }
+        List<String> archivosEliminados = empresa.listarArchivos().stream().map(ArchivoAdjunto::id).toList();
+        for (Usuario u : new ArrayList<>(empresa.listarTodos())) {
+            u.desvincularCuenta();
+            u.setEmpresa(null);
+        }
+        empresas.remove(empresa);
+        return archivosEliminados;
     }
 
     public static String validarNombreEmpresa(String nombre) {
@@ -70,14 +76,44 @@ public class Plataforma {
         return empresas.isEmpty() ? null : empresas.get(0);
     }
 
-    public Usuario buscarUsuario(String cedula) {
+    public Empresa buscarEmpresa(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            return null;
+        }
+        String buscada = nombre.trim();
         for (Empresa e : empresas) {
-            Usuario u = e.buscarUsuarioLocal(cedula);
-            if (u != null) {
-                return u;
+            if (e.getNombre().equalsIgnoreCase(buscada)) {
+                return e;
             }
         }
         return null;
+    }
+
+    public Usuario buscarUsuario(String cedula) {
+        Usuario inactivo = null;
+        for (Empresa e : empresas) {
+            Usuario u = e.buscarUsuarioLocal(cedula);
+            if (u != null) {
+                if (u.estaActivo()) {
+                    return u;
+                }
+                if (inactivo == null) {
+                    inactivo = u;
+                }
+            }
+        }
+        return inactivo;
+    }
+
+    public List<Usuario> buscarUsuariosPorCedula(String cedula) {
+        List<Usuario> encontrados = new ArrayList<>();
+        for (Empresa e : empresas) {
+            Usuario u = e.buscarUsuarioLocal(cedula);
+            if (u != null) {
+                encontrados.add(u);
+            }
+        }
+        return encontrados;
     }
 
     public boolean existeCedula(String cedula) {

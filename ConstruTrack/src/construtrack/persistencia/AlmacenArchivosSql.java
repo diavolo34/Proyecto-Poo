@@ -47,6 +47,19 @@ public class AlmacenArchivosSql implements AlmacenArchivos {
     }
 
     @Override
+    public void eliminar(String id) {
+        if (id == null || id.isBlank()) {
+            return;
+        }
+        try (Connection conn = bd.abrirConexion();
+                PreparedStatement ps = conn.prepareStatement("DELETE FROM archivos_binarios WHERE id = ?")) {
+            ps.setString(1, id);
+            ps.executeUpdate();
+        } catch (SQLException ignored) {
+        }
+    }
+
+    @Override
     public String descripcion() {
         return bd.descripcion() + " [tabla archivos_binarios]";
     }

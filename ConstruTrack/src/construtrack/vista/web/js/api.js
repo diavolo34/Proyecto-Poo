@@ -133,6 +133,8 @@ const Api = {
   publico: () => Api.pedir('GET', '/api/publico'),
   yo: () => Api.pedir('GET', '/api/yo'),
   crearEmpresa: (nombre) => Api.pedir('POST', '/api/empresas', { nombre }),
+  cambiarEmpresa: (empresa) => Api.pedir('POST', '/api/sesion/empresa', { empresa }),
+  eliminarEmpresa: (datos) => Api.pedir('POST', '/api/empresas/eliminar', datos),
 
   marcarEntrada: (datos) => Api.pedir('POST', '/api/asistencia/entrada', datos || {}),
   marcarSalida: (datos) => Api.pedir('POST', '/api/asistencia/salida', datos || {}),

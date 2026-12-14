@@ -89,6 +89,7 @@ public class RepositorioTexto implements RepositorioDatos {
         Empresa empresa = null;
 
         List<String[]> cuentas = new ArrayList<>();
+        Map<Usuario, String> correosUsuarios = new LinkedHashMap<>();
         Map<String[], Empresa> invitaciones = new LinkedHashMap<>();
         for (String linea : contenido.split("\\R")) {
             String[] c = linea.split("\\|", -1);
@@ -96,7 +97,13 @@ public class RepositorioTexto implements RepositorioDatos {
                 case "EMPRESA" -> empresa = plataforma.crearEmpresa(Campos.desescapar(c[1]));
                 case "K" -> leerCatalogo(empresa, c);
                 case "AR" -> leerArea(empresa, c);
-                case "U" -> empresa.agregarUsuario(leerUsuario(c));
+                case "U" -> {
+                    Usuario u = leerUsuario(c);
+                    empresa.agregarUsuario(u);
+                    if (c.length > 16 && !NULO.equals(c[16]) && !c[16].isBlank()) {
+                        correosUsuarios.put(u, c[16]);
+                    }
+                }
                 case "S" -> leerSupervision(empresa, c);
                 case "A" -> empresa.buscarUsuario(c[1]).agregarAsistencia(leerAsistencia(c));
                 case "O" -> empresa.agregarObra(leerObra(c));
@@ -114,7 +121,7 @@ public class RepositorioTexto implements RepositorioDatos {
                 }
             }
         }
-        cuentas.forEach(c -> leerCuenta(plataforma, c));
+        cuentas.forEach(c -> leerCuenta(plataforma, c, correosUsuarios));
         invitaciones.forEach((c, e) -> leerInvitacion(e, c));
         plataforma.listarEmpresas().forEach(Empresa::depurarAreas);
         return plataforma;
@@ -154,7 +161,8 @@ public class RepositorioTexto implements RepositorioDatos {
                     h.getDias(), h.getHoraEntrada(), h.getHoraSalida(), u.estaPresente(), nulo(u.getFechaIngreso()),
                     u.tieneDosPasos() ? u.getSecretoDosPasos() : NULO,
                     u.getRespaldosDosPasos().isEmpty() ? NULO : String.join(",", u.getRespaldosDosPasos()),
-                    u.estaActivo(), nulo(u.getFechaEgreso()), texto(u.getPuesto()), texto(u.getArea())));
+                    u.estaActivo(), nulo(u.getFechaEgreso()), texto(u.getPuesto()), texto(u.getArea()),
+                    u.getCuenta() == null ? NULO : u.getCuenta().getCorreo()));
         }
         for (Area a : empresa.listarAreas()) {
             lineas.add(unir("AR", Campos.escapar(a.getNombre()), a.getSupervisor() == null ? NULO : a.getSupervisor().getCedula()));
@@ -418,13 +426,24 @@ public class RepositorioTexto implements RepositorioDatos {
                 LocalDateTime.parse(c[5]), leerFirma(c, 6), NULO.equals(c[8]) ? null : c[8], Boolean.parseBoolean(c[9])));
     }
 
-    private void leerCuenta(Plataforma plataforma, String[] c) {
+    private void leerCuenta(Plataforma plataforma, String[] c, Map<Usuario, String> correosUsuarios) {
         Cuenta cuenta = Cuenta.restaurar(c[1], c[2], c[3], c[4], c[5], c[6], LocalDateTime.parse(c[7]));
         cuenta.restaurarVerificada(c.length <= 9 || Boolean.parseBoolean(c[9]));
         plataforma.agregarCuenta(cuenta);
-        Usuario usuario = NULO.equals(c[8]) ? null : plataforma.buscarUsuario(c[8]);
-        if (usuario != null) {
-            usuario.vincularCuenta(cuenta);
+        boolean vinculadaExplicita = false;
+        for (Map.Entry<Usuario, String> entry : correosUsuarios.entrySet()) {
+            if (cuenta.getCorreo().equalsIgnoreCase(entry.getValue())
+                    && cuenta.getDocumento().equals(entry.getKey().getCedula())) {
+                entry.getKey().vincularCuenta(cuenta);
+                vinculadaExplicita = true;
+            }
+        }
+        if (!vinculadaExplicita && !NULO.equals(c[8])) {
+            for (Usuario usuario : plataforma.buscarUsuariosPorCedula(c[8])) {
+                if (usuario.getCuenta() == null && cuenta.getDocumento().equals(usuario.getCedula())) {
+                    usuario.vincularCuenta(cuenta);
+                }
+            }
         }
     }
 

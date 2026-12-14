@@ -94,6 +94,13 @@ public class ServicioAutenticacion extends ServicioBase {
         return leer(() -> plataforma.buscarUsuario(cedula));
     }
 
+    public Usuario buscarEnEmpresa(String nombreEmpresa, String cedula) {
+        return leer(() -> {
+            Empresa empresa = plataforma.buscarEmpresa(nombreEmpresa);
+            return empresa == null ? null : empresa.buscarUsuario(cedula);
+        });
+    }
+
     public String getNombreEmpresa() {
         Empresa demo = plataforma.empresaDemo();
         return demo == null ? "ConstruTrack" : demo.getNombre();

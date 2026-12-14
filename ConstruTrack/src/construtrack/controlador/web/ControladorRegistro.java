@@ -20,6 +20,7 @@ public class ControladorRegistro implements ControladorWeb {
         enrutador.post("/api/registro", this::registrar)
                 .post("/api/unirse", this::unirse)
                 .post("/api/empresas", this::crearEmpresa)
+                .post("/api/empresas/eliminar", this::eliminarEmpresa)
                 .post("/api/verificacion", this::confirmarCorreo)
                 .post("/api/verificacion/reenviar", this::reenviarCodigo);
     }
@@ -49,13 +50,40 @@ public class ControladorRegistro implements ControladorWeb {
 
     private Respuesta unirse(Peticion p) {
         Usuario usuario = registro.unirse(p.cuenta(), p.cuerpo().get("codigo"));
+        sesiones.seleccionarEmpresa(p.token(), usuario.getEmpresa().getNombre());
         return Respuesta.json(JsonMapper.mensaje("¡Te damos la bienvenida a " + usuario.getEmpresa().getNombre()
                 + "! Ya eres " + usuario.getRol().toLowerCase() + ".", JsonMapper.usuario(usuario, true)));
     }
 
     private Respuesta crearEmpresa(Peticion p) {
         Usuario gerente = registro.crearEmpresa(p.cuenta(), p.cuerpo().get("nombre"));
+        sesiones.seleccionarEmpresa(p.token(), gerente.getEmpresa().getNombre());
         return Respuesta.creado(JsonMapper.mensaje("Tu empresa «" + gerente.getEmpresa().getNombre()
                 + "» está lista. Ahora invita a tu equipo.", JsonMapper.usuario(gerente, true)));
+    }
+
+    private Respuesta eliminarEmpresa(Peticion p) {
+        Usuario actual = p.usuario();
+        String nombreEliminada = actual.getEmpresa().getNombre();
+        Cuenta cuenta = actual.getCuenta();
+        Usuario siguiente = registro.eliminarEmpresa(
+                actual,
+                p.cuerpo().get("empresa"),
+                p.cuerpo().get("confirmacion"),
+                p.cuerpo().get("clave"),
+                p.cuerpo().get("codigo"));
+        if (siguiente != null && siguiente.getEmpresa() != null) {
+            sesiones.seleccionarEmpresa(p.token(), siguiente.getEmpresa().getNombre());
+        } else if (cuenta == null) {
+            sesiones.cerrarSesion(p.token());
+        } else {
+            sesiones.seleccionarEmpresa(p.token(), null);
+        }
+        return Respuesta.json(new JsonObjeto()
+                .texto("mensaje", "La empresa «" + nombreEliminada + "» fue eliminada de forma permanente.")
+                .logico("pendiente", siguiente == null)
+                .crudo("cuenta", cuenta == null ? "null" : JsonMapper.cuenta(cuenta))
+                .crudo("usuario", siguiente == null ? "null" : JsonMapper.usuario(siguiente, true))
+                .toString());
     }
 }

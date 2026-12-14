@@ -94,20 +94,21 @@ public class RepositorioSql implements RepositorioDatos {
                 }
             }
 
+            Map<Usuario, String> correosUsuarios = new LinkedHashMap<>();
             for (Map.Entry<Integer, Empresa> entry : empresasPorId.entrySet()) {
                 int empId = entry.getKey();
                 Empresa empresa = entry.getValue();
                 cargarCatalogo(conn, empId, empresa);
                 cargarObras(conn, empId, empresa);
-                cargarUsuariosYRelaciones(conn, empId, empresa);
-                cargarAsistencias(conn, empresa);
+                cargarUsuariosYRelaciones(conn, empId, empresa, correosUsuarios);
+                cargarAsistencias(conn, empId, empresa);
                 cargarNovedades(conn, empId, empresa);
                 cargarInventario(conn, empId, empresa.getInventario());
                 cargarEgresos(conn, empId, empresa);
                 cargarArchivosMetadatos(conn, empId, empresa);
             }
 
-            cargarCuentas(conn, plataforma);
+            cargarCuentas(conn, plataforma, correosUsuarios);
             for (Map.Entry<Integer, Empresa> entry : empresasPorId.entrySet()) {
                 cargarInvitaciones(conn, entry.getKey(), entry.getValue());
             }
@@ -199,7 +200,8 @@ public class RepositorioSql implements RepositorioDatos {
         }
     }
 
-    private void cargarUsuariosYRelaciones(Connection conn, int empId, Empresa empresa) throws SQLException {
+    private void cargarUsuariosYRelaciones(Connection conn, int empId, Empresa empresa,
+            Map<Usuario, String> correosUsuarios) throws SQLException {
         Map<String, String> obrasAsignadas = new LinkedHashMap<>();
         Map<String, String> supervisoresAsignados = new LinkedHashMap<>();
         try (PreparedStatement ps = conn.prepareStatement(
@@ -230,6 +232,10 @@ public class RepositorioSql implements RepositorioDatos {
                     u.setPuesto(rs.getString("puesto"));
                     u.setArea(rs.getString("area_nombre"));
                     empresa.agregarUsuario(u);
+                    String cuentaCorreo = rs.getString("cuenta_correo");
+                    if (cuentaCorreo != null && !cuentaCorreo.isBlank()) {
+                        correosUsuarios.put(u, cuentaCorreo);
+                    }
 
                     String obraCod = rs.getString("obra_codigo");
                     if (obraCod != null) {
@@ -270,11 +276,12 @@ public class RepositorioSql implements RepositorioDatos {
         }
     }
 
-    private void cargarAsistencias(Connection conn, Empresa empresa) throws SQLException {
-        String sql = "SELECT * FROM registros_asistencia WHERE usuario_cedula = ? ORDER BY orden, id";
+    private void cargarAsistencias(Connection conn, int empId, Empresa empresa) throws SQLException {
+        String sql = "SELECT * FROM registros_asistencia WHERE empresa_id = ? AND usuario_cedula = ? ORDER BY orden, id";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             for (Usuario u : empresa.listarTodos()) {
-                ps.setString(1, u.getCedula());
+                ps.setInt(1, empId);
+                ps.setString(2, u.getCedula());
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         RegistroAsistencia reg = new RegistroAsistencia(
@@ -436,7 +443,9 @@ public class RepositorioSql implements RepositorioDatos {
         }
     }
 
-    private void cargarCuentas(Connection conn, Plataforma plataforma) throws SQLException {
+    private void cargarCuentas(Connection conn, Plataforma plataforma,
+            Map<Usuario, String> correosUsuarios) throws SQLException {
+        Map<Cuenta, String> cedulasLegado = new LinkedHashMap<>();
         try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM cuentas ORDER BY orden");
                 ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -451,9 +460,22 @@ public class RepositorioSql implements RepositorioDatos {
                 c.restaurarVerificada(rs.getBoolean("verificada"));
                 plataforma.agregarCuenta(c);
                 String uCed = rs.getString("usuario_cedula");
-                if (uCed != null) {
-                    Usuario u = plataforma.buscarUsuario(uCed);
-                    if (u != null) {
+                if (uCed != null && !uCed.isBlank()) {
+                    cedulasLegado.put(c, uCed);
+                }
+            }
+        }
+        for (Map.Entry<Usuario, String> entry : correosUsuarios.entrySet()) {
+            Cuenta c = plataforma.buscarCuenta(entry.getValue());
+            if (c != null && c.getDocumento().equals(entry.getKey().getCedula())) {
+                entry.getKey().vincularCuenta(c);
+            }
+        }
+        for (Map.Entry<Cuenta, String> entry : cedulasLegado.entrySet()) {
+            Cuenta c = entry.getKey();
+            if (!c.perteneceAEmpresa()) {
+                for (Usuario u : plataforma.buscarUsuariosPorCedula(entry.getValue())) {
+                    if (u.getCuenta() == null && c.getDocumento().equals(u.getCedula())) {
                         u.vincularCuenta(c);
                     }
                 }
@@ -626,8 +648,8 @@ public class RepositorioSql implements RepositorioDatos {
     private void guardarUsuarios(Connection conn, int empId, Empresa empresa) throws SQLException {
         String sql = "INSERT INTO usuarios (cedula, empresa_id, rol, nombre, clave_resumen, horario_dias, "
                 + "hora_entrada, hora_salida, fecha_ingreso, secreto_dos_pasos, respaldos_dos_pasos, activo, "
-                + "fecha_egreso, puesto, area_nombre, obra_codigo, supervisor_cedula, orden) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "fecha_egreso, puesto, area_nombre, obra_codigo, supervisor_cedula, cuenta_correo, orden) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             int orden = 0;
             for (Usuario u : empresa.listarTodos()) {
@@ -649,7 +671,8 @@ public class RepositorioSql implements RepositorioDatos {
                 ps.setString(15, u.getArea());
                 ps.setString(16, u.getObra() == null ? null : u.getObra().getCodigo());
                 ps.setString(17, u instanceof Empleado e && e.getSupervisor() != null ? e.getSupervisor().getCedula() : null);
-                ps.setInt(18, orden++);
+                ps.setString(18, u.getCuenta() == null ? null : u.getCuenta().getCorreo());
+                ps.setInt(19, orden++);
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -672,10 +695,10 @@ public class RepositorioSql implements RepositorioDatos {
     }
 
     private void guardarAsistenciasYNovedades(Connection conn, int empId, Empresa empresa) throws SQLException {
-        String sqlAsist = "INSERT INTO registros_asistencia (usuario_cedula, orden, fecha, hora_entrada, hora_salida, "
+        String sqlAsist = "INSERT INTO registros_asistencia (empresa_id, usuario_cedula, orden, fecha, hora_entrada, hora_salida, "
                 + "tarde, estado_extra, verificacion, motivo_verificacion, lat_entrada, lon_entrada, prec_entrada, "
                 + "lat_salida, lon_salida, prec_salida, foto_entrada_id, direccion_entrada, nota_entrada) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         String sqlNov = "INSERT INTO novedades (id, empresa_id, codigo_tipo, afectado_cedula, registrada_cedula, "
                 + "registrada_nombre, desde, hasta, descripcion, fecha_registro, estado, revisada_cedula, "
                 + "revisada_nombre, nota, fecha_revision, extras_texto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -684,24 +707,25 @@ public class RepositorioSql implements RepositorioDatos {
             for (Usuario u : empresa.listarTodos()) {
                 int orden = 0;
                 for (RegistroAsistencia a : u.getAsistencias()) {
-                    psA.setString(1, u.getCedula());
-                    psA.setInt(2, orden++);
-                    psA.setDate(3, Date.valueOf(a.getFecha()));
-                    psA.setTime(4, Time.valueOf(a.getHoraEntrada()));
+                    psA.setInt(1, empId);
+                    psA.setString(2, u.getCedula());
+                    psA.setInt(3, orden++);
+                    psA.setDate(4, Date.valueOf(a.getFecha()));
+                    psA.setTime(5, Time.valueOf(a.getHoraEntrada()));
                     if (a.getHoraSalida() == null) {
-                        psA.setNull(5, Types.TIME);
+                        psA.setNull(6, Types.TIME);
                     } else {
-                        psA.setTime(5, Time.valueOf(a.getHoraSalida()));
+                        psA.setTime(6, Time.valueOf(a.getHoraSalida()));
                     }
-                    psA.setBoolean(6, a.isTarde());
-                    psA.setString(7, a.getEstadoExtra().name());
-                    psA.setString(8, a.getVerificacion().name());
-                    psA.setString(9, a.getMotivoVerificacion());
-                    ponerUbicacion(psA, 10, a.getUbicacionEntrada());
-                    ponerUbicacion(psA, 13, a.getUbicacionSalida());
-                    psA.setString(16, a.getFotoEntrada());
-                    psA.setString(17, a.getDireccionEntrada());
-                    psA.setString(18, a.getNotaEntrada());
+                    psA.setBoolean(7, a.isTarde());
+                    psA.setString(8, a.getEstadoExtra().name());
+                    psA.setString(9, a.getVerificacion().name());
+                    psA.setString(10, a.getMotivoVerificacion());
+                    ponerUbicacion(psA, 11, a.getUbicacionEntrada());
+                    ponerUbicacion(psA, 14, a.getUbicacionSalida());
+                    psA.setString(17, a.getFotoEntrada());
+                    psA.setString(18, a.getDireccionEntrada());
+                    psA.setString(19, a.getNotaEntrada());
                     psA.addBatch();
                 }
 

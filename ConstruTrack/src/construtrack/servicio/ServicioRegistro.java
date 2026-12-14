@@ -16,6 +16,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
@@ -24,13 +26,22 @@ public class ServicioRegistro extends ServicioBase {
     private static final Logger LOG = Logger.getLogger(ServicioRegistro.class.getName());
 
     private final ServicioVerificacionCorreo verificacion;
+    private final ServicioArchivos archivos;
     private final Map<String, String> empresasPorFundar = new ConcurrentHashMap<>();
     private final LimiteIntentos fallosInvitacion;
+    private final LimiteIntentos fallosEliminacion;
 
     public ServicioRegistro(Plataforma plataforma, EscritorDatos escritor, Clock reloj, ServicioVerificacionCorreo verificacion) {
+        this(plataforma, escritor, reloj, verificacion, null);
+    }
+
+    public ServicioRegistro(Plataforma plataforma, EscritorDatos escritor, Clock reloj,
+            ServicioVerificacionCorreo verificacion, ServicioArchivos archivos) {
         super(plataforma, escritor, reloj);
         this.verificacion = verificacion;
+        this.archivos = archivos;
         this.fallosInvitacion = new LimiteIntentos(5, Duration.ofMinutes(15), reloj);
+        this.fallosEliminacion = new LimiteIntentos(5, Duration.ofMinutes(15), reloj);
     }
 
     public Cuenta registrar(Map<String, String> datos) {
@@ -123,5 +134,45 @@ public class ServicioRegistro extends ServicioBase {
         });
         fallosInvitacion.limpiar(llave);
         return unido;
+    }
+
+    public Usuario eliminarEmpresa(Usuario actual, String nombreConfirmado, String palabraConfirmacion,
+            String clave, String codigoDosPasos) {
+        if (!(actual instanceof Gerente gerente) || !gerente.estaActivo() || gerente.getEmpresa() == null) {
+            throw new PermisoDenegadoException("Solo un gerente activo puede eliminar su empresa.");
+        }
+        String nombreReal = gerente.getEmpresa().getNombre();
+        String llave = nombreReal.toLowerCase(Locale.ROOT) + "|" + gerente.getCedula();
+        if (fallosEliminacion.bloqueado(llave)) {
+            throw new DemasiadosIntentosException(fallosEliminacion.minutosDeEspera(llave));
+        }
+        if (nombreConfirmado == null || !nombreReal.equals(nombreConfirmado.trim())) {
+            throw new DatoInvalidoException("Debes escribir exactamente «" + nombreReal + "» para confirmar.");
+        }
+        if (palabraConfirmacion == null || !"ELIMINAR".equals(palabraConfirmacion.trim().toUpperCase(Locale.ROOT))) {
+            throw new DatoInvalidoException("Escribe la palabra ELIMINAR en mayúsculas para autorizar el borrado.");
+        }
+        boolean claveOk = clave != null && !clave.isEmpty()
+                && (gerente.getCuenta() != null ? gerente.getCuenta().verificarClave(clave) : gerente.verificarClave(clave));
+        if (!claveOk) {
+            fallosEliminacion.registrar(llave);
+            throw new DatoInvalidoException("La clave ingresada no es correcta.");
+        }
+        Cuenta cuenta = gerente.getCuenta();
+        List<String> archivosEliminados = modificar(() -> {
+            if (gerente.tieneDosPasos()) {
+                if (codigoDosPasos == null || codigoDosPasos.isBlank()
+                        || !gerente.verificarDosPasos(codigoDosPasos.trim(), reloj.instant())) {
+                    fallosEliminacion.registrar(llave);
+                    throw new DatoInvalidoException("El código de verificación en dos pasos no es correcto.");
+                }
+            }
+            return plataforma.eliminarEmpresa(gerente.getEmpresa());
+        });
+        if (archivos != null) {
+            archivos.eliminarArchivos(archivosEliminados);
+        }
+        fallosEliminacion.limpiar(llave);
+        return cuenta == null ? null : cuenta.getUsuario();
     }
 }
