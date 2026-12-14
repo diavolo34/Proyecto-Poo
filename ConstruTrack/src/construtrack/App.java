@@ -100,13 +100,15 @@ public final class App {
     }
 
     private static Notificador notificador(int puerto) {
-        String sitio = entorno("URL_SITIO", "http://localhost:" + puerto);
         String script = entorno("GMAIL_SCRIPT_URL", "");
         String claveScript = entorno("GMAIL_SCRIPT_CLAVE", "");
+        String clave = entorno("BREVO_API_KEY", "");
+        boolean correoRealActivo = (!script.isEmpty() && !claveScript.isEmpty()) || !clave.isEmpty();
+        String sitioPorDefecto = correoRealActivo ? "https://construtrackfm.netlify.app" : "http://localhost:" + puerto;
+        String sitio = entorno("URL_SITIO", sitioPorDefecto);
         if (!script.isEmpty() && !claveScript.isEmpty()) {
             return new NotificadorGmail(script, claveScript, sitio);
         }
-        String clave = entorno("BREVO_API_KEY", "");
         String remitente = entorno("CORREO_REMITENTE", "atestackdev@gmail.com");
         if (!clave.isEmpty() && !remitente.isEmpty()) {
             return new NotificadorBrevo(NotificadorBrevo.API, clave, remitente, sitio);

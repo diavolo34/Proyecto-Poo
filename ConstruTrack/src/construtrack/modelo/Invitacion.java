@@ -76,18 +76,14 @@ public class Invitacion {
             throw new OperacionInvalidaException("Este código de registro está " + actual.getNombre().toLowerCase()
                     + ". Pide a tu gerente un código nuevo.");
         }
-        if (cuenta.perteneceAEmpresa()) {
-            throw new OperacionInvalidaException("Tu cuenta ya pertenece a la empresa.");
-        }
         cuenta.exigirVerificada();
-        if (empresa.existeCedula(cuenta.getDocumento())) {
-            throw new OperacionInvalidaException("Ya hay una persona con el documento " + cuenta.getDocumento()
-                    + " registrada en ConstruTrack. Habla con tu gerente para vincularla a tu cuenta.");
+        if (cuenta.perteneceAEmpresa(empresa) || empresa.existeCedula(cuenta.getDocumento())) {
+            throw new OperacionInvalidaException("Ya perteneces o tienes una ficha con el documento " + cuenta.getDocumento()
+                    + " en la empresa «" + empresa.getNombre() + "».");
         }
         Horario horario = Horario.desdeTexto(DIAS_POR_DEFECTO, "07:00", "16:00");
         Usuario nuevo = Usuario.restaurar(rol, cuenta.getDocumento(), cuenta.getNombreCompleto(), cuenta.getClaveResumen(),
                 horario);
-        nuevo.vincularCuenta(cuenta);
         nuevo.setFechaIngreso(ahora.toLocalDate());
         nuevo.setPuesto(puesto);
         if (nuevo instanceof Empleado empleado && supervisor != null && supervisor.estaActivo()) {
@@ -95,6 +91,7 @@ public class Invitacion {
         }
         nuevo.setObra(obra != null && obra.admitePersonal() ? obra : null);
         empresa.agregarUsuario(nuevo);
+        nuevo.vincularCuenta(cuenta);
         if (area != null && empresa.buscarArea(area) != null) {
             empresa.incluirEnArea(nuevo, area);
         }

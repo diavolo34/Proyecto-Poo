@@ -74,6 +74,15 @@ public class ServicioArchivos extends ServicioBase {
         return almacen.descripcion();
     }
 
+    public void eliminarArchivos(java.util.Collection<String> ids) {
+        if (ids == null) {
+            return;
+        }
+        for (String id : ids) {
+            almacen.eliminar(id);
+        }
+    }
+
     public static String validarFotoAsistencia(byte[] datos) {
         if (datos == null || datos.length == 0) {
             throw new DatoInvalidoException("La foto de asistencia está vacía.");

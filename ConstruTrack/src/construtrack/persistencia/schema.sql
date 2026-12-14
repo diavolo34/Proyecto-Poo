@@ -38,8 +38,8 @@ CREATE TABLE IF NOT EXISTS obras (
 );
 
 CREATE TABLE IF NOT EXISTS usuarios (
-    cedula VARCHAR(32) PRIMARY KEY,
     empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    cedula VARCHAR(32) NOT NULL,
     rol VARCHAR(32) NOT NULL,
     nombre VARCHAR(180) NOT NULL,
     clave_resumen TEXT NOT NULL,
@@ -55,16 +55,19 @@ CREATE TABLE IF NOT EXISTS usuarios (
     area_nombre VARCHAR(160),
     obra_codigo VARCHAR(64),
     supervisor_cedula VARCHAR(32),
+    cuenta_correo VARCHAR(200),
     orden INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (empresa_id, cedula),
     FOREIGN KEY (empresa_id, obra_codigo) REFERENCES obras(empresa_id, codigo) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS areas (
     empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     nombre VARCHAR(160) NOT NULL,
-    supervisor_cedula VARCHAR(32) REFERENCES usuarios(cedula) ON DELETE SET NULL,
+    supervisor_cedula VARCHAR(32),
     orden INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (empresa_id, nombre)
+    PRIMARY KEY (empresa_id, nombre),
+    FOREIGN KEY (empresa_id, supervisor_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS retrasos_obra (
@@ -107,7 +110,8 @@ CREATE TABLE IF NOT EXISTS archivos_metadatos (
 
 CREATE TABLE IF NOT EXISTS registros_asistencia (
     id BIGSERIAL PRIMARY KEY,
-    usuario_cedula VARCHAR(32) NOT NULL REFERENCES usuarios(cedula) ON DELETE CASCADE,
+    empresa_id INTEGER NOT NULL,
+    usuario_cedula VARCHAR(32) NOT NULL,
     orden INTEGER NOT NULL DEFAULT 0,
     fecha DATE NOT NULL,
     hora_entrada TIME NOT NULL,
@@ -124,14 +128,15 @@ CREATE TABLE IF NOT EXISTS registros_asistencia (
     prec_salida DOUBLE PRECISION,
     foto_entrada_id VARCHAR(128),
     direccion_entrada VARCHAR(255) NOT NULL DEFAULT '',
-    nota_entrada VARCHAR(200) NOT NULL DEFAULT ''
+    nota_entrada VARCHAR(200) NOT NULL DEFAULT '',
+    FOREIGN KEY (empresa_id, usuario_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS novedades (
     id INTEGER PRIMARY KEY,
     empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     codigo_tipo VARCHAR(64) NOT NULL,
-    afectado_cedula VARCHAR(32) NOT NULL REFERENCES usuarios(cedula) ON DELETE CASCADE,
+    afectado_cedula VARCHAR(32) NOT NULL,
     registrada_cedula VARCHAR(32),
     registrada_nombre VARCHAR(180),
     desde DATE NOT NULL,
@@ -143,7 +148,8 @@ CREATE TABLE IF NOT EXISTS novedades (
     revisada_nombre VARCHAR(180),
     nota TEXT NOT NULL DEFAULT '',
     fecha_revision TIMESTAMP,
-    extras_texto TEXT NOT NULL DEFAULT ''
+    extras_texto TEXT NOT NULL DEFAULT '',
+    FOREIGN KEY (empresa_id, afectado_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS articulos_inventario (
@@ -210,9 +216,9 @@ CREATE TABLE IF NOT EXISTS invitaciones (
     codigo VARCHAR(64) PRIMARY KEY,
     empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     rol VARCHAR(32) NOT NULL,
-    supervisor_cedula VARCHAR(32) REFERENCES usuarios(cedula) ON DELETE SET NULL,
+    supervisor_cedula VARCHAR(32),
     obra_codigo VARCHAR(64),
-    creada_por_cedula VARCHAR(32) NOT NULL REFERENCES usuarios(cedula) ON DELETE CASCADE,
+    creada_por_cedula VARCHAR(32) NOT NULL,
     creada TIMESTAMP NOT NULL,
     vence TIMESTAMP NOT NULL,
     estado VARCHAR(32) NOT NULL,
@@ -220,7 +226,9 @@ CREATE TABLE IF NOT EXISTS invitaciones (
     usada TIMESTAMP,
     puesto VARCHAR(160),
     area VARCHAR(160),
-    orden INTEGER NOT NULL DEFAULT 0
+    orden INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (empresa_id, supervisor_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE SET NULL,
+    FOREIGN KEY (empresa_id, creada_por_cedula) REFERENCES usuarios(empresa_id, cedula) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS cuentas (
@@ -231,12 +239,12 @@ CREATE TABLE IF NOT EXISTS cuentas (
     documento VARCHAR(32) NOT NULL,
     telefono VARCHAR(64) NOT NULL,
     registrada TIMESTAMP NOT NULL,
-    usuario_cedula VARCHAR(32) REFERENCES usuarios(cedula) ON DELETE SET NULL,
+    usuario_cedula VARCHAR(32),
     verificada BOOLEAN NOT NULL DEFAULT TRUE,
     orden INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_usuarios_empresa ON usuarios(empresa_id);
-CREATE INDEX IF NOT EXISTS idx_asistencia_usuario_fecha ON registros_asistencia(usuario_cedula, fecha);
-CREATE INDEX IF NOT EXISTS idx_novedades_afectado ON novedades(afectado_cedula);
+CREATE INDEX IF NOT EXISTS idx_asistencia_usuario_fecha ON registros_asistencia(empresa_id, usuario_cedula, fecha);
+CREATE INDEX IF NOT EXISTS idx_novedades_afectado ON novedades(empresa_id, afectado_cedula);
 CREATE INDEX IF NOT EXISTS idx_archivos_empresa ON archivos_metadatos(empresa_id);

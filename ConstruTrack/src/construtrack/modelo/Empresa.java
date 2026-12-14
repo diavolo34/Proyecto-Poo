@@ -39,8 +39,8 @@ public final class Empresa {
     }
 
     public void agregarUsuario(Usuario usuario) {
-        if (plataforma.existeCedula(usuario.getCedula())) {
-            throw new OperacionInvalidaException("Ya existe una persona con la cédula " + usuario.getCedula() + ".");
+        if (buscarUsuarioLocal(usuario.getCedula()) != null) {
+            throw new OperacionInvalidaException("Ya existe una persona con la cédula " + usuario.getCedula() + " en esta empresa.");
         }
         usuarios.put(usuario.getCedula(), usuario);
         usuario.setEmpresa(this);
@@ -55,7 +55,7 @@ public final class Empresa {
     }
 
     public boolean existeCedula(String cedula) {
-        return plataforma.existeCedula(cedula);
+        return buscarUsuarioLocal(cedula) != null;
     }
 
     public void eliminarUsuario(String cedula) {

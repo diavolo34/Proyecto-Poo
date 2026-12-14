@@ -51,63 +51,68 @@
 
   <main id="principal" class="lp-main" tabindex="-1">
 
-    <!-- HERO COMERCIAL CON NARANJA DOMINANTE Y ANIMACIONES -->
-    <section class="lp-hero" aria-labelledby="lp-titulo">
+    <!-- HERO CARRUSEL DE PORTADA CON TÍTULO CENTRADO Y ANIMACIÓN -->
+    <section class="lp-hero" id="lp-hero" aria-labelledby="lp-titulo">
+      <div class="lp-hero-carrusel" aria-hidden="true">
+        <div class="lp-hero-slide activo" style="background-image:url('img/corp-hero.jpg')" data-leyenda="Dirección y supervisión ejecutiva en cada frente de obra"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/corp-checkin-gps.jpg')" data-leyenda="Registro de ingreso con fotografía en vivo y ubicación verificada"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/acceso-bg-1.jpg')" data-leyenda="Coordinación simultánea de proyectos y cuadrillas en campo"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/acceso-bg-3.jpg')" data-leyenda="Puntualidad comprobable y asistencia lista para nómina"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/acceso-bg-4.jpg')" data-leyenda="Custodia responsable de herramientas, equipos y dotación"></div>
+        <div class="lp-hero-velo"></div>
+      </div>
       <div class="lp-hero-halo lp-hero-halo-1" aria-hidden="true"></div>
       <div class="lp-hero-halo lp-hero-halo-2" aria-hidden="true"></div>
-      <div class="lp-contenedor lp-hero-rejilla">
-        <div class="lp-hero-texto lp-hero-anim">
-          <div class="lp-insignia-hero">
-            <span class="lp-punto-acento" aria-hidden="true"></span>
-            Gestión de Asistencia y Productividad para la Construcción
-          </div>
-          <h1 id="lp-titulo">
-            <span class="solo-lector">Supervisa cada proyecto con fotografía y ubicación en obra, puntualidad comprobable, reportes ejecutivos en Excel y herramientas bajo control</span>
-            <span aria-hidden="true">Supervisa cada proyecto con
-              <span class="lp-rotador" id="lp-rotador" data-palabras="fotografía y ubicación en obra|puntualidad 100 % comprobable|reportes Excel con evidencia|herramientas bajo custodia">
-                <span class="lp-resalte lp-rotador-palabra">fotografía y ubicación en obra</span>
-              </span>
-            </span>
-          </h1>
-          <p class="lp-bajada">
-            Elimina la incertidumbre sobre quién está realmente en cada frente de trabajo.
-            ConstruTrack centraliza el registro de asistencia desde el teléfono móvil, la supervisión de cuadrillas,
-            la autorización de permisos y reposos, el control de equipos asignados y los reportes listos para nómina.
-          </p>
 
-          <form class="lp-hero-formulario" id="form-empezar" novalidate>
-            <label for="correo-empezar" class="solo-lector">Correo empresarial</label>
-            <div class="lp-hero-campo">
-              <input id="correo-empezar" name="correo" type="email" autocomplete="email" placeholder="gerencia@tuconstructora.com" aria-describedby="ayuda-empezar">
-              <button class="btn btn-primario btn-grande" type="submit">Crear mi empresa</button>
-            </div>
-            <p class="lp-ayuda" id="ayuda-empezar">Puesta en marcha en minutos: registra tu empresa como Gerente o incorpórate con la invitación de tu equipo.</p>
-          </form>
+      <button class="lp-carrusel-flecha lp-carrusel-prev" id="lp-hero-prev" type="button" aria-label="Imagen anterior de portada">‹</button>
+      <button class="lp-carrusel-flecha lp-carrusel-next" id="lp-hero-next" type="button" aria-label="Siguiente imagen de portada">›</button>
 
-          <div class="lp-hero-sellos">
-            <span><strong>✓ Evidencia visual</strong> al iniciar turno</span>
-            <span><strong>✓ Planillas Excel</strong> con foto por jornada</span>
-            <span><strong>✓ Control total</strong> de múltiples obras</span>
-          </div>
+      <div class="lp-contenedor lp-hero-centro">
+        <div class="lp-insignia-hero lp-anim-1">
+          <span class="lp-punto-acento" aria-hidden="true"></span>
+          Gestión de Asistencia y Productividad para la Construcción
         </div>
 
-        <div class="lp-hero-visual lp-hero-anim-der">
-          <div class="lp-marco-foto-principal">
-            <img src="img/corp-hero.jpg" width="1280" height="720" alt="Directores y supervisores de obra revisando indicadores de asistencia y avance del personal con ConstruTrack">
-            <div class="lp-flotante lp-flotante-sup">
-              <span class="lp-flotante-icono">📍</span>
-              <div>
-                <strong>Ingreso Verificado en Sitio</strong>
-                <small>06:58 a.m. · Ubicación confirmada en proyecto</small>
-              </div>
-            </div>
-            <div class="lp-flotante lp-flotante-inf">
-              <div>
-                <span class="lp-kpi-num">98,6%</span>
-                <small>Cumplimiento de horario en proyectos activos</small>
-              </div>
-              <span class="lp-badge-acento">En tiempo real</span>
-            </div>
+        <h1 id="lp-titulo" class="lp-titulo-centrado lp-anim-2">
+          <span class="solo-lector">Supervisa cada proyecto con fotografía y ubicación en obra, puntualidad comprobable, reportes ejecutivos en Excel y herramientas bajo control</span>
+          <span aria-hidden="true">
+            <span class="lp-titulo-linea">Supervisa cada proyecto con</span>
+            <span class="lp-rotador" id="lp-rotador" data-palabras="fotografía y ubicación en obra|puntualidad 100 % comprobable|reportes Excel con evidencia|varias empresas en una sola cuenta|herramientas bajo custodia">
+              <span class="lp-resalte lp-rotador-palabra">fotografía y ubicación en obra</span>
+            </span>
+          </span>
+        </h1>
+
+        <p class="lp-bajada lp-anim-3">
+          Elimina la incertidumbre sobre quién está realmente en cada frente de trabajo.
+          ConstruTrack centraliza el registro de asistencia desde el teléfono móvil, la supervisión de cuadrillas,
+          la autorización de permisos y reposos, el control de equipos asignados y los reportes listos para nómina.
+        </p>
+
+        <form class="lp-hero-formulario lp-anim-4" id="form-empezar" novalidate>
+          <label for="correo-empezar" class="solo-lector">Correo empresarial</label>
+          <div class="lp-hero-campo">
+            <input id="correo-empezar" name="correo" type="email" autocomplete="email" placeholder="gerencia@tuconstructora.com" aria-describedby="ayuda-empezar">
+            <button class="btn btn-primario btn-grande" type="submit">Crear mi empresa</button>
+          </div>
+          <p class="lp-ayuda" id="ayuda-empezar">Puesta en marcha en minutos: registra tu empresa como Gerente o incorpórate a varias empresas con una misma cuenta.</p>
+        </form>
+
+        <div class="lp-hero-sellos lp-anim-5">
+          <span><strong>✓ Evidencia visual</strong> al iniciar turno</span>
+          <span><strong>✓ Planillas Excel</strong> con foto por jornada</span>
+          <span><strong>✓ Multiempresa</strong> con un mismo usuario</span>
+          <span><strong>✓ 98,6 % puntualidad</strong> en tiempo real</span>
+        </div>
+
+        <div class="lp-carrusel-barra lp-anim-5" aria-label="Selector de escenas de portada">
+          <span class="lp-carrusel-leyenda" id="lp-hero-leyenda">Dirección y supervisión ejecutiva en cada frente de obra</span>
+          <div class="lp-carrusel-puntos" role="tablist">
+            <button type="button" class="lp-carrusel-punto activo" data-hero-slide="0" aria-label="Escena 1" aria-selected="true"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="1" aria-label="Escena 2" aria-selected="false"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="2" aria-label="Escena 3" aria-selected="false"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="3" aria-label="Escena 4" aria-selected="false"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="4" aria-label="Escena 5" aria-selected="false"><span></span></button>
           </div>
         </div>
       </div>

@@ -68,9 +68,11 @@ function mostrarErrorFormulario(formulario, mensaje) {
 }
 
 function pantallaLogin() {
+  const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
   marcoAcceso(`
     <h1>Inicia sesión para continuar</h1>
     <p class="bajada">Usa tu correo o tu cédula y tu clave.</p>
+    ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">Código <strong>${esc(codigoInv)}</strong> listo para canjear. Inicia sesión para sumarte a la nueva empresa.</div>` : ''}
     <form id="form-login" novalidate>
       <div class="campo"><label for="identificador">Correo o cédula *</label>
         <input id="identificador" name="identificador" autocomplete="username" required placeholder="tu@correo.com o 30000001"></div>
@@ -113,7 +115,8 @@ function pantallaLogin() {
       }
       estado.usuario = sesion.usuario;
       estado.cuenta = sesion.cuenta;
-      location.hash = sesion.pendiente ? 'unirse' : 'asistencia';
+      const pendienteInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
+      location.hash = sesion.pendiente ? 'unirse' : (pendienteInv ? 'unirse' : 'asistencia');
       enrutar();
     } catch (e) {
       mostrarErrorFormulario(formulario, e.message);
@@ -156,7 +159,8 @@ function pantallaDosPasos(desafio) {
       const sesion = await Api.completarDosPasos(desafio, codigo);
       estado.usuario = sesion.usuario;
       estado.cuenta = sesion.cuenta;
-      location.hash = sesion.pendiente ? 'unirse' : 'asistencia';
+      const pendienteInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
+      location.hash = sesion.pendiente ? 'unirse' : (pendienteInv ? 'unirse' : 'asistencia');
       enrutar();
     } catch (e) {
       mostrarErrorFormulario(formulario, e.message);
@@ -256,9 +260,17 @@ function pantallaRestablecer(parametros) {
 }
 
 function pantallaRegistro(parametros) {
+  if (parametros.get('codigo') && typeof guardarInvitacionPendiente === 'function') {
+    guardarInvitacionPendiente(parametros.get('codigo'));
+  }
+  const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
   marcoAcceso(`
     <h1>Crea tu cuenta</h1>
     <p class="bajada">Elige cómo vas a usar ConstruTrack.</p>
+    ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">
+      Código de invitación detectado: <strong>${esc(codigoInv)}</strong>.<br>
+      ¿Ya tienes cuenta en ConstruTrack con otra empresa? <a href="#login"><strong>Inicia sesión aquí</strong></a> para unirte directamente con tu misma cuenta.
+    </div>` : ''}
     <form id="form-registro" novalidate>
       <fieldset class="opciones-rol">
         <legend class="solo-lector">¿Cómo usarás ConstruTrack?</legend>
@@ -396,13 +408,14 @@ function pantallaVerificarCorreo() {
 }
 
 function pantallaUnirse() {
+  const codigoPrevio = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
   marcoAcceso(`
     <h1>¡Hola, ${esc(estado.cuenta.nombre)}! Únete a tu empresa</h1>
-    <p class="bajada">Tu cuenta ya está creada. Escribe el código de registro que te dio tu gerente.
-      Al unirte tendrás el rol, el puesto y el proyecto que él definió.</p>
+    <p class="bajada">Tu cuenta ya está activa. Escribe el código de registro que te envió tu gerente
+      o crea una empresa nueva si eres gerente.</p>
     <form id="form-unirse" novalidate>
       <div class="campo"><label for="codigo">Código de registro *</label>
-        <input id="codigo" name="codigo" class="codigo-grande" autocomplete="off" placeholder="CT-XXXX-XXXX" required>
+        <input id="codigo" name="codigo" class="codigo-grande" autocomplete="off" placeholder="CT-XXXX-XXXX" value="${esc(codigoPrevio)}" required>
         <span class="ayuda">Puedes escribirlo en minúsculas; los espacios se ignoran.</span></div>
       <div class="mensaje mensaje-error oculto" role="alert"></div>
       <button class="btn btn-primario btn-bloque" type="submit">Unirme a la empresa</button>
@@ -437,6 +450,7 @@ function pantallaUnirse() {
     evento.preventDefault();
     try {
       const respuesta = await Api.unirse($('#codigo').value);
+      if (typeof guardarInvitacionPendiente === 'function') guardarInvitacionPendiente(null);
       estado.usuario = respuesta.usuario;
       aviso(respuesta.mensaje);
       location.hash = 'asistencia';

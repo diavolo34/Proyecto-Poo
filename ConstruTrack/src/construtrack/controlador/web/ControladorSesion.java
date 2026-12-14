@@ -30,7 +30,14 @@ public class ControladorSesion implements ControladorWeb {
                 .post("/api/login", this::iniciarSesion)
                 .post("/api/login/dos-pasos", this::completarDosPasos)
                 .post("/api/logout", this::cerrarSesion)
+                .post("/api/sesion/empresa", this::cambiarEmpresa)
                 .get("/api/yo", this::yo);
+    }
+
+    private Respuesta cambiarEmpresa(Peticion p) {
+        Usuario destino = sesiones.cambiarEmpresa(p.token(), p.cuerpo().get("empresa"));
+        return Respuesta.json(JsonMapper.mensaje("Ahora estás trabajando en «" + destino.getEmpresa().getNombre()
+                + "» como " + destino.getRol().toLowerCase() + ".", JsonMapper.usuario(destino, true)));
     }
 
     private Respuesta yo(Peticion p) {

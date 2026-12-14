@@ -5,5 +5,8 @@ public interface AlmacenArchivos {
 
     byte[] leer(String id);
 
+    default void eliminar(String id) {
+    }
+
     String descripcion();
 }

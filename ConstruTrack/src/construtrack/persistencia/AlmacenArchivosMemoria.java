@@ -25,6 +25,13 @@ public class AlmacenArchivosMemoria implements AlmacenArchivos {
     }
 
     @Override
+    public void eliminar(String id) {
+        if (id != null) {
+            archivos.remove(id);
+        }
+    }
+
+    @Override
     public String descripcion() {
         return "memoria";
     }

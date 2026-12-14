@@ -378,7 +378,9 @@ public abstract class Usuario {
         area = otro.area;
         claveResumen = otro.claveResumen;
         if (otro.cuenta != null) {
-            vincularCuenta(otro.cuenta);
+            Cuenta c = otro.cuenta;
+            otro.desvincularCuenta();
+            vincularCuenta(c);
         }
     }
 
@@ -393,9 +395,13 @@ public abstract class Usuario {
 
     void desvincularCuenta() {
         if (cuenta != null) {
-            cuenta.desvincular();
+            cuenta.desvincular(this);
             cuenta = null;
         }
+    }
+
+    void sincronizarClaveDesdeCuenta(String resumen) {
+        this.claveResumen = resumen;
     }
 
     public Cuenta getCuenta() {
