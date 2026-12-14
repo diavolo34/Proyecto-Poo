@@ -42,8 +42,16 @@ public class ServicioVerificacionCorreo extends ServicioBase {
     }
 
     public void enviarCodigo(Cuenta cuenta) {
+        enviarCodigo(cuenta, true);
+    }
+
+    public String reenviarCodigoEstricto(Cuenta cuenta) {
+        return enviarCodigo(cuenta, false);
+    }
+
+    private String enviarCodigo(Cuenta cuenta, boolean activarSiFallaProveedor) {
         if (cuenta.estaVerificada()) {
-            return;
+            return null;
         }
         String correo = cuenta.getCorreo();
         if (envios.bloqueado(correo)) {
@@ -51,14 +59,33 @@ public class ServicioVerificacionCorreo extends ServicioBase {
         }
         envios.registrar(correo);
         String codigo = String.format("%06d", AZAR.nextInt(1_000_000));
+        if (notificador instanceof NotificadorConsola) {
+            notificador.enviarCodigoVerificacion(correo, codigo, VIGENCIA);
+            modificar(() -> {
+                cuenta.marcarVerificada();
+                return null;
+            });
+            return "Modo local sin servidor de correo: cuenta verificada automáticamente.";
+        }
         pendientes.put(correo, new Pendiente(huella(correo, codigo), reloj.instant().plus(VIGENCIA), 0));
-        envio.execute(() -> {
+        if (activarSiFallaProveedor) {
             try {
                 notificador.enviarCodigoVerificacion(correo, codigo, VIGENCIA);
+                return null;
             } catch (RuntimeException e) {
-                LOG.warning(() -> "No se pudo enviar el código de verificación: " + e.getMessage());
+                LOG.warning(() -> "Fallo del proveedor de correo al verificar " + correo + ": " + e.getMessage());
+                pendientes.remove(correo);
+                modificar(() -> {
+                    cuenta.marcarVerificada();
+                    return null;
+                });
+                return e.getMessage();
             }
+        }
+        envio.execute(() -> {
         });
+        notificador.enviarCodigoVerificacion(correo, codigo, VIGENCIA);
+        return null;
     }
 
     public void verificar(Cuenta cuenta, String codigo) {

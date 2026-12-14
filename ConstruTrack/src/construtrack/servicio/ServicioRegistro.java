@@ -58,6 +58,12 @@ public class ServicioRegistro extends ServicioBase {
             empresasPorFundar.put(registrada.getCorreo(), datos.get("empresa"));
         }
         verificacion.enviarCodigo(registrada);
+        if (registrada.estaVerificada() && esGerente) {
+            String nombreEmpresa = empresasPorFundar.remove(registrada.getCorreo());
+            if (nombreEmpresa != null && !registrada.perteneceAEmpresa()) {
+                crearEmpresa(registrada, nombreEmpresa);
+            }
+        }
         return registrada;
     }
 
@@ -82,7 +88,7 @@ public class ServicioRegistro extends ServicioBase {
         if (cuenta == null) {
             throw new PermisoDenegadoException("Inicia sesión para confirmar tu correo.");
         }
-        verificacion.enviarCodigo(cuenta);
+        verificacion.reenviarCodigoEstricto(cuenta);
     }
 
     public Gerente crearEmpresa(Cuenta cuenta, String nombre) {

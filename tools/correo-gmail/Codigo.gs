@@ -24,8 +24,8 @@ const CORREO_CONTACTO = 'atestackdev@gmail.com';
 function doPost(e) {
   try {
     const datos = JSON.parse(e.postData.contents);
-    if (!datos.clave || datos.clave !== CLAVE) {
-      return responder({ ok: false, error: 'Clave incorrecta' });
+    if (!datos.clave || String(datos.clave).trim() !== CLAVE.trim()) {
+      return responder({ ok: false, error: 'Clave incorrecta (verifica que GMAIL_SCRIPT_CLAVE coincida exactamente con CLAVE en Codigo.gs)' });
     }
     const accion = datos.accion || 'correo';
     if (accion === 'correo') return enviarCorreo(datos);
