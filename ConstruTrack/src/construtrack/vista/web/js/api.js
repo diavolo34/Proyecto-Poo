@@ -2,6 +2,7 @@ const Api = {
   base: CONFIG.api,
   token: null,
   servidor: {},
+  _latido: null,
 
   prefijo() {
     try { return sessionStorage.getItem('construtrack-demo') === '1' ? '/demo' : ''; } catch (e) { return ''; }
@@ -10,15 +11,34 @@ const Api = {
     return this.prefijo() === '/demo';
   },
 
+  _mostrarReconectando(texto) {
+    const barra = document.getElementById('conexion');
+    if (!barra) return;
+    barra.innerHTML = texto
+      ? `<div class="aviso-conexion"><span class="girando"></span> ${texto}</div>`
+      : '';
+  },
+
+  _iniciarLatido() {
+    if (this._latido || !this.base || !this.base.startsWith('https://')) return;
+    this._latido = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetch(this.base + '/api/estado', { signal: AbortSignal.timeout(10000) }).catch(() => { });
+      }
+    }, 240000);
+  },
+
   async conectar(alEsperar) {
     try { this.token = sessionStorage.getItem('construtrack-token'); } catch (e) { this.token = null; }
     const inicio = Date.now();
     for (let intento = 1; ; intento++) {
       try {
-        const respuesta = await fetch(this.base + '/api/estado', { signal: AbortSignal.timeout(8000) });
+        const respuesta = await fetch(this.base + '/api/estado', { signal: AbortSignal.timeout(12000) });
         const estado = await respuesta.json();
         if (estado.servidor === 'Java') {
           this.servidor = estado;
+          this._mostrarReconectando('');
+          this._iniciarLatido();
           return estado;
         }
       } catch (e) { }
@@ -42,16 +62,41 @@ const Api = {
   async pedir(metodo, ruta, cuerpo) {
     const cabeceras = { 'Content-Type': 'application/json' };
     if (this.token) cabeceras.Authorization = 'Bearer ' + this.token;
+    const esLectura = metodo === 'GET';
+    const maxIntentos = esLectura ? 4 : 2;
     let respuesta;
-    try {
-      respuesta = await fetch(this.base + this.prefijo() + ruta, {
-        method: metodo, headers: cabeceras, body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-      });
-    } catch (e) {
-      const error = new Error('No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.');
-      error.codigo = 0;
-      throw error;
+
+    for (let intento = 1; intento <= maxIntentos; intento++) {
+      try {
+        respuesta = await fetch(this.base + this.prefijo() + ruta, {
+          method: metodo,
+          headers: cabeceras,
+          body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+          signal: AbortSignal.timeout(35000),
+        });
+      } catch (e) {
+        if (esLectura && intento < maxIntentos) {
+          this._mostrarReconectando('Reconectando con el servidor…');
+          await new Promise((r) => setTimeout(r, intento * 1800));
+          continue;
+        }
+        this._mostrarReconectando('');
+        const error = new Error(esLectura
+          ? 'No hay conexión con el servidor. Espera unos segundos e intenta de nuevo.'
+          : 'Se interrumpió la conexión con el servidor. Recarga antes de reintentar para evitar registros duplicados.');
+        error.codigo = 0;
+        throw error;
+      }
+
+      if ([502, 503, 504].includes(respuesta.status) && intento < maxIntentos) {
+        this._mostrarReconectando('El servidor está despertando, reintentando automáticamente…');
+        await new Promise((r) => setTimeout(r, intento * 2500));
+        continue;
+      }
+      break;
     }
+
+    this._mostrarReconectando('');
     const datos = await respuesta.json().catch(() => ({}));
     if (respuesta.status === 401 && !['/api/login', '/api/registro'].includes(ruta)) this.guardarToken(null);
     if (!respuesta.ok) {

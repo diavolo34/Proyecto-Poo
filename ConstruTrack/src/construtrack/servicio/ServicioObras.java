@@ -42,22 +42,38 @@ public class ServicioObras extends ServicioBase {
         return modificar(() -> {
             Obra obra = new Obra(empresa.siguienteCodigoObra(), datos.get("nombre"), datos.get("ubicacion"),
                     fecha(datos.get("inicio"), "inicio"), fecha(datos.get("fin"), "fin estimado"));
+            verificarNombreUnico(empresa, obra.getNombre(), null);
             configurarControl(obra, datos);
             empresa.agregarObra(obra);
             return obra;
-        });
+        }, obra -> empresa.eliminarObra(obra.getCodigo()));
     }
 
     public Obra editar(Usuario actual, String codigo, Map<String, String> datos) {
         verificarGestion(actual);
+        Empresa empresa = empresaDe(actual);
         return modificar(() -> {
             Obra obra = buscar(actual, codigo);
+            String nombreNuevo = datos.get("nombre") == null ? "" : datos.get("nombre").trim().replaceAll("\\s+", " ");
+            verificarNombreUnico(empresa, nombreNuevo, obra.getCodigo());
             obra.setNombre(datos.get("nombre"));
             obra.setUbicacion(datos.get("ubicacion"));
             obra.setFechas(fecha(datos.get("inicio"), "inicio"), fecha(datos.get("fin"), "fin estimado"));
             configurarControl(obra, datos);
             return obra;
         });
+    }
+
+    private static void verificarNombreUnico(Empresa empresa, String nombre, String codigoExcluido) {
+        for (Obra existente : empresa.listarObras()) {
+            if (existente.getCodigo().equals(codigoExcluido)) {
+                continue;
+            }
+            if (existente.getNombre().equalsIgnoreCase(nombre)) {
+                throw new OperacionInvalidaException("Ya existe un proyecto llamado «" + existente.getNombre()
+                        + "» en esta empresa.");
+            }
+        }
     }
 
     public void eliminar(Usuario actual, String codigo) {

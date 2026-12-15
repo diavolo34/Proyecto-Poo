@@ -729,14 +729,24 @@ function formularioRetraso(obra) {
     <div class="acciones"><button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
       <button class="btn btn-peligro" type="submit">Reportar retraso</button></div></form>`);
   const formulario = modal.querySelector('form');
+  let enviando = false;
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
+    if (enviando) return;
+    enviando = true;
+    const boton = formulario.querySelector('button[type=submit]');
+    const textoOriginal = boton.textContent;
+    boton.disabled = true;
+    boton.textContent = 'Reportando…';
     try {
       const retraso = await Api.reportarRetraso(obra.codigo, $('#r-motivo').value, $('#r-fecha').value);
       Modal.cerrar();
       aviso(`Retraso reportado: la conclusión se movió ${retraso.dias} día(s). El gerente ya tiene la alerta.`);
       await vistaObras();
     } catch (e) {
+      enviando = false;
+      boton.disabled = false;
+      boton.textContent = textoOriginal;
       mostrarErrorFormulario(formulario, e.message);
     }
   });
@@ -795,8 +805,15 @@ function formularioObra(obra) {
     btnMiUbicacion: modal.querySelector('#o-mi-ubicacion'),
     alError: (msg) => mostrarErrorFormulario(formulario, msg),
   });
+  let enviando = false;
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
+    if (enviando) return;
+    enviando = true;
+    const boton = formulario.querySelector('button[type=submit]');
+    const textoOriginal = boton.textContent;
+    boton.disabled = true;
+    boton.textContent = 'Guardando…';
     try {
       const datos = datosFormulario(formulario);
       const guardada = obra ? await Api.editarObra(obra.codigo, datos) : await Api.crearObra(datos);
@@ -804,6 +821,9 @@ function formularioObra(obra) {
       aviso((obra ? 'Se actualizó el proyecto ' : 'Se creó el proyecto ') + guardada.nombre + '.');
       await vistaObras();
     } catch (e) {
+      enviando = false;
+      boton.disabled = false;
+      boton.textContent = textoOriginal;
       mostrarErrorFormulario(formulario, e.message);
     }
   });
