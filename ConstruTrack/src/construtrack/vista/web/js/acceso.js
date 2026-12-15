@@ -131,6 +131,42 @@ function pantallaLogin() {
 
 let tokenRestablecer = null;
 
+function guardarTokenRestablecer(token) {
+  tokenRestablecer = token || null;
+  try {
+    if (token) sessionStorage.setItem('construtrack-token-restablecer', token);
+    else sessionStorage.removeItem('construtrack-token-restablecer');
+  } catch (e) { }
+}
+
+function leerTokenRestablecer() {
+  if (tokenRestablecer) return tokenRestablecer;
+  try {
+    tokenRestablecer = sessionStorage.getItem('construtrack-token-restablecer') || null;
+  } catch (e) { }
+  return tokenRestablecer;
+}
+
+function iniciarEnfriamientoBoton(boton, textoNormal, segundos = 30) {
+  let restante = segundos;
+  boton.disabled = true;
+  boton.textContent = `${textoNormal} (${restante} s)`;
+  const timer = setInterval(() => {
+    if (!boton.isConnected) {
+      clearInterval(timer);
+      return;
+    }
+    restante -= 1;
+    if (restante <= 0) {
+      clearInterval(timer);
+      boton.disabled = false;
+      boton.textContent = textoNormal;
+    } else {
+      boton.textContent = `${textoNormal} (${restante} s)`;
+    }
+  }, 1000);
+}
+
 function pantallaDosPasos(desafio) {
   marcoAcceso(`
     <h1>Verificación en dos pasos</h1>
@@ -172,20 +208,65 @@ function pantallaDosPasos(desafio) {
   $('#codigo-dos-pasos').focus();
 }
 
-function pantallaRecuperar() {
+function pantallaRecuperar(correoInicial = '') {
   marcoAcceso(`
     <h1>¿Olvidaste tu clave?</h1>
     <p class="bajada">Escribe el correo con el que te registraste y te enviaremos un enlace para elegir una clave nueva.</p>
-    <form id="form-recuperar" novalidate>
-      <div class="campo"><label for="correo-recuperar">Correo electrónico *</label>
-        <input id="correo-recuperar" name="correo" type="email" autocomplete="email" required placeholder="tu@correo.com"></div>
-      <div class="mensaje mensaje-error oculto" role="alert"></div>
-      <button class="btn btn-primario btn-bloque" type="submit">Enviarme el enlace</button>
-    </form>
+    <div id="zona-recuperar">
+      <form id="form-recuperar" novalidate>
+        <div class="campo"><label for="correo-recuperar">Correo electrónico *</label>
+          <input id="correo-recuperar" name="correo" type="email" autocomplete="email" required
+            value="${esc(correoInicial)}" placeholder="tu@correo.com"></div>
+        <div class="mensaje mensaje-error oculto" role="alert"></div>
+        <button class="btn btn-primario btn-bloque" type="submit">Enviarme el enlace</button>
+      </form>
+    </div>
     <p class="nota-acceso">Si tu gerente creó tu usuario solo con la cédula, sin correo, pídele que te asigne una clave nueva.</p>
     <div class="separador">¿La recordaste?</div>
     <a class="btn btn-contorno btn-bloque" href="#login">Volver a iniciar sesión</a>`);
+  const zona = $('#zona-recuperar');
   const formulario = $('#form-recuperar');
+
+  function mostrarPanelReenvio(correo, mensaje) {
+    zona.innerHTML = `
+      <div class="mensaje mensaje-info" role="status">
+        ${esc(mensaje)}<br>
+        <strong>Correo:</strong> ${esc(correo)}<br>
+        <span class="pequeno">El enlace vence en 30 minutos y sirve una sola vez. Revisa también la carpeta de <strong>Spam</strong>.</span>
+      </div>
+      <div class="mensaje mensaje-error oculto" id="error-reenvio-clave" role="alert" style="margin-top:10px"></div>
+      <div style="display:grid;gap:8px;margin-top:12px">
+        <button type="button" class="btn btn-secundario btn-bloque" id="btn-reenviar-recuperacion">Reenviar correo</button>
+        <button type="button" class="btn btn-enlace btn-bloque" id="btn-cambiar-correo-rec">Escribir otro correo</button>
+      </div>`;
+    const btnReenviar = $('#btn-reenviar-recuperacion');
+    const cajaError = $('#error-reenvio-clave');
+    iniciarEnfriamientoBoton(btnReenviar, 'Reenviar correo', 30);
+
+    btnReenviar.addEventListener('click', async () => {
+      cajaError.classList.add('oculto');
+      btnReenviar.disabled = true;
+      btnReenviar.textContent = 'Reenviando…';
+      try {
+        const resp = await Api.olvideClave(correo);
+        aviso('Correo reenviado a ' + correo + '. Revisa Recibidos y Spam.');
+        if (resp && resp.mensaje) {
+          zona.querySelector('.mensaje-info').innerHTML = `${esc(resp.mensaje)}<br>
+            <strong>Correo:</strong> ${esc(correo)}<br>
+            <span class="pequeno">Te acabamos de enviar un enlace nuevo (el anterior quedó anulado).</span>`;
+        }
+        iniciarEnfriamientoBoton(btnReenviar, 'Reenviar correo', 30);
+      } catch (e) {
+        cajaError.textContent = e.message;
+        cajaError.classList.remove('oculto');
+        btnReenviar.disabled = false;
+        btnReenviar.textContent = 'Reenviar correo';
+      }
+    });
+
+    $('#btn-cambiar-correo-rec').addEventListener('click', () => pantallaRecuperar(correo));
+  }
+
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const correo = $('#correo-recuperar').value.trim();
@@ -198,8 +279,7 @@ function pantallaRecuperar() {
     boton.textContent = 'Enviando…';
     try {
       const respuesta = await Api.olvideClave(correo);
-      formulario.outerHTML = `<div class="mensaje mensaje-info" role="status">${esc(respuesta.mensaje)}
-        El enlace vence en 30 minutos y sirve una sola vez.</div>`;
+      mostrarPanelReenvio(correo, respuesta.mensaje);
     } catch (e) {
       mostrarErrorFormulario(formulario, e.message);
       boton.disabled = false;
@@ -210,11 +290,13 @@ function pantallaRecuperar() {
 }
 
 function pantallaRestablecer(parametros) {
-  if (parametros.get('token')) {
-    tokenRestablecer = parametros.get('token');
-    history.replaceState(null, '', '#restablecer');
+  const tokenUrl = parametros.get('token') || new URLSearchParams(location.search).get('restablecer');
+  if (tokenUrl) {
+    guardarTokenRestablecer(tokenUrl.trim());
+    history.replaceState(null, '', location.pathname + '#restablecer');
   }
-  if (!tokenRestablecer) {
+  const tokenActivo = leerTokenRestablecer();
+  if (!tokenActivo) {
     marcoAcceso(`
       <h1>Enlace no válido</h1>
       <p class="mensaje mensaje-error" role="alert">Este enlace para restablecer la clave no es válido o ya se usó.</p>
@@ -232,7 +314,10 @@ function pantallaRestablecer(parametros) {
         <input id="clave-confirmacion" name="confirmacion" type="password" autocomplete="new-password" required></div>
       <div class="mensaje mensaje-error oculto" role="alert"></div>
       <button class="btn btn-primario btn-bloque" type="submit">Guardar clave nueva</button>
-    </form>`);
+    </form>
+    <p class="nota-acceso">¿El enlace venció? <a href="#recuperar" id="pedir-otro-enlace">Solicitar o reenviar otro correo</a>.</p>`);
+  const pedirOtro = $('#pedir-otro-enlace');
+  if (pedirOtro) pedirOtro.addEventListener('click', () => guardarTokenRestablecer(null));
   const formulario = $('#form-restablecer');
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
@@ -243,9 +328,10 @@ function pantallaRestablecer(parametros) {
     }
     const boton = formulario.querySelector('button[type=submit]');
     boton.disabled = true;
+    boton.textContent = 'Guardando…';
     try {
-      const respuesta = await Api.restablecerClave(tokenRestablecer, clave, confirmacion);
-      tokenRestablecer = null;
+      const respuesta = await Api.restablecerClave(tokenActivo, clave, confirmacion);
+      guardarTokenRestablecer(null);
       Api.guardarToken(null);
       estado.usuario = null;
       estado.cuenta = null;
@@ -254,6 +340,7 @@ function pantallaRestablecer(parametros) {
     } catch (e) {
       mostrarErrorFormulario(formulario, e.message);
       boton.disabled = false;
+      boton.textContent = 'Guardar clave nueva';
     }
   });
   $('#clave-nueva').focus();
@@ -364,8 +451,8 @@ function pantallaVerificarCorreo() {
       <div class="mensaje mensaje-error oculto" role="alert"></div>
       <button class="btn btn-primario btn-bloque" type="submit">Confirmar correo</button>
     </form>
-    <p class="nota-acceso">¿No te llegó? Revisa la carpeta de spam o
-      <button class="btn btn-enlace" id="reenviar-codigo" type="button">pide otro código</button>.</p>
+    <p class="nota-acceso">¿No te llegó el código? Revisa también tu carpeta de Spam.</p>
+    <button class="btn btn-secundario btn-bloque" id="reenviar-codigo" type="button" style="margin-top:8px">Reenviar correo</button>
     <button class="btn btn-enlace btn-bloque" id="salir-verificar">Cerrar sesión</button>`);
   const formulario = $('#form-verificar');
   formulario.addEventListener('submit', async (evento) => {
@@ -394,13 +481,15 @@ function pantallaVerificarCorreo() {
   $('#reenviar-codigo').addEventListener('click', async () => {
     const btnReenviar = $('#reenviar-codigo');
     btnReenviar.disabled = true;
+    btnReenviar.textContent = 'Reenviando…';
     try {
       aviso((await Api.reenviarCodigo()).mensaje);
+      iniciarEnfriamientoBoton(btnReenviar, 'Reenviar correo', 30);
     } catch (e) {
       mostrarErrorFormulario(formulario, e.message);
       aviso(e.message, 'error');
-    } finally {
       btnReenviar.disabled = false;
+      btnReenviar.textContent = 'Reenviar correo';
     }
   });
   $('#salir-verificar').addEventListener('click', cerrarSesion);

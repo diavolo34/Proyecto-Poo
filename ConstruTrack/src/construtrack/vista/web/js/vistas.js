@@ -862,8 +862,12 @@ async function vistaInvitaciones() {
     </div>`;
   $('#form-invitacion').addEventListener('submit', async (evento) => {
     evento.preventDefault();
+    const datosInv = datosFormulario(evento.target);
+    const correoDestino = (datosInv.correo || '').trim();
+    const btnSubmit = evento.target.querySelector('button[type=submit]');
+    btnSubmit.disabled = true;
     try {
-      const creada = await Api.crearInvitacion(datosFormulario(evento.target));
+      const creada = await Api.crearInvitacion(datosInv);
       const v = creada.invitacion;
       await vistaInvitaciones();
       const enlace = location.href.split('#')[0] + '#registro?codigo=' + encodeURIComponent(v.codigo);
@@ -872,16 +876,40 @@ async function vistaInvitaciones() {
       caja.classList.remove('oculto');
       caja.innerHTML = `<div class="mensaje mensaje-info"><div class="codigo-grande">${esc(v.codigo)}</div>
         <p class="pequeno" style="margin:6px 0">Vence el ${fecha(v.vence)} · ${esc(v.rol)}${v.obra ? ' · ' + esc(v.obra) : ''}</p>
-        <div class="acciones" style="justify-content:center"><button type="button" class="btn btn-contorno btn-chico" id="copiar-codigo">Copiar código</button>
-        <button type="button" class="btn btn-contorno btn-chico" id="copiar-mensaje">Copiar mensaje para enviar</button></div></div>`;
+        <div class="acciones" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn btn-contorno btn-chico" id="copiar-codigo">Copiar código</button>
+        <button type="button" class="btn btn-contorno btn-chico" id="copiar-mensaje">Copiar mensaje para enviar</button>
+        ${correoDestino ? `<button type="button" class="btn btn-secundario btn-chico" id="reenviar-invitacion">Reenviar correo</button>` : ''}</div></div>`;
       const copiar = async (texto, que) => {
         try { await navigator.clipboard.writeText(texto); aviso(que + ' copiado.'); } catch (e) { aviso('Cópialo a mano: ' + texto, 'error'); }
       };
       $('#copiar-codigo').addEventListener('click', () => copiar(v.codigo, 'Código'));
       $('#copiar-mensaje').addEventListener('click', () => copiar(mensaje, 'Mensaje'));
+      const btnReenviarInv = $('#reenviar-invitacion');
+      if (btnReenviarInv) {
+        btnReenviarInv.addEventListener('click', async () => {
+          btnReenviarInv.disabled = true;
+          btnReenviarInv.textContent = 'Reenviando…';
+          try {
+            const r = await Api.enviarInvitacion(v.codigo, correoDestino);
+            aviso(r.mensaje || ('Correo reenviado a ' + correoDestino + '.'));
+            btnReenviarInv.textContent = 'Correo reenviado ✓';
+            setTimeout(() => {
+              if (btnReenviarInv.isConnected) {
+                btnReenviarInv.disabled = false;
+                btnReenviarInv.textContent = 'Reenviar correo';
+              }
+            }, 15000);
+          } catch (err) {
+            aviso(err.message, 'error');
+            btnReenviarInv.disabled = false;
+            btnReenviarInv.textContent = 'Reenviar correo';
+          }
+        });
+      }
       aviso('Código de registro ' + v.codigo + ' generado.');
       if (creada.avisoCorreo) aviso(creada.avisoCorreo, creada.correoEnviado ? 'ok' : 'error');
     } catch (e) {
+      btnSubmit.disabled = false;
       aviso(e.message, 'error');
     }
   });

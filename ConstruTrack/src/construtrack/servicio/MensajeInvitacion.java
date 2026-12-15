@@ -11,7 +11,20 @@ public class MensajeInvitacion {
     private final String urlSitio;
 
     public MensajeInvitacion(String urlSitio) {
-        this.urlSitio = urlSitio.endsWith("/") ? urlSitio.substring(0, urlSitio.length() - 1) : urlSitio;
+        this.urlSitio = normalizarUrlBase(urlSitio);
+    }
+
+    static String normalizarUrlBase(String url) {
+        String limpia = url == null ? "" : url.trim();
+        while (limpia.endsWith("/")) {
+            limpia = limpia.substring(0, limpia.length() - 1);
+        }
+        if (limpia.endsWith("/app.html")) {
+            limpia = limpia.substring(0, limpia.length() - "/app.html".length());
+        } else if (limpia.endsWith("/index.html")) {
+            limpia = limpia.substring(0, limpia.length() - "/index.html".length());
+        }
+        return limpia;
     }
 
     public String asunto(Invitacion invitacion) {
