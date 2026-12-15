@@ -9,9 +9,19 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Locale;
 import java.util.Properties;
+import java.util.logging.Logger;
 
 public class BaseDatosSql {
+    private static final Logger LOG = Logger.getLogger(BaseDatosSql.class.getName());
+    private static final int MAX_REINTENTOS = 3;
+
+    @FunctionalInterface
+    public interface OperacionSql<T> {
+        T ejecutar(Connection conn) throws SQLException;
+    }
+
     private final String jdbcUrl;
     private final Properties propiedades;
     private final String etiquetaSegura;
@@ -45,6 +55,15 @@ public class BaseDatosSql {
             int puerto = uri.getPort() > 0 ? uri.getPort() : 5432;
             String ruta = uri.getPath() == null || uri.getPath().isEmpty() ? "/construtrack" : uri.getPath();
             String query = normalizarQueryPostgres(uri.getRawQuery(), host);
+            if (!contieneParametro(query, "connectTimeout")) {
+                props.setProperty("connectTimeout", "15");
+            }
+            if (!contieneParametro(query, "socketTimeout")) {
+                props.setProperty("socketTimeout", "30");
+            }
+            if (!contieneParametro(query, "tcpKeepAlive")) {
+                props.setProperty("tcpKeepAlive", "true");
+            }
             this.jdbcUrl = "jdbc:postgresql://" + host + ":" + puerto + ruta
                     + (query.isEmpty() ? "" : "?" + query);
             this.etiquetaSegura = "PostgreSQL (" + host + ":" + puerto + ruta + ")";
@@ -62,6 +81,19 @@ public class BaseDatosSql {
         } catch (ClassNotFoundException ignored) {
             // Permite usar otros drivers JDBC compatibles en pruebas (ej. SQLite / H2) o reportar al conectar
         }
+    }
+
+    private static boolean contieneParametro(String query, String nombre) {
+        if (query == null || query.isBlank()) {
+            return false;
+        }
+        for (String par : query.split("&")) {
+            String clave = par.split("=", 2)[0].trim();
+            if (nombre.equalsIgnoreCase(clave)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String normalizarQueryPostgres(String rawQuery, String host) {
@@ -116,18 +148,70 @@ public class BaseDatosSql {
                 : DriverManager.getConnection(jdbcUrl, propiedades);
     }
 
-    public void inicializarEsquema() {
-        String sql = leerRecursoEsquema();
-        try (Connection conn = abrirConexion()) {
-            migrarEsquemaExistenteSiAplica(conn);
-            try (Statement st = conn.createStatement()) {
-                for (String sentencia : sql.split(";")) {
-                    String limpia = limpiarComentarios(sentencia);
-                    if (!limpia.isEmpty()) {
-                        st.execute(limpia);
-                    }
+    public <T> T ejecutarConReintento(String operacion, OperacionSql<T> accion) throws SQLException {
+        SQLException ultimoError = null;
+        for (int intento = 1; intento <= MAX_REINTENTOS; intento++) {
+            try (Connection conn = abrirConexion()) {
+                return accion.ejecutar(conn);
+            } catch (SQLException e) {
+                ultimoError = e;
+                if (intento == MAX_REINTENTOS || !esErrorTransitorio(e)) {
+                    throw e;
+                }
+                long esperaMs = intento == 1 ? 600L : 1500L;
+                LOG.warning("Fallo transitorio SQL en " + operacion + " (intento " + intento + "/" + MAX_REINTENTOS
+                        + ", SQLState=" + e.getSQLState() + "): " + e.getMessage() + ". Reintentando en " + esperaMs + " ms...");
+                try {
+                    Thread.sleep(esperaMs);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
                 }
             }
+        }
+        throw ultimoError;
+    }
+
+    public static boolean esErrorTransitorio(SQLException e) {
+        Throwable actual = e;
+        while (actual != null) {
+            if (actual instanceof SQLException sqlEx) {
+                String state = sqlEx.getSQLState();
+                if (state != null && (state.startsWith("08") || state.startsWith("57P")
+                        || "40001".equals(state) || "40P01".equals(state) || "53300".equals(state))) {
+                    return true;
+                }
+            }
+            String msg = actual.getMessage();
+            if (msg != null) {
+                String low = msg.toLowerCase(Locale.ROOT);
+                if (low.contains("connection") || low.contains("reset") || low.contains("eof")
+                        || low.contains("closed") || low.contains("timeout") || low.contains("timed out")
+                        || low.contains("broken pipe") || low.contains("terminating") || low.contains("socket")
+                        || low.contains("i/o error")) {
+                    return true;
+                }
+            }
+            actual = actual.getCause();
+        }
+        return false;
+    }
+
+    public void inicializarEsquema() {
+        String sql = leerRecursoEsquema();
+        try {
+            ejecutarConReintento("inicializarEsquema", conn -> {
+                migrarEsquemaExistenteSiAplica(conn);
+                try (Statement st = conn.createStatement()) {
+                    for (String sentencia : sql.split(";")) {
+                        String limpia = limpiarComentarios(sentencia);
+                        if (!limpia.isEmpty()) {
+                            st.execute(limpia);
+                        }
+                    }
+                }
+                return null;
+            });
         } catch (SQLException e) {
             throw new IllegalStateException("No se pudo inicializar el esquema SQL en " + etiquetaSegura + ": " + e.getMessage(), e);
         }

@@ -74,46 +74,48 @@ public class RepositorioSql implements RepositorioDatos {
     @Override
     public Plataforma cargar() {
         bd.inicializarEsquema();
-        try (Connection conn = bd.abrirConexion()) {
-            if (estaVacia(conn)) {
-                Empresa inicial = datosIniciales.get();
-                Plataforma plataforma = inicial == null ? new Plataforma() : inicial.getPlataforma();
-                actualizarContador(plataforma);
-                guardar(plataforma);
-                return plataforma;
-            }
-
-            Plataforma plataforma = new Plataforma();
-            Map<Integer, Empresa> empresasPorId = new LinkedHashMap<>();
-            try (PreparedStatement ps = conn.prepareStatement("SELECT id, nombre FROM empresas ORDER BY orden, id");
-                    ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Empresa emp = plataforma.crearEmpresa(rs.getString("nombre"));
-                    emp.getCatalogo().vaciar();
-                    empresasPorId.put(rs.getInt("id"), emp);
+        try {
+            return bd.ejecutarConReintento("cargar", conn -> {
+                if (estaVacia(conn)) {
+                    Empresa inicial = datosIniciales.get();
+                    Plataforma plataforma = inicial == null ? new Plataforma() : inicial.getPlataforma();
+                    actualizarContador(plataforma);
+                    guardar(plataforma);
+                    return plataforma;
                 }
-            }
 
-            Map<Usuario, String> correosUsuarios = new LinkedHashMap<>();
-            for (Map.Entry<Integer, Empresa> entry : empresasPorId.entrySet()) {
-                int empId = entry.getKey();
-                Empresa empresa = entry.getValue();
-                cargarCatalogo(conn, empId, empresa);
-                cargarObras(conn, empId, empresa);
-                cargarUsuariosYRelaciones(conn, empId, empresa, correosUsuarios);
-                cargarAsistencias(conn, empId, empresa);
-                cargarNovedades(conn, empId, empresa);
-                cargarInventario(conn, empId, empresa.getInventario());
-                cargarEgresos(conn, empId, empresa);
-                cargarArchivosMetadatos(conn, empId, empresa);
-            }
+                Plataforma plataforma = new Plataforma();
+                Map<Integer, Empresa> empresasPorId = new LinkedHashMap<>();
+                try (PreparedStatement ps = conn.prepareStatement("SELECT id, nombre FROM empresas ORDER BY orden, id");
+                        ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        Empresa emp = plataforma.crearEmpresa(rs.getString("nombre"));
+                        emp.getCatalogo().vaciar();
+                        empresasPorId.put(rs.getInt("id"), emp);
+                    }
+                }
 
-            cargarCuentas(conn, plataforma, correosUsuarios);
-            for (Map.Entry<Integer, Empresa> entry : empresasPorId.entrySet()) {
-                cargarInvitaciones(conn, entry.getKey(), entry.getValue());
-            }
-            plataforma.listarEmpresas().forEach(Empresa::depurarAreas);
-            return plataforma;
+                Map<Usuario, String> correosUsuarios = new LinkedHashMap<>();
+                for (Map.Entry<Integer, Empresa> entry : empresasPorId.entrySet()) {
+                    int empId = entry.getKey();
+                    Empresa empresa = entry.getValue();
+                    cargarCatalogo(conn, empId, empresa);
+                    cargarObras(conn, empId, empresa);
+                    cargarUsuariosYRelaciones(conn, empId, empresa, correosUsuarios);
+                    cargarAsistencias(conn, empId, empresa);
+                    cargarNovedades(conn, empId, empresa);
+                    cargarInventario(conn, empId, empresa.getInventario());
+                    cargarEgresos(conn, empId, empresa);
+                    cargarArchivosMetadatos(conn, empId, empresa);
+                }
+
+                cargarCuentas(conn, plataforma, correosUsuarios);
+                for (Map.Entry<Integer, Empresa> entry : empresasPorId.entrySet()) {
+                    cargarInvitaciones(conn, entry.getKey(), entry.getValue());
+                }
+                plataforma.listarEmpresas().forEach(Empresa::depurarAreas);
+                return plataforma;
+            });
         } catch (SQLException e) {
             throw new IllegalStateException("Error al cargar datos desde " + bd.descripcion() + ": " + e.getMessage(), e);
         }
@@ -518,32 +520,41 @@ public class RepositorioSql implements RepositorioDatos {
 
     @Override
     public void guardar(Plataforma plataforma) {
-        try (Connection conn = bd.abrirConexion()) {
-            boolean autoAnterior = conn.getAutoCommit();
-            conn.setAutoCommit(false);
-            try {
-                limpiarTablasTransaccionales(conn);
-                int ordenEmpresa = 0;
-                for (Empresa empresa : plataforma.listarEmpresas()) {
-                    int empId = insertarEmpresa(conn, empresa.getNombre(), ordenEmpresa++);
-                    guardarCatalogo(conn, empId, empresa);
-                    guardarObras(conn, empId, empresa);
-                    guardarUsuarios(conn, empId, empresa);
-                    guardarAreas(conn, empId, empresa);
-                    guardarAsistenciasYNovedades(conn, empId, empresa);
-                    guardarInventario(conn, empId, empresa.getInventario());
-                    guardarEgresos(conn, empId, empresa);
-                    guardarArchivosMetadatos(conn, empId, empresa);
-                    guardarInvitaciones(conn, empId, empresa);
+        try {
+            bd.ejecutarConReintento("guardar", conn -> {
+                boolean autoAnterior = conn.getAutoCommit();
+                conn.setAutoCommit(false);
+                try {
+                    limpiarTablasTransaccionales(conn);
+                    int ordenEmpresa = 0;
+                    for (Empresa empresa : plataforma.listarEmpresas()) {
+                        int empId = insertarEmpresa(conn, empresa.getNombre(), ordenEmpresa++);
+                        guardarCatalogo(conn, empId, empresa);
+                        guardarObras(conn, empId, empresa);
+                        guardarUsuarios(conn, empId, empresa);
+                        guardarAreas(conn, empId, empresa);
+                        guardarAsistenciasYNovedades(conn, empId, empresa);
+                        guardarInventario(conn, empId, empresa.getInventario());
+                        guardarEgresos(conn, empId, empresa);
+                        guardarArchivosMetadatos(conn, empId, empresa);
+                        guardarInvitaciones(conn, empId, empresa);
+                    }
+                    guardarCuentas(conn, plataforma);
+                    conn.commit();
+                    return null;
+                } catch (SQLException | RuntimeException e) {
+                    try {
+                        conn.rollback();
+                    } catch (SQLException ignored) {
+                    }
+                    throw e;
+                } finally {
+                    try {
+                        conn.setAutoCommit(autoAnterior);
+                    } catch (SQLException ignored) {
+                    }
                 }
-                guardarCuentas(conn, plataforma);
-                conn.commit();
-            } catch (SQLException | RuntimeException e) {
-                conn.rollback();
-                throw e;
-            } finally {
-                conn.setAutoCommit(autoAnterior);
-            }
+            });
         } catch (SQLException e) {
             throw new IllegalStateException("Error al guardar datos en " + bd.descripcion() + ": " + e.getMessage(), e);
         }

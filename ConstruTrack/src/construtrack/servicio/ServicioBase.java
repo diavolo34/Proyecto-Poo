@@ -6,6 +6,7 @@ import construtrack.modelo.Usuario;
 import construtrack.modelo.excepciones.PermisoDenegadoException;
 import construtrack.persistencia.EscritorDatos;
 import java.time.Clock;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 abstract class ServicioBase {
@@ -33,9 +34,23 @@ abstract class ServicioBase {
     }
 
     protected <T> T modificar(Supplier<T> cambio) {
+        return modificar(cambio, null);
+    }
+
+    protected <T> T modificar(Supplier<T> cambio, Consumer<T> deshacer) {
         synchronized (plataforma) {
             T resultado = cambio.get();
-            escritor.guardar(plataforma);
+            try {
+                escritor.guardar(plataforma);
+            } catch (RuntimeException e) {
+                if (deshacer != null) {
+                    try {
+                        deshacer.accept(resultado);
+                    } catch (RuntimeException ignored) {
+                    }
+                }
+                throw e;
+            }
             return resultado;
         }
     }
