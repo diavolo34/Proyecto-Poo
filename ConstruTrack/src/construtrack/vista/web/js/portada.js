@@ -1,3 +1,11 @@
+(function redirigirEnlacesDeApp() {
+  const q = new URLSearchParams(location.search);
+  const hashNombre = location.hash.slice(1).split('?')[0];
+  if (q.has('restablecer') || ['restablecer', 'recuperar', 'registro', 'login', 'unirse', 'marcar'].includes(hashNombre)) {
+    location.replace('app.html' + location.search + location.hash);
+  }
+}());
+
 $('#logo-cabecera').outerHTML = LOGO;
 
 const cabecera = $('#lp-cabecera');

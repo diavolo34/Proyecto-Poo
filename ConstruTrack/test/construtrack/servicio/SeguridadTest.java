@@ -143,4 +143,19 @@ class SeguridadTest {
         reloj.avanzar(Duration.ofMinutes(2));
         assertNull(sesiones.obtenerUsuario(nuevo));
     }
+
+    @Test
+    @DisplayName("El enlace de recuperación firmado funciona tras reiniciar el servidor y queda invalidado tras usarse")
+    void restablecerClaveSobreviveReinicio() {
+        registrarPablo();
+        servicios.recuperacion().solicitar("pablo@correo.com");
+        String token = correo.ultimoToken();
+
+        Servicios trasReinicio = new Servicios(d.empresa.getPlataforma(), repositorio, reloj, 1, correo);
+        trasReinicio.recuperacion().restablecer(token, "nueva2026", "nueva2026");
+
+        assertNotNull(trasReinicio.autenticacion().ingresar("pablo@correo.com", "nueva2026"));
+        assertThrows(OperacionInvalidaException.class,
+                () -> trasReinicio.recuperacion().restablecer(token, "otra2027", "otra2027"));
+    }
 }

@@ -1,6 +1,22 @@
 const estado = { usuario: null, cuenta: null, periodo: 'ultimos7' };
 
+function capturarTokenRestablecerInicial() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const desdeQuery = q.get('restablecer');
+    const partesHash = location.hash.slice(1).split('?');
+    const desdeHash = partesHash[0] === 'restablecer' ? new URLSearchParams(partesHash[1] || '').get('token') : null;
+    const token = (desdeQuery || desdeHash || '').trim();
+    if (token) {
+      sessionStorage.setItem('construtrack-token-restablecer', token);
+      const urlLimpia = location.pathname + '#restablecer';
+      history.replaceState(null, '', urlLimpia);
+    }
+  } catch (e) { }
+}
+
 (async function iniciar() {
+  capturarTokenRestablecerInicial();
   const banda = $('#conexion');
   await Api.conectar((intento, segundos) => {
     if (intento >= 2) {
