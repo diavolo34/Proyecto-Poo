@@ -29,6 +29,7 @@ const VISTAS = [
   { id: 'catalogo', titulo: 'Puestos', grupo: GRUPO_ADMIN, icono: '☷', disponible: esGerente, dibujar: vistaCatalogo },
   { id: 'registro-personal', titulo: 'Registro de personal', grupo: GRUPO_ADMIN, icono: '✉', disponible: esGerente, dibujar: vistaInvitaciones },
   { id: 'codigo-proyecto', titulo: 'Código de asistencia', grupo: GRUPO_OBRAS, icono: '▣', oculta: true, disponible: esRevisor, dibujar: vistaCodigoObra },
+  { id: 'mi-perfil', titulo: 'Mi perfil y ajustes', grupo: GRUPO_ADMIN, icono: '⚙', disponible: () => true, dibujar: () => Ajustes.vista() },
   { id: 'seguridad', titulo: 'Seguridad', grupo: GRUPO_ADMIN, icono: '🔒', disponible: () => Boolean(estado.usuario && estado.usuario.admiteDosPasos), dibujar: vistaSeguridad },
 ];
 

@@ -49,18 +49,20 @@ function aviso(texto, tipo = 'ok') {
 const Modal = {
   anterior: null,
   alCerrar: null,
-  abrir(titulo, html, alCerrar) {
+  abrir(titulo, html, alCerrar, opciones = {}) {
     this.cerrar();
     this.anterior = document.activeElement;
     this.alCerrar = alCerrar || null;
     const fondo = document.createElement('div');
-    fondo.className = 'modal-fondo';
+    fondo.className = 'modal-fondo' + (opciones.hoja ? ' modal-hoja' : '');
     fondo.id = 'modal';
     fondo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <div class="modal-tirador" aria-hidden="true"></div>
       <div class="modal-cabecera"><h2 id="modal-titulo">${esc(titulo)}</h2>
       <button type="button" class="btn btn-enlace" data-cerrar aria-label="Cerrar">✕</button></div>${html}</div>`;
     fondo.addEventListener('click', (e) => { if (e.target === fondo || e.target.closest('[data-cerrar]')) this.cerrar(); });
     document.body.appendChild(fondo);
+    document.documentElement.classList.add('modal-abierto');
     const primero = fondo.querySelector('input, select, textarea, button:not([data-cerrar])');
     if (primero) primero.focus();
     return fondo;
@@ -69,6 +71,7 @@ const Modal = {
     const fondo = $('#modal');
     const alCerrar = this.alCerrar;
     this.alCerrar = null;
+    document.documentElement.classList.remove('modal-abierto');
     if (fondo) {
       fondo.remove();
       if (this.anterior) this.anterior.focus();

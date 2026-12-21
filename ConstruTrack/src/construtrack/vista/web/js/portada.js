@@ -33,20 +33,26 @@ $('#form-empezar').addEventListener('submit', (evento) => {
 function activarPestanaAnimada(selectorBotones, atributo) {
   document.querySelectorAll(selectorBotones).forEach((boton) => {
     boton.addEventListener('click', () => {
-      document.querySelectorAll(selectorBotones).forEach((b) => {
-        const activo = b === boton;
-        b.classList.toggle('activo', activo);
-        b.setAttribute('aria-selected', String(activo));
-        const panel = document.getElementById(b.dataset[atributo]);
-        if (panel) {
-          panel.classList.toggle('oculto', !activo);
-          panel.classList.remove('lp-panel-activo');
-          if (activo) {
-            void panel.offsetWidth;
-            panel.classList.add('lp-panel-activo');
+      const cambiar = () => {
+        document.querySelectorAll(selectorBotones).forEach((b) => {
+          const activo = b === boton;
+          b.classList.toggle('activo', activo);
+          b.setAttribute('aria-selected', String(activo));
+          const panel = document.getElementById(b.dataset[atributo]);
+          if (panel) {
+            panel.classList.toggle('oculto', !activo);
+            panel.classList.remove('lp-panel-activo');
+            if (activo) {
+              void panel.offsetWidth;
+              panel.classList.add('lp-panel-activo');
+            }
           }
-        }
-      });
+        });
+      };
+      if (document.startViewTransition && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        try { document.startViewTransition(cambiar); return; } catch (e) { }
+      }
+      cambiar();
     });
   });
 }

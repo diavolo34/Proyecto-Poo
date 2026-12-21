@@ -98,7 +98,12 @@ function enrutar() {
   }
   const vista = vistaActual() || VISTAS[0];
   if (vista.id !== nombre) history.replaceState(null, '', '#' + vista.id);
-  dibujarApp(vista);
+  const yaEnApp = Boolean($('.app'));
+  if (yaEnApp && typeof Ajustes !== 'undefined') {
+    Ajustes.ejecutarTransicionVista(() => dibujarApp(vista));
+  } else {
+    dibujarApp(vista);
+  }
 }
 
 function inicialesEmpresa(nombre) {
@@ -253,8 +258,10 @@ function dibujarApp(vista) {
         ${Api.esDemo() ? '<span class="chip chip-amarillo" title="Datos de prueba que se reinician con el servidor">Demo privada</span>' : ''}
         ${renderSelectorEmpresa(u)}
         <span class="espacio"></span>
-        <span class="ocultar-movil">${esc(u.nombre)}</span><span class="ocultar-movil">${chipRol(u.rol)}</span>
-        <span class="avatar" aria-hidden="true">${esc(iniciales(u.nombre))}</span>
+        <a class="usuario-barra-btn" href="#mi-perfil" title="Abrir mi perfil y ajustes en esta empresa">
+          <span class="ocultar-movil">${esc(u.nombre)}</span><span class="ocultar-movil">${chipRol(u.rol)}</span>
+          <span class="avatar" aria-hidden="true">${esc(iniciales(u.nombre))}</span>
+        </a>
         <button class="btn btn-secundario btn-chico" id="cerrar-sesion" aria-label="Cerrar sesión">Salir</button>
       </header>
       <nav class="lateral" aria-label="Menú principal">
@@ -265,6 +272,7 @@ function dibujarApp(vista) {
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;
   $('#cerrar-sesion').addEventListener('click', cerrarSesion);
+  if (typeof Ajustes !== 'undefined') Ajustes.cargarParaUsuario(u);
   const selector = $('#selector-empresa');
   if (selector) {
     selector.querySelectorAll('[data-cambiar-empresa]').forEach((btn) => btn.addEventListener('click', async () => {

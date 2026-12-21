@@ -1075,11 +1075,18 @@ a.lp-tarjeta-contacto:hover {
 .lp-pie-final strong { color: #FFFFFF; }
 .lp-pie-final a { color: #E07A1F; font-weight: 600; }
 
-/* Animaciones de aparición escalonada al hacer scroll */
+/* Animaciones de aparición escalonada al hacer scroll y micro-transiciones fluidas */
+.lp-pilar, .lp-paso, .lp-rol-card, .lp-obra, .lp-cifra {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+.lp-pilar:hover, .lp-paso:hover, .lp-rol-card:hover, .lp-obra:hover, .lp-cifra:hover {
+  transform: translateY(-4px) scale(1.008);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.10);
+}
 .lp-animar .lp-aparece {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lp-animar .lp-aparece.lp-aparece-izq { transform: translateX(-28px); }
 .lp-animar .lp-aparece.lp-aparece-der { transform: translateX(28px); }

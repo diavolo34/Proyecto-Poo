@@ -81,6 +81,9 @@ public class ArchivosEstaticos implements HttpHandler {
         if (r.endsWith(".webp")) {
             return "image/webp";
         }
+        if (r.endsWith(".webmanifest")) {
+            return "application/manifest+json; charset=utf-8";
+        }
         return null;
     }
 }
