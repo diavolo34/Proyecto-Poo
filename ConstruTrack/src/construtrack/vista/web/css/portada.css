@@ -94,17 +94,47 @@
   gap: 4px;
 }
 .lp-nav a {
+  position: relative;
   color: #0F172A;
   text-decoration: none;
   font-weight: 600;
   font-size: 14.5px;
   padding: 8px 12px;
   border-radius: 8px;
-  transition: background-color 0.18s, color 0.18s;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-nav a::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #E07A1F;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .lp-nav a:hover {
   background: rgba(224, 122, 31, 0.12);
   color: #C5620D;
+}
+.lp-nav a:hover::after,
+.lp-nav a.lp-nav-activo::after {
+  transform: scaleX(1);
+}
+.lp-nav a.lp-nav-activo {
+  background: rgba(224, 122, 31, 0.14);
+  color: #C5620D;
+}
+.lp-nav a.lp-nav-pulso {
+  animation: lpNavrebote 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes lpNavrebote {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.94); }
+  100% { transform: scale(1); }
 }
 .lp-solo-menu { display: none; }
 .lp-cabecera-acciones {
@@ -1167,4 +1197,37 @@ a.lp-tarjeta-contacto:hover {
   .lp-metricas-institucionales,
   .lp-contacto-datos,
   .lp-pie-rejilla { grid-template-columns: 1fr; }
+}
+
+/* Animaciones interactivas al seleccionar secciones e información en portada */
+.lp-seccion-destacada .lp-encabezado,
+.lp-seccion-destacada .lp-institucional-rejilla > :first-child,
+.lp-seccion-destacada .lp-cta-grid > :first-child {
+  animation: lpEnfoqueSeccion 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes lpEnfoqueSeccion {
+  0% { transform: translateY(10px) scale(0.99); opacity: 0.72; }
+  100% { transform: none; opacity: 1; }
+}
+.lp-panel-activo .lp-lista-checks li,
+.lp-panel-activo .lp-paso-card {
+  animation: lpCascadaInfo 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lp-panel-activo .lp-lista-checks li:nth-child(2),
+.lp-panel-activo .lp-paso-card:nth-child(2) { animation-delay: 0.05s; }
+.lp-panel-activo .lp-lista-checks li:nth-child(3),
+.lp-panel-activo .lp-paso-card:nth-child(3) { animation-delay: 0.10s; }
+.lp-panel-activo .lp-lista-checks li:nth-child(4),
+.lp-panel-activo .lp-paso-card:nth-child(4) { animation-delay: 0.15s; }
+@keyframes lpCascadaInfo {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.lp-obra .barra-avance span {
+  transform-origin: left center;
+  animation: lpCrecerBarra 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes lpCrecerBarra {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }

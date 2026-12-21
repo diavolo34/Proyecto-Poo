@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -102,6 +103,9 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
+        webView.setHorizontalScrollBarEnabled(false);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -110,11 +114,17 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
-        s.setLoadWithOverviewMode(true);
+        s.setLoadWithOverviewMode(false);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.1");
+
+        SharedPreferences prefs = getSharedPreferences("construtrack_meta", MODE_PRIVATE);
+        if (prefs.getInt("apk_build", 0) < 301) {
+            webView.clearCache(true);
+            prefs.edit().putInt("apk_build", 301).apply();
+        }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
         webView.setWebViewClient(new ClienteWeb(this));
@@ -350,7 +360,10 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (webView != null) {
             webView.evaluateJavascript(
-                    "(function(){if(typeof Modal!=='undefined'&&Modal.abierto()){Modal.cerrar();return 'cerrado';}"
+                    "(function(){"
+                            + "if(typeof Modal!=='undefined'&&Modal.abierto()){Modal.cerrar();return 'cerrado';}"
+                            + "if(typeof cerrarMenuLateralMovil==='function'&&cerrarMenuLateralMovil()){return 'cerrado';}"
+                            + "if(typeof ChatUI!=='undefined'&&ChatUI.abierto&&ChatUI.abierto()){ChatUI.cerrar();return 'cerrado';}"
                             + "var s=document.getElementById('selector-empresa');if(s&&s.open){s.open=false;return 'cerrado';}"
                             + "return '';})()",
                     new ReceptorBack(this));
@@ -436,7 +449,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() {
-            return "3.0.0";
+            return "3.0.1";
         }
 
         @JavascriptInterface

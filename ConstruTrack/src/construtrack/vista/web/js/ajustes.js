@@ -276,7 +276,7 @@ const Ajustes = (() => {
         a.dataset.textoOriginal = a.textContent.replace(iconoEl ? iconoEl.textContent : '', '').trim();
       }
       const traducido = mapa[id] || a.dataset.textoOriginal;
-      a.innerHTML = `${a.dataset.iconoOriginal}${esc(traducido)}`;
+      a.innerHTML = `${a.dataset.iconoOriginal}<span class="lateral-texto">${esc(traducido)}</span>`;
     });
     document.querySelectorAll('.lateral .titulo-lateral').forEach((el) => {
       if (!el.dataset.textoOriginal) el.dataset.textoOriginal = el.textContent.trim();
@@ -624,6 +624,13 @@ const Ajustes = (() => {
               </div>
               <a href="#seguridad" class="btn btn-contorno btn-chico">${esc(t.irSeguridad)}</a>
             </div>` : ''}
+            <div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
+              <div class="ajuste-texto">
+                <strong>🎓 Tutorial interactivo</strong>
+                <p class="suave pequeno">Repasa en un minuto cómo sacar provecho a las funciones de tu rol.</p>
+              </div>
+              <button type="button" class="btn btn-contorno btn-chico" id="btn-ajustes-tutorial">Ver guía</button>
+            </div>
             ${window.ConstruTrackAndroid ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
               <div class="ajuste-texto">
                 <strong>📱 ConstruTrack para Android</strong>
@@ -725,6 +732,11 @@ const Ajustes = (() => {
     const btnRevisar = zona.querySelector('#btn-revisar-ajustes');
     if (btnRevisar) {
       btnRevisar.addEventListener('click', () => abrirHojaRevision(() => vista()));
+    }
+
+    const btnTutAjustes = zona.querySelector('#btn-ajustes-tutorial');
+    if (btnTutAjustes && typeof Tutorial !== 'undefined') {
+      btnTutAjustes.addEventListener('click', () => Tutorial.abrirGuiaPanel(u));
     }
   }
 

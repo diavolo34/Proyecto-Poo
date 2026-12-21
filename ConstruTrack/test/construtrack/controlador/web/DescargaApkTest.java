@@ -54,6 +54,29 @@ class DescargaApkTest {
             assertTrue(entradas.contains("AndroidManifest.xml"));
             assertTrue(entradas.contains("classes.dex"));
             assertTrue(entradas.contains("resources.arsc"));
+
+            HttpResponse<String> tutorialJs = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/tutorial.js?v=3.0.1")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, tutorialJs.statusCode());
+            assertTrue(tutorialJs.body().contains("PASOS_BIENVENIDA"));
+            assertTrue(tutorialJs.body().contains("Soporte"));
+
+            HttpResponse<String> accesoJs = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/acceso.js?v=3.0.1")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, accesoJs.statusCode());
+            assertTrue(accesoJs.body().contains("pantallaBienvenida"));
+            assertTrue(accesoJs.body().contains("Crear empresa"));
+            assertTrue(accesoJs.body().contains("Contactar con soporte"));
+            assertTrue(accesoJs.body().contains("bienvenida-arqui"));
+
+            HttpResponse<String> appJs = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/app.js?v=3.0.1")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, appJs.statusCode());
+            assertTrue(appJs.body().contains("abrir-menu-lateral"));
+            assertTrue(appJs.body().contains("cerrarMenuLateralMovil"));
         } finally {
             servidor.stop(0);
         }

@@ -80,10 +80,13 @@ function enrutar() {
   }
   if (!estado.usuario && !estado.cuenta) {
     const pintarAcceso = () => {
-      if (nombre === 'registro') pantallaRegistro(parametros);
+      if (nombre === 'onboarding') pantallaOnboardingInicial();
+      else if (!nombre && typeof Tutorial !== 'undefined' && !Tutorial.vioBienvenida() && !leerInvitacionPendiente()) pantallaOnboardingInicial();
+      else if (nombre === 'login') pantallaLogin();
+      else if (nombre === 'registro') pantallaRegistro(parametros);
       else if (nombre === 'recuperar') pantallaRecuperar();
       else if (nombre === 'demo') pantallaDemo();
-      else pantallaLogin();
+      else pantallaBienvenida();
     };
     if ($('.acceso-caja') && typeof Ajustes !== 'undefined') Ajustes.ejecutarTransicionVista(pintarAcceso);
     else pintarAcceso();
@@ -254,34 +257,143 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
   const selector = $('#selector-empresa');
   if (selector && selector.open) selector.open = false;
+  cerrarMenuLateralMovil();
 });
 
+function alternarMenuLateralMovil(forzar) {
+  const appEl = $('.app');
+  const btn = $('#abrir-menu-lateral');
+  if (!appEl) return false;
+  const abrir = typeof forzar === 'boolean' ? forzar : !appEl.classList.contains('menu-movil-abierto');
+  appEl.classList.toggle('menu-movil-abierto', abrir);
+  document.documentElement.classList.toggle('menu-lateral-abierto', abrir);
+  if (btn) {
+    btn.setAttribute('aria-expanded', String(abrir));
+    btn.setAttribute('aria-label', abrir ? 'Cerrar menú lateral' : 'Abrir menú lateral');
+  }
+  return abrir;
+}
+
+function cerrarMenuLateralMovil() {
+  const appEl = $('.app');
+  if (appEl && appEl.classList.contains('menu-movil-abierto')) {
+    alternarMenuLateralMovil(false);
+    return true;
+  }
+  return false;
+}
+window.cerrarMenuLateralMovil = cerrarMenuLateralMovil;
+
+function animarContadoresVista(contenedor) {
+  if (!contenedor || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  contenedor.querySelectorAll('.cifra .valor').forEach((el, idx) => {
+    const textoOriginal = el.textContent.trim();
+    const coincidencia = textoOriginal.match(/^(\d+(?:[.,]\d+)?)\s*(%|h|km|m)?$/i);
+    if (!coincidencia) return;
+    const usaComa = coincidencia[1].includes(',');
+    const objetivo = parseFloat(coincidencia[1].replace(',', '.'));
+    if (!Number.isFinite(objetivo) || objetivo <= 0) return;
+    const sufijo = coincidencia[2] ? (textoOriginal.includes(' ' + coincidencia[2]) ? ' ' + coincidencia[2] : coincidencia[2]) : '';
+    const decimales = coincidencia[1].includes('.') || usaComa ? 1 : 0;
+    const duracion = 420 + Math.min(idx * 55, 220);
+    const inicio = performance.now();
+    const paso = (ahora) => {
+      if (!el.isConnected) return;
+      const t = Math.min(1, (ahora - inicio) / duracion);
+      const ease = 1 - ((1 - t) ** 3);
+      const actual = objetivo * ease;
+      const formateado = decimales ? actual.toFixed(decimales) : String(Math.round(actual));
+      el.textContent = (usaComa ? formateado.replace('.', ',') : formateado) + sufijo;
+      if (t < 1) requestAnimationFrame(paso);
+      else el.textContent = textoOriginal;
+    };
+    requestAnimationFrame(paso);
+  });
+}
+
+function animarInformacionVista(contenedor) {
+  if (!contenedor) return;
+  animarContadoresVista(contenedor);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  contenedor.querySelectorAll('.cifra, .tarjeta, .kanban-columna, .alerta').forEach((el, i) => {
+    el.style.setProperty('--orden-anim', String(Math.min(i, 10)));
+    el.classList.add('info-animada');
+  });
+}
+
 function dibujarApp(vista) {
+  document.documentElement.classList.remove('menu-lateral-abierto');
   const u = estado.usuario;
   const disponibles = VISTAS.filter((v) => v.disponible() && !v.oculta);
   const grupos = [...new Set(disponibles.map((v) => v.grupo))];
   $('#raiz').innerHTML = `<a class="saltar" href="#principal">Saltar al contenido</a>
     <div class="app">
       <header class="barra-superior">
+        <button class="btn-hamburguesa-app" id="abrir-menu-lateral" type="button" aria-expanded="false" aria-controls="menu-lateral-app" aria-label="Abrir menú lateral">
+          <span class="hamburguesa-lineas" aria-hidden="true"></span>
+        </button>
         <a class="marca" href="index.html" aria-label="ConstruTrack">${LOGO}<span class="marca-texto">ConstruTrack</span></a>
-        ${Api.esDemo() ? '<span class="chip chip-amarillo" title="Datos de prueba que se reinician con el servidor">Demo privada</span>' : ''}
+        ${Api.esDemo() ? '<span class="chip chip-amarillo ocultar-movil" title="Datos de prueba que se reinician con el servidor">Demo privada</span>' : ''}
         ${renderSelectorEmpresa(u)}
         <span class="espacio"></span>
+        <button class="btn-tutorial-barra ocultar-movil-chico" id="abrir-guia-barra" type="button" title="Abrir tutorial interactivo">
+          <span aria-hidden="true">🎓</span><span class="ocultar-movil">Tutorial</span>
+        </button>
         <a class="usuario-barra-btn" href="#mi-perfil" title="Abrir mi perfil y ajustes en esta empresa">
           <span class="ocultar-movil">${esc(u.nombre)}</span><span class="ocultar-movil">${chipRol(u.rol)}</span>
           <span class="avatar" aria-hidden="true">${esc(iniciales(u.nombre))}</span>
         </a>
         <button class="btn btn-secundario btn-chico" id="cerrar-sesion" aria-label="Cerrar sesión">Salir</button>
       </header>
-      <nav class="lateral" aria-label="Menú principal">
-        ${grupos.map((g) => (g ? `<div class="titulo-lateral">${esc(g)}</div>` : '') + disponibles.filter((v) => v.grupo === g).map((v) =>
-          `<a href="#${v.id}" ${v.id === vista.id ? 'aria-current="page"' : ''}><span aria-hidden="true">${v.icono}</span>${esc(v.titulo)}</a>`).join('')).join('')}
+      <div class="lateral-velo" id="lateral-velo" aria-hidden="true"></div>
+      <nav class="lateral" id="menu-lateral-app" aria-label="Menú principal">
+        <div class="lateral-cabecera-movil">
+          <div class="lateral-usuario-movil">
+            <span class="avatar" aria-hidden="true">${esc(iniciales(u.nombre))}</span>
+            <div class="lateral-usuario-datos">
+              <strong>${esc(u.nombre)}</strong>
+              <span>${esc(u.empresa || 'ConstruTrack')} · ${esc(u.rol)}</span>
+            </div>
+          </div>
+          <button type="button" class="lateral-cerrar-movil" id="cerrar-menu-lateral" aria-label="Cerrar menú">✕</button>
+        </div>
+        <div class="lateral-lista-opciones">
+          ${grupos.map((g) => (g ? `<div class="titulo-lateral">${esc(g)}</div>` : '') + disponibles.filter((v) => v.grupo === g).map((v, idx) =>
+            `<a href="#${v.id}" style="--item-idx:${idx}" ${v.id === vista.id ? 'aria-current="page"' : ''}><span class="lateral-icono" aria-hidden="true">${v.icono}</span><span class="lateral-texto">${esc(v.titulo)}</span></a>`).join('')).join('')}
+        </div>
+        <div class="lateral-acciones-movil">
+          <button type="button" class="btn btn-contorno btn-chico btn-bloque" id="abrir-guia-lateral">🎓 Ver tutorial de uso</button>
+        </div>
         <div class="firma-lateral">Creado por <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;
   $('#cerrar-sesion').addEventListener('click', cerrarSesion);
+  const btnMenuMovil = $('#abrir-menu-lateral');
+  const btnCerrarMovil = $('#cerrar-menu-lateral');
+  const veloMovil = $('#lateral-velo');
+  if (btnMenuMovil) btnMenuMovil.addEventListener('click', () => alternarMenuLateralMovil());
+  if (btnCerrarMovil) btnCerrarMovil.addEventListener('click', () => cerrarMenuLateralMovil());
+  if (veloMovil) veloMovil.addEventListener('click', () => cerrarMenuLateralMovil());
+  $('#menu-lateral-app').querySelectorAll('a[href^="#"]').forEach((enlace) => {
+    enlace.addEventListener('click', () => {
+      enlace.classList.add('pulsado');
+      cerrarMenuLateralMovil();
+    });
+  });
+  const btnGuiaLateral = $('#abrir-guia-lateral');
+  if (btnGuiaLateral && typeof Tutorial !== 'undefined') {
+    btnGuiaLateral.addEventListener('click', () => {
+      cerrarMenuLateralMovil();
+      Tutorial.abrirGuiaPanel(u);
+    });
+  }
+  const btnGuiaBarra = $('#abrir-guia-barra');
+  if (btnGuiaBarra && typeof Tutorial !== 'undefined') {
+    btnGuiaBarra.addEventListener('click', () => Tutorial.abrirGuiaPanel(u));
+  }
   if (typeof Ajustes !== 'undefined') Ajustes.cargarParaUsuario(u);
+  if (typeof Tutorial !== 'undefined') Tutorial.verificarPrimeraVezEnPanel(u);
   const selector = $('#selector-empresa');
   if (selector) {
     selector.querySelectorAll('[data-cambiar-empresa]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -312,7 +424,9 @@ function dibujarApp(vista) {
   }
   document.title = vista.titulo + ' · ConstruTrack';
   const principal = contenido();
-  vista.dibujar().catch((e) => {
+  vista.dibujar().then(() => {
+    if (principal.isConnected) animarInformacionVista(principal);
+  }).catch((e) => {
     if (!principal.isConnected) return;
     if (e.codigo === 401) {
       estado.usuario = null;
@@ -330,6 +444,6 @@ async function cerrarSesion() {
   await Api.cerrarSesion();
   estado.usuario = null;
   estado.cuenta = null;
-  location.hash = 'login';
+  location.hash = 'inicio';
   enrutar();
 }

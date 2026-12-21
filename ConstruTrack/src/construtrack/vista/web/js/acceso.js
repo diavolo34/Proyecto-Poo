@@ -7,12 +7,14 @@ const DIAPOSITIVAS_ACCESO = [
 
 let temporizadorCarruselAcceso = null;
 
-function marcoAcceso(contenido) {
+function marcoAcceso(contenido, opciones = {}) {
   if (temporizadorCarruselAcceso) {
     clearInterval(temporizadorCarruselAcceso);
     temporizadorCarruselAcceso = null;
   }
-  $('#raiz').innerHTML = `<div class="pagina-acceso">
+  const claseExtra = opciones.bienvenida ? ' pagina-acceso-bienvenida' : (opciones.onboarding ? ' pagina-acceso-onboarding' : '');
+  const ocultarMarcaSuperior = Boolean(opciones.ocultarMarca);
+  $('#raiz').innerHTML = `<div class="pagina-acceso${claseExtra}">
     <div class="acceso-carrusel" aria-hidden="true">
       ${DIAPOSITIVAS_ACCESO.map((d, i) => `
         <div class="acceso-slide${i === 0 ? ' activo' : ''}" style="background-image:url('${d.img}')"></div>
@@ -20,11 +22,18 @@ function marcoAcceso(contenido) {
       <div class="acceso-velo"></div>
     </div>
     <div class="acceso-envoltorio">
-      <main class="acceso-caja" id="principal">
-        <a class="marca" href="index.html">${LOGO} ConstruTrack</a>
+      <main class="acceso-caja${opciones.bienvenida ? ' acceso-caja-bienvenida' : ''}" id="principal">
+        ${ocultarMarcaSuperior ? '' : `<a class="marca" href="#inicio">${LOGO} ConstruTrack</a>`}
         ${contenido}
-        <div class="acceso-pie"><a href="index.html">← Volver a la página principal</a>
-          <div class="pequeno suave" style="margin-top:10px">Creado por <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+        <div class="acceso-pie">
+          <div class="acceso-pie-enlaces">
+            <a href="index.html">Sitio web</a>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="btn-texto-pie" data-abrir-tutorial>Tutorial</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="btn-texto-pie" data-abrir-soporte>Soporte</button>
+          </div>
+          <div class="pequeno suave" style="margin-top:8px">Creado por <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
         </div>
       </main>
       <div class="acceso-indicadores" aria-hidden="true">
@@ -35,6 +44,13 @@ function marcoAcceso(contenido) {
       </div>
     </div>
   </div>`;
+
+  document.querySelectorAll('[data-abrir-soporte]').forEach((b) => b.addEventListener('click', () => {
+    if (typeof Soporte !== 'undefined') Soporte.abrir();
+  }));
+  document.querySelectorAll('[data-abrir-tutorial]').forEach((b) => b.addEventListener('click', () => {
+    if (typeof Tutorial !== 'undefined') Tutorial.abrirModalBienvenida();
+  }));
 
   const slides = [...document.querySelectorAll('.acceso-slide')];
   const puntos = [...document.querySelectorAll('.acceso-punto')];
@@ -67,9 +83,160 @@ function mostrarErrorFormulario(formulario, mensaje) {
   caja.classList.remove('oculto');
 }
 
+function pantallaOnboardingInicial() {
+  let pasoActual = 0;
+  const finalizar = () => {
+    if (typeof Tutorial !== 'undefined') Tutorial.marcarBienvenidaVista();
+    location.hash = 'inicio';
+    if (location.hash === '#inicio') enrutar();
+  };
+
+  const dibujarPaso = () => {
+    const lista = typeof PASOS_BIENVENIDA !== 'undefined' ? PASOS_BIENVENIDA : [];
+    if (!lista.length) {
+      finalizar();
+      return;
+    }
+    const p = lista[pasoActual];
+    const esUltimo = pasoActual === lista.length - 1;
+    marcoAcceso(`
+      <div class="onb-barra-top">
+        <span class="onb-marca-mini">${LOGO} <strong>ConstruTrack</strong></span>
+        <button type="button" class="btn btn-enlace btn-chico" id="onb-omitir">Omitir →</button>
+      </div>
+      <div class="tutorial-ilustracion">${ILUSTRACIONES_TUTORIAL[pasoActual]}</div>
+      <div class="tutorial-meta">
+        <span class="chip chip-azul">${esc(p.etiqueta)}</span>
+        <span class="pequeno suave">Paso ${pasoActual + 1} de ${lista.length}</span>
+      </div>
+      <h1 class="onb-titulo">${esc(p.titulo)}</h1>
+      <p class="onb-resumen">${esc(p.resumen)}</p>
+      <ul class="tutorial-lista-puntos">
+        ${p.puntos.map((item) => `<li><span>✓</span> ${esc(item)}</li>`).join('')}
+      </ul>
+      <div class="onb-acciones">
+        <div class="tutorial-indicadores" aria-label="Progreso del tutorial">
+          ${lista.map((_, i) => `<button type="button" class="tutorial-dot${i === pasoActual ? ' activo' : ''}" data-onb-dot="${i}" aria-label="Ir al paso ${i + 1}"></button>`).join('')}
+        </div>
+        <div class="onb-botones">
+          ${pasoActual > 0 ? '<button type="button" class="btn btn-contorno" id="onb-anterior">Atrás</button>' : ''}
+          <button type="button" class="btn btn-primario" id="onb-siguiente">${esUltimo ? 'Comenzar ahora' : 'Siguiente →'}</button>
+        </div>
+      </div>
+    `, { onboarding: true, ocultarMarca: true });
+
+    $('#onb-omitir').addEventListener('click', finalizar);
+    const btnAnt = $('#onb-anterior');
+    if (btnAnt) {
+      btnAnt.addEventListener('click', () => {
+        pasoActual -= 1;
+        if (typeof Ajustes !== 'undefined') Ajustes.ejecutarTransicionVista(dibujarPaso);
+        else dibujarPaso();
+      });
+    }
+    $('#onb-siguiente').addEventListener('click', () => {
+      if (esUltimo) {
+        finalizar();
+      } else {
+        pasoActual += 1;
+        if (typeof Ajustes !== 'undefined') Ajustes.ejecutarTransicionVista(dibujarPaso);
+        else dibujarPaso();
+      }
+    });
+    document.querySelectorAll('[data-onb-dot]').forEach((d) => d.addEventListener('click', () => {
+      pasoActual = Number(d.dataset.onbDot);
+      dibujarPaso();
+    }));
+  };
+
+  dibujarPaso();
+}
+
+function pantallaBienvenida() {
+  const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
+  const iconoArqui = typeof AVATAR_ARQUI_SVG !== 'undefined' ? AVATAR_ARQUI_SVG : '';
+  marcoAcceso(`
+    <div class="bienvenida-hero">
+      <div class="bienvenida-top-acciones">
+        <span class="bienvenida-badge">v3.0 · Corporativo</span>
+        <button type="button" class="bienvenida-btn-guia" id="btn-bienvenida-tutorial">🎓 Cómo funciona</button>
+      </div>
+      <div class="bienvenida-emblema">${LOGO}</div>
+      <h1 class="bienvenida-nombre">ConstruTrack</h1>
+      <p class="bienvenida-eslogan">Gestión de asistencia verificada con GPS, proyectos y talento humano en tiempo real.</p>
+    </div>
+
+    ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">
+      Código de invitación listo: <strong>${esc(codigoInv)}</strong>. Inicia sesión o regístrate para sumarte a la empresa.
+    </div>` : ''}
+
+    <div class="bienvenida-acciones">
+      <a class="btn btn-primario btn-bloque btn-grande bienvenida-btn-principal" href="#login">
+        Iniciar sesión
+      </a>
+      <a class="btn btn-secundario btn-bloque bienvenida-btn-empresa" href="#registro?tipo=gerente">
+        Crear empresa
+      </a>
+      <button class="btn btn-contorno btn-bloque" type="button" id="btn-bienvenida-soporte">
+        Contactar con soporte
+      </button>
+    </div>
+
+    <div class="bienvenida-unirse-linea">
+      <span>¿Te invitaron con un código <code>CT-XXXX-XXXX</code>?</span>
+      <a href="#registro">Unirme a una empresa →</a>
+    </div>
+
+    <section class="bienvenida-arqui" aria-label="Asistente inteligente Arqui">
+      <div class="bienvenida-arqui-cabecera">
+        <div class="bienvenida-arqui-identidad">
+          <span class="bienvenida-arqui-avatar">${iconoArqui}</span>
+          <div>
+            <div class="bienvenida-arqui-titulo">Arqui <span class="arqui-estado-pill">En línea</span></div>
+            <div class="pequeno suave">Asistente virtual de ConstruTrack</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-enlace btn-chico" id="btn-abrir-arqui-directo">Abrir chat</button>
+      </div>
+      <div class="bienvenida-arqui-chips">
+        <button type="button" data-pregunta-arqui="¿Cómo creo mi empresa?">¿Cómo creo mi empresa?</button>
+        <button type="button" data-pregunta-arqui="Tengo un código de invitación">Código de invitación</button>
+        <button type="button" data-pregunta-arqui="¿Cómo funciona la foto con GPS?">Foto y GPS</button>
+      </div>
+      <form class="bienvenida-arqui-form" id="form-arqui-bienvenida" novalidate>
+        <label for="input-arqui-bienvenida" class="solo-lector">Pregúntale a Arqui</label>
+        <input id="input-arqui-bienvenida" autocomplete="off" placeholder="Pregúntale algo a Arqui…">
+        <button type="submit" class="btn btn-primario btn-chico">Preguntar</button>
+      </form>
+    </section>
+  `, { bienvenida: true, ocultarMarca: true });
+
+  $('#btn-bienvenida-soporte').addEventListener('click', () => {
+    if (typeof Soporte !== 'undefined') Soporte.abrir();
+  });
+  $('#btn-bienvenida-tutorial').addEventListener('click', () => {
+    if (typeof Tutorial !== 'undefined') Tutorial.abrirModalBienvenida();
+  });
+  $('#btn-abrir-arqui-directo').addEventListener('click', () => {
+    if (typeof ChatUI !== 'undefined') ChatUI.abrirConPregunta();
+  });
+  document.querySelectorAll('[data-pregunta-arqui]').forEach((chipBtn) => {
+    chipBtn.addEventListener('click', () => {
+      if (typeof ChatUI !== 'undefined') ChatUI.abrirConPregunta(chipBtn.dataset.preguntaArqui);
+    });
+  });
+  $('#form-arqui-bienvenida').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const pregunta = $('#input-arqui-bienvenida').value.trim();
+    $('#input-arqui-bienvenida').value = '';
+    if (typeof ChatUI !== 'undefined') ChatUI.abrirConPregunta(pregunta);
+  });
+}
+
 function pantallaLogin() {
   const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
   marcoAcceso(`
+    <div class="acceso-volver-fila"><a class="acceso-volver" href="#inicio">← Volver al inicio</a></div>
     <h1>Inicia sesión para continuar</h1>
     <p class="bajada">Usa tu correo o tu cédula y tu clave.</p>
     ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">Código <strong>${esc(codigoInv)}</strong> listo para canjear. Inicia sesión para sumarte a la nueva empresa.</div>` : ''}
@@ -210,6 +377,7 @@ function pantallaDosPasos(desafio) {
 
 function pantallaRecuperar(correoInicial = '') {
   marcoAcceso(`
+    <div class="acceso-volver-fila"><a class="acceso-volver" href="#inicio">← Volver al inicio</a></div>
     <h1>¿Olvidaste tu clave?</h1>
     <p class="bajada">Escribe el correo con el que te registraste y te enviaremos un enlace para elegir una clave nueva.</p>
     <div id="zona-recuperar">
@@ -352,6 +520,7 @@ function pantallaRegistro(parametros) {
   }
   const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
   marcoAcceso(`
+    <div class="acceso-volver-fila"><a class="acceso-volver" href="#inicio">← Volver al inicio</a></div>
     <h1>Crea tu cuenta</h1>
     <p class="bajada">Elige cómo vas a usar ConstruTrack.</p>
     ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">

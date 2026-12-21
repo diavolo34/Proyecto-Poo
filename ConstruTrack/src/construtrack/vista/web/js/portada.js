@@ -92,7 +92,7 @@ const cifra = (valor, texto) =>
       ? `<div class="lp-primera"><p class="lp-primera-titulo">Impulsa el control y la puntualidad de tu próximo proyecto</p>
           <p>Abre el espacio corporativo de tu empresa en minutos, organiza tus obras e incorpora a tus supervisores y cuadrillas de forma inmediata.</p>
           <a class="btn btn-primario btn-grande" href="app.html#registro?tipo=gerente">Registrar mi empresa</a></div>`
-      : cifras.map(([valor, texto], i) => `<div class="lp-cifra lp-panel-activo" style="animation-delay:${i * 55}ms"><span class="lp-cifra-valor">${esc(valor)}</span><span class="lp-cifra-texto">${esc(texto)}</span></div>`).join('');
+      : cifras.map(([valor, texto], i) => `<div class="lp-cifra lp-panel-activo" style="animation-delay:${i * 55}ms"><span class="lp-cifra-valor" data-valor-meta="${esc(valor)}">${esc(valor)}</span><span class="lp-cifra-texto">${esc(texto)}</span></div>`).join('');
     $('#lista-obras').innerHTML = datos.obras.map((o, i) => `
       <article class="lp-obra lp-panel-activo" style="animation-delay:${i * 65}ms">
         <div class="lp-obra-cabeza"><img src="img/icono-obra.svg" width="48" height="48" alt="">
@@ -105,6 +105,7 @@ const cifra = (valor, texto) =>
         <a href="app.html#registro?tipo=gerente">Registra tu empresa</a> para comenzar.</p>`;
     $('#titulo-obras').hidden = datos.obras.length === 0;
     if (datos.empresas === 0) $('#lista-obras').innerHTML = '';
+    animarCifrasPortada();
   } catch (e) {
     $('#lista-obras').innerHTML = `<p class="lp-sin-obras">${esc(e.message)}</p>`;
   }
@@ -120,6 +121,64 @@ if ('IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-
   }), { rootMargin: '0px 0px -8% 0px' });
   document.querySelectorAll('.lp-aparece').forEach((elemento) => observador.observe(elemento));
 }
+
+function animarCifrasPortada() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.lp-cifra-valor[data-valor-meta]').forEach((el, idx) => {
+    const crudo = String(el.dataset.valorMeta || '');
+    const m = crudo.match(/^(\d+)(%)?$/);
+    if (!m) return;
+    const meta = Number(m[1]);
+    const sufijo = m[2] || '';
+    if (!meta) return;
+    const duracion = 650 + idx * 90;
+    const inicio = performance.now();
+    const tick = (tActual) => {
+      if (!el.isConnected) return;
+      const p = Math.min(1, (tActual - inicio) / duracion);
+      const ease = 1 - ((1 - p) ** 3);
+      el.textContent = Math.round(meta * ease) + sufijo;
+      if (p < 1) requestAnimationFrame(tick);
+      else el.textContent = crudo;
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+(function animarNavegacionSuperiorPortada() {
+  const enlacesSeccion = [...document.querySelectorAll('.lp-nav a[href^="#"]')];
+  if (!enlacesSeccion.length) return;
+  const marcarActivo = (id) => {
+    enlacesSeccion.forEach((a) => a.classList.toggle('lp-nav-activo', a.getAttribute('href') === '#' + id));
+  };
+
+  enlacesSeccion.forEach((enlace) => {
+    enlace.addEventListener('click', () => {
+      const id = enlace.getAttribute('href').slice(1);
+      marcarActivo(id);
+      enlace.classList.remove('lp-nav-pulso');
+      void enlace.offsetWidth;
+      enlace.classList.add('lp-nav-pulso');
+      const destino = document.getElementById(id);
+      if (destino && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        destino.classList.remove('lp-seccion-destacada');
+        void destino.offsetWidth;
+        destino.classList.add('lp-seccion-destacada');
+      }
+    });
+  });
+
+  if ('IntersectionObserver' in window) {
+    const secciones = enlacesSeccion.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+    const spy = new IntersectionObserver((entradas) => {
+      const visible = entradas.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible && visible.target && visible.target.id) {
+        marcarActivo(visible.target.id);
+      }
+    }, { rootMargin: '-22% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
+    secciones.forEach((s) => spy.observe(s));
+  }
+}());
 
 ChatUI.montar({ usuario: () => null, alCambiar: () => {} });
 const btnArqui = $('#lp-abrir-arqui');
