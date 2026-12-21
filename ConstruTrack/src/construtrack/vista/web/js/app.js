@@ -66,7 +66,8 @@ function enrutar() {
     guardarInvitacionPendiente(parametros.get('codigo'));
   }
   if (nombre === 'restablecer') {
-    pantallaRestablecer(parametros);
+    if (typeof Ajustes !== 'undefined') Ajustes.ejecutarTransicionVista(() => pantallaRestablecer(parametros));
+    else pantallaRestablecer(parametros);
     return;
   }
   if (nombre === 'marcar') {
@@ -78,15 +79,23 @@ function enrutar() {
     return;
   }
   if (!estado.usuario && !estado.cuenta) {
-    if (nombre === 'registro') pantallaRegistro(parametros);
-    else if (nombre === 'recuperar') pantallaRecuperar();
-    else if (nombre === 'demo') pantallaDemo();
-    else pantallaLogin();
+    const pintarAcceso = () => {
+      if (nombre === 'registro') pantallaRegistro(parametros);
+      else if (nombre === 'recuperar') pantallaRecuperar();
+      else if (nombre === 'demo') pantallaDemo();
+      else pantallaLogin();
+    };
+    if ($('.acceso-caja') && typeof Ajustes !== 'undefined') Ajustes.ejecutarTransicionVista(pintarAcceso);
+    else pintarAcceso();
     return;
   }
   if (!estado.usuario) {
-    if (estado.cuenta && estado.cuenta.verificada === false) pantallaVerificarCorreo();
-    else pantallaUnirse();
+    const pintarPendiente = () => {
+      if (estado.cuenta && estado.cuenta.verificada === false) pantallaVerificarCorreo();
+      else pantallaUnirse();
+    };
+    if ($('.acceso-caja') && typeof Ajustes !== 'undefined') Ajustes.ejecutarTransicionVista(pintarPendiente);
+    else pintarPendiente();
     return;
   }
   const codigoPendiente = leerInvitacionPendiente();

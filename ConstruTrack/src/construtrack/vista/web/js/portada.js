@@ -31,28 +31,28 @@ $('#form-empezar').addEventListener('submit', (evento) => {
 });
 
 function activarPestanaAnimada(selectorBotones, atributo) {
-  document.querySelectorAll(selectorBotones).forEach((boton) => {
+  const lista = [...document.querySelectorAll(selectorBotones)];
+  let indicePrevio = Math.max(0, lista.findIndex((b) => b.classList.contains('activo')));
+  lista.forEach((boton, idx) => {
     boton.addEventListener('click', () => {
-      const cambiar = () => {
-        document.querySelectorAll(selectorBotones).forEach((b) => {
-          const activo = b === boton;
-          b.classList.toggle('activo', activo);
-          b.setAttribute('aria-selected', String(activo));
-          const panel = document.getElementById(b.dataset[atributo]);
-          if (panel) {
-            panel.classList.toggle('oculto', !activo);
-            panel.classList.remove('lp-panel-activo');
-            if (activo) {
-              void panel.offsetWidth;
-              panel.classList.add('lp-panel-activo');
-            }
+      if (idx === indicePrevio) return;
+      const haciaIzquierda = idx < indicePrevio;
+      indicePrevio = idx;
+      lista.forEach((b) => {
+        const activo = b === boton;
+        b.classList.toggle('activo', activo);
+        b.setAttribute('aria-selected', String(activo));
+        const panel = document.getElementById(b.dataset[atributo]);
+        if (panel) {
+          panel.classList.toggle('oculto', !activo);
+          panel.classList.remove('lp-panel-activo', 'lp-slide-izq');
+          if (activo) {
+            void panel.offsetWidth;
+            if (haciaIzquierda) panel.classList.add('lp-slide-izq');
+            panel.classList.add('lp-panel-activo');
           }
-        });
-      };
-      if (document.startViewTransition && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-        try { document.startViewTransition(cambiar); return; } catch (e) { }
-      }
-      cambiar();
+        }
+      });
     });
   });
 }
@@ -92,9 +92,9 @@ const cifra = (valor, texto) =>
       ? `<div class="lp-primera"><p class="lp-primera-titulo">Impulsa el control y la puntualidad de tu próximo proyecto</p>
           <p>Abre el espacio corporativo de tu empresa en minutos, organiza tus obras e incorpora a tus supervisores y cuadrillas de forma inmediata.</p>
           <a class="btn btn-primario btn-grande" href="app.html#registro?tipo=gerente">Registrar mi empresa</a></div>`
-      : cifras.map(([valor, texto]) => cifra(valor, texto)).join('');
-    $('#lista-obras').innerHTML = datos.obras.map((o) => `
-      <article class="lp-obra">
+      : cifras.map(([valor, texto], i) => `<div class="lp-cifra lp-panel-activo" style="animation-delay:${i * 55}ms"><span class="lp-cifra-valor">${esc(valor)}</span><span class="lp-cifra-texto">${esc(texto)}</span></div>`).join('');
+    $('#lista-obras').innerHTML = datos.obras.map((o, i) => `
+      <article class="lp-obra lp-panel-activo" style="animation-delay:${i * 65}ms">
         <div class="lp-obra-cabeza"><img src="img/icono-obra.svg" width="48" height="48" alt="">
           <div><h4>${esc(o.nombre)}</h4><p>${esc(o.ubicacion)}</p></div></div>
         <div class="barra-avance" role="progressbar" aria-valuenow="${o.avance}" aria-valuemin="0" aria-valuemax="100"

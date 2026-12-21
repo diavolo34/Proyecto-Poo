@@ -223,6 +223,12 @@ tbody tr:hover { background: #fafbfc; }
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
   padding: 36px 38px 26px;
   border-radius: 16px;
+  view-transition-name: ct-acceso-caja;
+  animation: accesoFluidoEntrar .24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes accesoFluidoEntrar {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 .acceso-caja .marca { justify-content: center; width: 100%; font-size: 26px; color: var(--texto); margin-bottom: 16px; }
 .acceso-caja h1 { font-size: 20px; text-align: center; margin-bottom: 6px; color: var(--texto); }
@@ -721,9 +727,15 @@ html.tema-oscuro body:not(.lp) .btn-secundario { background: #2563EB; color: #FF
 html.tema-oscuro body:not(.lp) .btn-secundario:hover { background: #1D4ED8; }
 html.tema-oscuro body:not(.lp) .aviso:not(.aviso-error) { background: #1E293B; color: #F8FAFC; border: 1px solid #334155; }
 
-/* ── Transiciones fluidas (01 Slide, 02 Fade, 03 Zoom, 05 Modal Sheet, 07 Circle Reveal, 08 Card Stack) ── */
+/* ── Transiciones fluidas (01 Slide, 02 Fade, 03 Zoom, 04 Shared Element, 05 Modal Sheet, 07 Circle Reveal, 08 Card Stack) ── */
+@view-transition {
+  navigation: auto;
+}
+.lp-marca .logo, .acceso-caja .marca .logo, .barra-superior .marca .logo {
+  view-transition-name: ct-logo-compartido;
+}
 ::view-transition-old(root), ::view-transition-new(root) {
-  animation-duration: .17s;
+  animation-duration: .22s;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 html.vt-circulo::view-transition-old(root),
