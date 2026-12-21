@@ -130,7 +130,7 @@ class TalentoHumanoTest {
         servicios.areas().crear(d.gerente, "Obra civil", "20000001");
         servicios.areas().incluir(d.gerente, "30000001", "obra civil");
         servicios.talento().registrarEgreso(d.gerente, "30000004", renuncia());
-        servicios.catalogo().quitar(d.gerente, ServicioCatalogo.Tipo.PUESTOS, "Operador de maquinaria");
+        servicios.catalogo().quitar(d.gerente, ServicioCatalogo.Tipo.PUESTOS, "Maestro de obra");
         AlmacenMemoria almacen = new AlmacenMemoria();
         FabricaNovedades fabrica = FabricaNovedades.conTiposPorDefecto();
         new RepositorioTexto(almacen, () -> null, fabrica).guardar(d.empresa.getPlataforma());
@@ -145,16 +145,17 @@ class TalentoHumanoTest {
         assertNotNull(empresa.buscarArchivo(egreso.getCarta()));
         assertEquals("Obra civil", empresa.buscarUsuario("30000001").getArea());
         assertEquals("Ana Rodríguez", empresa.buscarArea("Obra civil").getSupervisor().getNombre());
-        assertFalse(empresa.getCatalogo().getPuestos().contains("Operador de maquinaria"));
+        assertFalse(empresa.getCatalogo().getPuestos().contains("Maestro de obra"));
         assertNull(cargada.autenticar("30000004", "emp123"), "Inactiva no puede entrar");
     }
 
     @Test
-    @DisplayName("El catálogo de puestos lo administra el gerente y no deja quitar un puesto en uso")
+    @DisplayName("El catálogo de puestos inicia con 3 puestos de demostración, lo administra el gerente y no deja quitar un puesto en uso")
     void catalogo() {
-        assertTrue(servicios.catalogo().ver(d.jose).getPuestos().containsAll(java.util.List.of("Electricista",
-                "Supervisor del equipo de mantenimiento", "Gerente", "Jefe de proyecto", "Plomero", "Chofer")));
+        assertEquals(java.util.List.of("Jefe de proyecto", "Maestro de obra", "Albañil"),
+                servicios.catalogo().ver(d.jose).getPuestos());
         assertThrows(PermisoDenegadoException.class, () -> servicios.catalogo().agregar(d.ana, ServicioCatalogo.Tipo.PUESTOS, "Soldador"));
+        servicios.catalogo().agregar(d.gerente, ServicioCatalogo.Tipo.PUESTOS, "Electricista");
         servicios.personal().actualizar(d.gerente, "30000001", Map.of("puesto", "electricista"));
         assertEquals("Electricista", d.jose.getPuesto(), "Se guarda con el nombre del catálogo");
         assertThrows(OperacionInvalidaException.class, () -> servicios.catalogo().quitar(d.gerente, ServicioCatalogo.Tipo.PUESTOS,

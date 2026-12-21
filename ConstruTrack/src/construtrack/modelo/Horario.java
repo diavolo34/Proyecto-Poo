@@ -25,10 +25,18 @@ public class Horario {
 
     public static Horario desdeTexto(String dias, String horaEntrada, String horaSalida) {
         try {
-            return new Horario(dias, LocalTime.parse(horaEntrada), LocalTime.parse(horaSalida));
+            return new Horario(dias, parsearHora(horaEntrada, false), parsearHora(horaSalida, true));
         } catch (DateTimeParseException | NullPointerException e) {
-            throw new DatoInvalidoException("Las horas deben tener el formato HH:mm.");
+            throw new DatoInvalidoException("Las horas deben tener el formato HH:mm (de 00:00 a 24:00).");
         }
+    }
+
+    private static LocalTime parsearHora(String texto, boolean permitir24) {
+        String limpio = texto.trim();
+        if (permitir24 && ("24:00".equals(limpio) || "24:00:00".equals(limpio))) {
+            return LocalTime.of(23, 59);
+        }
+        return LocalTime.parse(limpio);
     }
 
     public boolean incluyeDia(DayOfWeek dia) {

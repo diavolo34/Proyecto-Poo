@@ -36,4 +36,12 @@ class HorarioTest {
         assertThrows(DatoInvalidoException.class, () -> Horario.desdeTexto("XX", "07:00", "16:00"));
         assertThrows(DatoInvalidoException.class, () -> Horario.desdeTexto("LU", "7am", "16:00"));
     }
+
+    @Test
+    @DisplayName("Admite horarios de 00:00 hasta 24:00 (fin del día)")
+    void soportaVeinticuatroHoras() {
+        Horario completo = Horario.desdeTexto("LU,MA", "00:00", "24:00");
+        assertEquals(LocalTime.of(0, 0), completo.getHoraEntrada());
+        assertEquals(LocalTime.of(23, 59), completo.getHoraSalida());
+    }
 }

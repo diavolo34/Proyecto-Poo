@@ -668,3 +668,23 @@ fieldset.control-obra legend { font-weight: 700; padding: 0 6px; }
   display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
 .mapa-pie-controles .campo { flex: 1 1 160px; margin-bottom: 0; }
+
+.guia-puestos { background: linear-gradient(180deg, #FFFDFB 0%, var(--superficie) 100%); border-left: 4px solid var(--acento); }
+.pasos-puestos { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--texto); }
+.pasos-puestos li::marker { color: var(--acento-oscuro); font-weight: 800; }
+
+.hora-24-control {
+  display: flex; align-items: center; gap: 4px; border: 1px solid var(--borde); border-radius: var(--radio);
+  background: var(--superficie); padding: 3px 6px;
+}
+.hora-24-control:focus-within { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(30, 78, 121, .14); }
+.hora-24-num {
+  width: 58px !important; border: 0 !important; box-shadow: none !important; text-align: center;
+  font-weight: 700; font-size: 15px; padding: 6px 4px !important; background: transparent !important;
+}
+.hora-24-sep { font-weight: 800; font-size: 16px; color: var(--texto-suave); user-select: none; }
+.hora-24-rapida {
+  margin-left: auto; width: auto !important; min-width: 78px; border: 0 !important; border-left: 1px solid var(--borde) !important;
+  border-radius: 0 !important; box-shadow: none !important; background: transparent !important;
+  font-size: 13px; color: var(--azul); font-weight: 600; padding: 6px 6px 6px 8px !important; cursor: pointer;
+}

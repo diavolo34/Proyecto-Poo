@@ -24,10 +24,12 @@ async function vistaAreas() {
         <div class="titulo-vista" style="margin:0 0 6px"><h2 id="area-${esc(a.nombre)}" style="margin:0">${esc(a.nombre)}</h2>
           ${chip(a.integrantes.length + ' integrante(s)', 'gris')}</div>
         <p class="area-supervisor">${a.supervisor ? `Supervisor: <strong>${esc(a.supervisor.nombre)}</strong>`
-          : '<span class="texto-rojo">Sin supervisor: asígnale uno</span>'}</p>
-        ${gerente ? `<div class="fila-agregar"><label class="solo-lector" for="sup-${esc(a.nombre)}">Supervisor de ${esc(a.nombre)}</label>
-          <select id="sup-${esc(a.nombre)}" data-supervisor-area="${esc(a.nombre)}">
-            ${a.supervisor ? '' : '<option value="">Elegir supervisor…</option>'}${opcionesSupervisor(a.supervisor && a.supervisor.cedula)}</select></div>` : ''}
+          : '<span class="texto-rojo">Sin supervisor asignado todavía</span>'}</p>
+        ${gerente ? (datos.supervisores.length
+          ? `<div class="fila-agregar"><label class="solo-lector" for="sup-${esc(a.nombre)}">Supervisor de ${esc(a.nombre)}</label>
+            <select id="sup-${esc(a.nombre)}" data-supervisor-area="${esc(a.nombre)}">
+              ${a.supervisor ? '' : '<option value="">Elegir supervisor…</option>'}${opcionesSupervisor(a.supervisor && a.supervisor.cedula)}</select></div>`
+          : '<p class="pequeno suave" style="margin:2px 0 8px">Para asignar un responsable, registra o cambia una persona al rol <strong>Supervisor</strong> en <a href="#personal">Personal</a>.</p>') : ''}
         <ul class="lista-simple">${a.integrantes.map((u) => integrante(u, a)).join('') || '<li class="suave">Nadie en esta área todavía.</li>'}</ul>
         ${gerente ? `<div class="acciones" style="justify-content:flex-start">
           <button class="btn btn-enlace btn-chico" style="color:var(--rojo)" data-eliminar-area="${esc(a.nombre)}" data-cuantos="${a.integrantes.length}">Eliminar área</button></div>` : ''}
@@ -82,28 +84,44 @@ async function vistaAreas() {
 }
 
 function formularioArea(datos) {
-  if (!datos.supervisores.length) {
-    aviso('Primero registra a un supervisor: cada área necesita uno.', 'error');
-    return;
-  }
+  const haySupervisores = datos.supervisores.length > 0;
   const modal = Modal.abrir('Nueva área', `<form novalidate>
     <div class="campo"><label for="ar-nombre">Nombre del área *</label>
-      <input id="ar-nombre" name="nombre" maxlength="60" placeholder="Ej.: Plomería, Electricidad, Transporte"></div>
-    <div class="campo"><label for="ar-supervisor">Supervisor responsable *</label><select id="ar-supervisor" name="supervisor">
-      ${datos.supervisores.map((s) => `<option value="${esc(s.cedula)}">${esc(s.nombre)}</option>`).join('')}</select>
-      <span class="ayuda">Los empleados que incluyas en esta área quedarán a su cargo.</span></div>
+      <input id="ar-nombre" name="nombre" maxlength="60" required placeholder="Ej.: Plomería, Electricidad, Transporte"></div>
+    <div class="campo"><label for="ar-supervisor">Supervisor responsable</label><select id="ar-supervisor" name="supervisor">
+      ${haySupervisores
+        ? datos.supervisores.map((s) => `<option value="${esc(s.cedula)}">${esc(s.nombre)}</option>`).join('')
+          + '<option value="">— Sin supervisor por ahora (asignar después) —</option>'
+        : '<option value="">— Sin supervisor por ahora (asignar después) —</option>'}</select>
+      <span class="ayuda">${haySupervisores
+        ? 'Los empleados que incluyas en esta área quedarán a su cargo.'
+        : 'Aún no hay usuarios con rol Supervisor. Puedes crear el área ahora y asignarle un supervisor más adelante desde Personal.'}</span></div>
     <div class="mensaje mensaje-error oculto" role="alert"></div>
     <div class="acciones"><button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
       <button class="btn btn-primario" type="submit">Crear área</button></div></form>`);
   const formulario = modal.querySelector('form');
+  let enviando = false;
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
+    if (enviando) return;
+    const nombre = modal.querySelector('#ar-nombre').value.trim();
+    if (!nombre) {
+      mostrarErrorFormulario(formulario, 'Escribe el nombre del área.');
+      return;
+    }
+    enviando = true;
+    const boton = formulario.querySelector('button[type=submit]');
+    boton.disabled = true;
+    boton.textContent = 'Creando…';
     try {
-      const area = await Api.crearArea(modal.querySelector('#ar-nombre').value, modal.querySelector('#ar-supervisor').value);
+      const area = await Api.crearArea(nombre, modal.querySelector('#ar-supervisor').value);
       Modal.cerrar();
       aviso(`Área «${area.nombre}» creada.`);
       await vistaAreas();
     } catch (e) {
+      enviando = false;
+      boton.disabled = false;
+      boton.textContent = 'Crear área';
       mostrarErrorFormulario(formulario, e.message);
     }
   });

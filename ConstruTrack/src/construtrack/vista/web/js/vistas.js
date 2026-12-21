@@ -1,4 +1,7 @@
-const HORAS = Array.from({ length: 34 }, (_, i) => `${String(5 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+const HORAS = [
+  ...Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`),
+  '24:00',
+];
 const esRevisor = () => estado.usuario && estado.usuario.rol !== 'Empleado';
 const esGerente = () => estado.usuario && estado.usuario.rol === 'Gerente';
 const esSupervisor = () => estado.usuario && estado.usuario.rol === 'Supervisor';
@@ -488,17 +491,17 @@ async function vistaPersonal() {
     ${esGerente() ? '<button class="btn btn-primario" id="registrar-persona">+ Registrar persona</button>' : ''}`) + `
     ${esGerente() ? '<p class="suave pequeno" style="margin-top:-8px">Los despidos y renuncias se registran en <a href="#talento">Talento humano</a>.</p>' : ''}
     <div class="tabla-contenedor"><table>
-      <thead><tr><th>Persona</th><th>Cédula</th><th>Rol</th><th>Puesto y área</th><th>Estado</th><th>Horario</th><th>Supervisor</th><th>Proyecto</th><th><span class="solo-lector">Acciones</span></th></tr></thead>
+      <thead><tr><th>Persona</th><th>Cédula</th><th>Rol</th><th>Puesto y área</th><th>Estado</th><th>Horario</th><th>Proyecto</th><th><span class="solo-lector">Acciones</span></th></tr></thead>
       <tbody>${visibles.map((u) => `<tr>
         <td><strong>${esc(u.nombre)}</strong>${u.correo ? `<br><span class="suave pequeno">${esc(u.correo)}</span>` : ''}</td>
         <td>${esc(u.cedula)}</td><td>${chipRol(u.rol)}</td>
         <td>${esc(u.puesto || '—')}<br><span class="suave pequeno">${esc(u.area || 'Sin área')}</span></td>
         <td>${u.presente ? chip('En el proyecto', 'verde') : chip('Fuera', 'gris')}</td>
         <td class="pequeno">${esc(u.horario.dias)}<br>${esc(u.horario.horaEntrada)}–${esc(u.horario.horaSalida)}</td>
-        <td>${u.supervisor ? esc(u.supervisor.nombre) : '—'}</td><td>${esc(u.obra || '—')}</td>
+        <td>${esc(u.obra || '—')}</td>
         <td style="white-space:nowrap"><button class="btn btn-enlace btn-chico" data-historial="${esc(u.cedula)}">Historial</button>
           ${esGerente() && u.rol !== 'Gerente' ? `<button class="btn btn-enlace btn-chico" data-editar="${esc(u.cedula)}">Editar</button>` : ''}</td>
-      </tr>`).join('') || '<tr><td colspan="9" class="vacio">No hay coincidencias.</td></tr>'}</tbody></table></div>`;
+      </tr>`).join('') || '<tr><td colspan="8" class="vacio">No hay coincidencias.</td></tr>'}</tbody></table></div>`;
   const buscador = $('#buscar-personal');
   buscador.addEventListener('input', () => {
     estado.filtroPersonal = buscador.value;
@@ -516,7 +519,23 @@ const opcionesLista = (lista, elegido, vacio) => `<option value="">${esc(vacio)}
 async function formularioPersona(cedula) {
   const [opciones, u] = await Promise.all([Api.opcionesPersonal(), cedula ? Api.verUsuario(cedula) : Promise.resolve(null)]);
   const dias = (u ? u.horario.dias : 'LU,MA,MI,JU,VI').split(',');
-  const horas = (nombre, valor) => `<select id="${nombre}" name="${nombre}">${HORAS.map((h) => `<option ${h === valor ? 'selected' : ''}>${h}</option>`).join('')}</select>`;
+  const horas = (nombre, valor, esSalida = false) => {
+    const [hIni = '07', mIni = '00'] = String(valor || '07:00').split(':');
+    const maxH = esSalida ? 24 : 23;
+    const opciones24 = esSalida ? HORAS : HORAS.filter((h) => h !== '24:00');
+    return `<div class="hora-24-control" data-hora-24="${nombre}" data-max-h="${maxH}">
+      <input type="hidden" id="${nombre}" name="${nombre}" value="${esc(valor)}">
+      <input type="number" class="hora-24-num hora-24-h" min="0" max="${maxH}" step="1" inputmode="numeric"
+        value="${esc(hIni)}" aria-label="Hora de ${esSalida ? 'salida' : 'entrada'} (0 a ${maxH})">
+      <span class="hora-24-sep" aria-hidden="true">:</span>
+      <input type="number" class="hora-24-num hora-24-m" min="0" max="59" step="1" inputmode="numeric"
+        value="${esc(mIni)}" aria-label="Minutos de ${esSalida ? 'salida' : 'entrada'} (0 a 59)">
+      <select class="hora-24-rapida" aria-label="Elegir hora rápida (formato 24 h)" title="Elegir hora rápida (00:00 a ${esSalida ? '24:00' : '23:30'})">
+        <option value="">24h ▾</option>
+        ${opciones24.map((h) => `<option value="${h}" ${h === valor ? 'selected' : ''}>${h}</option>`).join('')}
+      </select>
+    </div>`;
+  };
   const modal = Modal.abrir(cedula ? 'Editar persona' : 'Registrar persona', `<form id="form-persona" novalidate>
     <div class="fila">
       <div class="campo"><label for="rol">Rol</label><select id="rol" name="rol">
@@ -536,8 +555,8 @@ async function formularioPersona(cedula) {
     <div class="campo"><span class="etiqueta">Días de trabajo</span><div class="casillas">
       ${Object.keys(DIAS).map((d) => `<label><input type="checkbox" name="dias" value="${d}" ${dias.includes(d) ? 'checked' : ''}>${d}</label>`).join('')}</div></div>
     <div class="fila">
-      <div class="campo"><label for="horaEntrada">Entrada</label>${horas('horaEntrada', u ? u.horario.horaEntrada : '07:00')}</div>
-      <div class="campo"><label for="horaSalida">Salida</label>${horas('horaSalida', u ? u.horario.horaSalida : '16:00')}</div>
+      <div class="campo"><label for="horaEntrada">Entrada (00:00 – 23:59)</label>${horas('horaEntrada', u ? u.horario.horaEntrada : '07:00', false)}</div>
+      <div class="campo"><label for="horaSalida">Salida (00:00 – 24:00)</label>${horas('horaSalida', u ? u.horario.horaSalida : '16:00', true)}</div>
     </div>
     <div class="campo"><label for="p-obra">Proyecto</label><select id="p-obra" name="obra">
       <option value="">— Sin proyecto —</option>${opciones.obras.filter((o) => o.admitePersonal || (u && u.obra === o.nombre)).map((o) =>
@@ -546,6 +565,43 @@ async function formularioPersona(cedula) {
     <div class="acciones"><button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
       <button class="btn btn-primario" type="submit">Guardar</button></div></form>`);
   const formulario = modal.querySelector('form');
+  modal.querySelectorAll('[data-hora-24]').forEach((caja) => {
+    const oculto = caja.querySelector('input[type=hidden]');
+    const inH = caja.querySelector('.hora-24-h');
+    const inM = caja.querySelector('.hora-24-m');
+    const sel = caja.querySelector('.hora-24-rapida');
+    const maxH = Number(caja.dataset.maxH) || 23;
+    const sincronizar = (formatearCampos = false) => {
+      let h = parseInt(inH.value, 10);
+      let m = parseInt(inM.value, 10);
+      if (Number.isNaN(h)) h = 0;
+      if (Number.isNaN(m)) m = 0;
+      h = Math.max(0, Math.min(maxH, h));
+      m = h === 24 ? 0 : Math.max(0, Math.min(59, m));
+      inM.disabled = h === 24;
+      const hh = String(h).padStart(2, '0');
+      const mm = String(m).padStart(2, '0');
+      oculto.value = `${hh}:${mm}`;
+      if (formatearCampos || h === 24) {
+        inH.value = hh;
+        inM.value = mm;
+      }
+      if ([...sel.options].some((o) => o.value === oculto.value)) sel.value = oculto.value;
+      else sel.value = '';
+    };
+    inH.addEventListener('input', () => sincronizar(false));
+    inM.addEventListener('input', () => sincronizar(false));
+    inH.addEventListener('blur', () => sincronizar(true));
+    inM.addEventListener('blur', () => sincronizar(true));
+    sel.addEventListener('change', () => {
+      if (!sel.value) return;
+      const [hh, mm] = sel.value.split(':');
+      inH.value = hh;
+      inM.value = mm;
+      sincronizar(true);
+    });
+    sincronizar(true);
+  });
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     const datos = datosFormulario(formulario);

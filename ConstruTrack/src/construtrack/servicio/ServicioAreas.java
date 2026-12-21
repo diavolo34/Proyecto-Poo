@@ -41,7 +41,12 @@ public class ServicioAreas extends ServicioBase {
 
     public Area crear(Usuario actual, String nombre, String cedulaSupervisor) {
         Empresa empresa = comoGerente(actual);
-        return modificar(() -> empresa.crearArea(nombre, persona(empresa, cedulaSupervisor, "el supervisor")));
+        return modificar(() -> {
+            Usuario responsable = (cedulaSupervisor == null || cedulaSupervisor.isBlank())
+                    ? null
+                    : persona(empresa, cedulaSupervisor, "el supervisor");
+            return empresa.crearArea(nombre, responsable);
+        });
     }
 
     public void cambiarSupervisor(Usuario actual, String nombre, String cedulaSupervisor) {

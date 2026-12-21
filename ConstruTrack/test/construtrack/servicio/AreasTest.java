@@ -92,6 +92,14 @@ class AreasTest {
         assertNull(d.jose.getSupervisor());
         assertTrue(d.empresa.listarAreas().isEmpty());
         assertTrue(servicios.areas().ver(d.gerente).sinArea().contains(d.jose));
+
+        var nueva = servicios.areas().crear(d.gerente, "Obra civil", "");
+        assertEquals("Obra civil", nueva.getNombre());
+        assertFalse(nueva.tieneSupervisor());
+        servicios.areas().incluir(d.gerente, "30000001", "Obra civil");
+        assertEquals("Obra civil", d.jose.getArea());
+        servicios.areas().cambiarSupervisor(d.gerente, "Obra civil", "20000001");
+        assertEquals(d.ana, d.jose.getSupervisor());
     }
 
     @Test

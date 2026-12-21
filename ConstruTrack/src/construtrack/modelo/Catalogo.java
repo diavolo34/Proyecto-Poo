@@ -6,9 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Catalogo {
-    public static final List<String> PUESTOS_INICIALES = List.of("Gerente", "Jefe de proyecto",
-            "Supervisor del equipo de mantenimiento", "Electricista", "Plomero", "Chofer", "Maestro de obra", "Albañil",
-            "Ayudante de obra", "Operador de maquinaria");
+    public static final List<String> PUESTOS_INICIALES = List.of("Jefe de proyecto", "Maestro de obra", "Albañil");
 
     private final List<String> puestos = new ArrayList<>(PUESTOS_INICIALES);
 

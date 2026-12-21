@@ -124,21 +124,72 @@ async function formularioEgreso(persona) {
   });
 }
 
+const PUESTOS_DEMO_BASE = ['Jefe de proyecto', 'Maestro de obra', 'Albañil'];
+
 async function vistaCatalogo() {
   const zona = contenido();
   const catalogo = await Api.catalogo();
   if (!zona.isConnected) return;
+  const mostrarReducir = catalogo.puestos.length > 3;
   zona.innerHTML = encabezado('', 'Puestos') + `
     <p class="suave" style="margin-top:-8px">El rol (empleado, supervisor o gerente) define los permisos en el sistema; el puesto describe
-      el cargo de cada persona. Las áreas, con su supervisor responsable, están en <a href="#areas">Áreas</a>.</p>
-    <section class="tarjeta tarjeta-angosta" aria-labelledby="t-puestos"><h2 id="t-puestos">Puestos</h2>
-      <ul class="lista-simple">${catalogo.puestos.map((x) => `<li><span>${esc(x)}</span>
-        <button class="btn btn-enlace btn-chico" style="color:var(--rojo)" data-quitar="${esc(x)}" aria-label="Quitar ${esc(x)}">Quitar</button></li>`).join('')
-        || '<li class="suave">Todavía no hay puestos.</li>'}</ul>
-      <form class="fila-agregar" id="form-puesto" novalidate>
-        <label class="solo-lector" for="nuevo-puesto">Nuevo puesto</label>
-        <input id="nuevo-puesto" name="nombre" placeholder="Ej.: Soldador" maxlength="60">
-        <button class="btn btn-primario" type="submit">Agregar</button></form></section>`;
+      el cargo u oficio de cada persona. Las áreas y sus supervisores se administran en <a href="#areas">Áreas</a>.</p>
+    <div class="rejilla-formulario">
+      <aside class="tarjeta guia-puestos" aria-labelledby="t-guia-puestos">
+        <h2 id="t-guia-puestos">Cómo crear y usar los puestos</h2>
+        <ol class="pasos-puestos">
+          <li><strong>Agrega los cargos de tu obra:</strong> escribe el nombre en el recuadro (por ejemplo <em>Soldador</em>, <em>Electricista</em> o <em>Topógrafo</em>) y pulsa <strong>Agregar</strong>.</li>
+          <li><strong>Asígnalos a tu equipo:</strong> elige el puesto al generar una invitación en <a href="#registro-personal">Registro de personal</a> o desde <strong>Editar</strong> en <a href="#personal">Personal</a>.</li>
+          <li><strong>Limpia los ejemplos:</strong> incluimos <strong>3 puestos de demostración</strong> para guiarte; puedes quitar cualquiera que no esté asignado a un trabajador activo.</li>
+        </ol>
+      </aside>
+      <section class="tarjeta" aria-labelledby="t-puestos">
+        <div class="titulo-vista" style="margin:0 0 8px">
+          <h2 id="t-puestos" style="margin:0">Catálogo de puestos (${catalogo.puestos.length})</h2>
+          ${mostrarReducir ? '<button type="button" class="btn btn-secundario btn-chico" id="reducir-puestos-demo">Dejar 3 puestos de demostración</button>' : ''}
+        </div>
+        <ul class="lista-simple">${catalogo.puestos.map((x) => `<li><span>${esc(x)}</span>
+          <button class="btn btn-enlace btn-chico" style="color:var(--rojo)" data-quitar="${esc(x)}" aria-label="Quitar ${esc(x)}">Quitar</button></li>`).join('')
+          || '<li class="suave">Todavía no hay puestos. Escribe el primero abajo, por ejemplo «Soldador».</li>'}</ul>
+        <form class="fila-agregar" id="form-puesto" novalidate>
+          <label class="solo-lector" for="nuevo-puesto">Nuevo puesto</label>
+          <input id="nuevo-puesto" name="nombre" placeholder="Ej.: Soldador, Electricista, Residente de obra" maxlength="60">
+          <button class="btn btn-primario" type="submit">Agregar</button></form>
+      </section>
+    </div>`;
+  const btnReducir = zona.querySelector('#reducir-puestos-demo');
+  if (btnReducir) {
+    btnReducir.addEventListener('click', async () => {
+      btnReducir.disabled = true;
+      btnReducir.textContent = 'Actualizando…';
+      try {
+        for (const base of PUESTOS_DEMO_BASE) {
+          if (!catalogo.puestos.some((p) => p.toLowerCase() === base.toLowerCase())) {
+            await Api.agregarCatalogo('puestos', base).catch(() => {});
+          }
+        }
+        const actual = (await Api.catalogo()).puestos;
+        let enUso = 0;
+        for (const p of actual) {
+          if (!PUESTOS_DEMO_BASE.some((b) => b.toLowerCase() === p.toLowerCase())) {
+            try {
+              await Api.quitarCatalogo('puestos', p);
+            } catch (e) {
+              enUso += 1;
+            }
+          }
+        }
+        aviso(enUso
+          ? `Listo: quedaron los 3 puestos de demostración más ${enUso} puesto(s) que ya están en uso.`
+          : 'Catálogo reducido a los 3 puestos de demostración.');
+        await vistaCatalogo();
+      } catch (e) {
+        aviso(e.message, 'error');
+        btnReducir.disabled = false;
+        btnReducir.textContent = 'Dejar 3 puestos de demostración';
+      }
+    });
+  }
   zona.querySelector('#form-puesto').addEventListener('submit', async (evento) => {
     evento.preventDefault();
     try {

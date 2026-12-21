@@ -83,10 +83,12 @@ public final class Empresa {
         if (buscarArea(limpio) != null) {
             throw new OperacionInvalidaException("Ya existe el área «" + buscarArea(limpio).getNombre() + "».");
         }
-        Supervisor responsable = supervisorActivo(supervisor);
+        Supervisor responsable = supervisor == null ? null : supervisorActivo(supervisor);
         Area area = new Area(limpio, responsable);
         areas.put(clave(limpio), area);
-        ubicarResponsable(responsable, area);
+        if (responsable != null) {
+            ubicarResponsable(responsable, area);
+        }
         return area;
     }
 
