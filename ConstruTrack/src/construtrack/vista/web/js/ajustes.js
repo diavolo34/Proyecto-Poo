@@ -624,6 +624,19 @@ const Ajustes = (() => {
               </div>
               <a href="#seguridad" class="btn btn-contorno btn-chico">${esc(t.irSeguridad)}</a>
             </div>` : ''}
+            ${window.ConstruTrackAndroid ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
+              <div class="ajuste-texto">
+                <strong>📱 ConstruTrack para Android</strong>
+                <p class="suave pequeno">Estás usando la aplicación nativa oficial v3.0 · AteStackDev</p>
+              </div>
+              ${chip('Instalada', 'verde')}
+            </div>` : `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
+              <div class="ajuste-texto">
+                <strong>📱 Aplicación para Android</strong>
+                <p class="suave pequeno">Instala el APK oficial (Android 8.0+) con cámara GPS y descargas directas.</p>
+              </div>
+              <a href="descargas/ConstruTrack.apk" download="ConstruTrack.apk" class="btn btn-secundario btn-chico">Descargar APK</a>
+            </div>`}
           </section>
         </div>
       </div>

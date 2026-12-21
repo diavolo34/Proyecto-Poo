@@ -5,3 +5,7 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(self), microphone=(), geolocation=(self), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+/descargas/*.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="ConstruTrack.apk"

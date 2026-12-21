@@ -126,8 +126,19 @@ const Api = {
     }
     const disposicion = respuesta.headers.get('Content-Disposition') || '';
     const nombre = (disposicion.match(/filename="([^"]+)"/) || [])[1] || 'reporte.txt';
+    const blob = await respuesta.blob();
+    if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarArchivo === 'function') {
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result));
+        fr.onerror = () => rej(new Error('No se pudo preparar el archivo en Android.'));
+        fr.readAsDataURL(blob);
+      });
+      window.ConstruTrackAndroid.guardarArchivo(nombre, blob.type || respuesta.headers.get('Content-Type') || 'application/octet-stream', dataUrl);
+      return nombre;
+    }
     const enlace = document.createElement('a');
-    enlace.href = URL.createObjectURL(await respuesta.blob());
+    enlace.href = URL.createObjectURL(blob);
     enlace.download = nombre;
     document.body.appendChild(enlace);
     enlace.click();

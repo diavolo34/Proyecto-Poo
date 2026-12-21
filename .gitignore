@@ -45,3 +45,7 @@ desktop.ini
 adjuntos_construtrack/
 .neon
 node_modules/
+*.jks
+*.keystore
+*.idsig
+android-app/build_apk/

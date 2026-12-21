@@ -1086,6 +1086,22 @@ a.lp-tarjeta-contacto:hover {
 .lp-pie-final strong { color: #FFFFFF; }
 .lp-pie-final a { color: #E07A1F; font-weight: 600; }
 
+.lp-hero-apk { margin-top: 16px; display: flex; justify-content: center; }
+.lp-btn-apk {
+  display: inline-flex; align-items: center; gap: 12px; padding: 10px 20px; border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px);
+  border: 1px solid rgba(224, 122, 31, 0.55); color: #F8FAFC; text-decoration: none;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s, border-color 0.2s;
+}
+.lp-btn-apk:hover {
+  transform: translateY(-2px); background: rgba(224, 122, 31, 0.22); border-color: #E07A1F;
+}
+.lp-apk-icono { font-size: 22px; line-height: 1; }
+.lp-btn-apk span:last-child { display: flex; flex-direction: column; text-align: left; line-height: 1.25; }
+.lp-btn-apk strong { font-size: 14px; color: #FFFFFF; }
+.lp-btn-apk small { font-size: 11.5px; color: #CBD5E1; }
+
 /* Animaciones de aparición escalonada al hacer scroll y micro-transiciones fluidas */
 .lp-pilar, .lp-paso, .lp-rol-card, .lp-obra, .lp-cifra {
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;

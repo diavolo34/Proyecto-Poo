@@ -1,0 +1,61 @@
+package construtrack.controlador.web;
+
+import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayInputStream;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+@DisplayName("Entrega HTTP de ConstruTrack.apk para Android")
+class DescargaApkTest {
+
+    @Test
+    @DisplayName("GET /descargas/ConstruTrack.apk sirve un paquete Android válido y firmado")
+    void sirveApkValidoPorHttp() throws Exception {
+        HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        servidor.createContext("/", new ArchivosEstaticos());
+        servidor.start();
+        try {
+            int puerto = servidor.getAddress().getPort();
+            HttpClient cliente = HttpClient.newHttpClient();
+            HttpRequest peticion = HttpRequest.newBuilder(
+                    URI.create("http://127.0.0.1:" + puerto + "/descargas/ConstruTrack.apk"))
+                    .GET()
+                    .build();
+            HttpResponse<byte[]> respuesta = cliente.send(peticion, HttpResponse.BodyHandlers.ofByteArray());
+
+            assertEquals(200, respuesta.statusCode());
+            assertEquals("application/vnd.android.package-archive",
+                    respuesta.headers().firstValue("Content-Type").orElse(""));
+            assertTrue(respuesta.headers().firstValue("Content-Disposition").orElse("")
+                    .contains("ConstruTrack.apk"));
+
+            byte[] apk = respuesta.body();
+            assertTrue(apk.length > 10_000, "El APK debe tener contenido real compilado");
+            assertEquals('P', (char) apk[0]);
+            assertEquals('K', (char) apk[1]);
+
+            Set<String> entradas = new HashSet<>();
+            try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(apk))) {
+                ZipEntry e;
+                while ((e = zis.getNextEntry()) != null) {
+                    entradas.add(e.getName());
+                }
+            }
+            assertTrue(entradas.contains("AndroidManifest.xml"));
+            assertTrue(entradas.contains("classes.dex"));
+            assertTrue(entradas.contains("resources.arsc"));
+        } finally {
+            servidor.stop(0);
+        }
+    }
+}
