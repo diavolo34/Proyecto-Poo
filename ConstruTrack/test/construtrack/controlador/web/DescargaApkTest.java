@@ -77,6 +77,12 @@ class DescargaApkTest {
             assertEquals(200, appJs.statusCode());
             assertTrue(appJs.body().contains("abrir-menu-lateral"));
             assertTrue(appJs.body().contains("cerrarMenuLateralMovil"));
+
+            HttpResponse<String> verJson = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/version.json")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, verJson.statusCode());
+            assertTrue(verJson.body().contains("\"versionWeb\""));
         } finally {
             servidor.stop(0);
         }

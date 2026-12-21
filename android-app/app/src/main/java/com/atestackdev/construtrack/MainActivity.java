@@ -40,7 +40,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://construtrackfm.netlify.app/app.html";
@@ -81,10 +83,17 @@ public class MainActivity extends Activity {
         solicitarNotificacionesSiAplica();
 
         if (hayConexion()) {
-            webView.loadUrl(APP_URL);
+            cargarAppSinCacheHtml();
         } else {
             mostrarPantallaSinConexion();
         }
+    }
+
+    void cargarAppSinCacheHtml() {
+        Map<String, String> cabeceras = new HashMap<>();
+        cabeceras.put("Cache-Control", "no-cache");
+        cabeceras.put("Pragma", "no-cache");
+        webView.loadUrl(APP_URL, cabeceras);
     }
 
     private int dp(int valor) {
@@ -119,12 +128,12 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.2");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.3");
 
         SharedPreferences prefs = getSharedPreferences("construtrack_meta", MODE_PRIVATE);
-        if (prefs.getInt("apk_build", 0) < 302) {
+        if (prefs.getInt("apk_build", 0) < 303) {
             webView.clearCache(true);
-            prefs.edit().putInt("apk_build", 302).apply();
+            prefs.edit().putInt("apk_build", 303).apply();
         }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
@@ -149,7 +158,7 @@ public class MainActivity extends Activity {
             }
             if ("construtrack".equals(scheme) && "reintentar".equals(uri.getHost())) {
                 if (act.hayConexion()) {
-                    view.loadUrl("https://construtrackfm.netlify.app/app.html");
+                    act.cargarAppSinCacheHtml();
                 } else {
                     Toast.makeText(act, "Aún no hay conexión a internet.", Toast.LENGTH_SHORT).show();
                 }
@@ -349,7 +358,7 @@ public class MainActivity extends Activity {
                 + "<h1>Sin conexión a internet</h1>"
                 + "<p>ConstruTrack necesita conexión para sincronizar tu asistencia GPS, proyectos y reportes con tu empresa.</p>"
                 + "<a href='construtrack://reintentar'>Reintentar conexión</a>"
-                + "<small>ConstruTrack v3.0 · Creado por AteStackDev</small>"
+                + "<small>ConstruTrack v3.0.3 · Creado por AteStackDev</small>"
                 + "</div></body></html>";
         webView.loadDataWithBaseURL("https://construtrackfm.netlify.app/", html, "text/html", "UTF-8", null);
     }
@@ -502,7 +511,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() {
-            return "3.0.2";
+            return "3.0.3";
         }
 
         @JavascriptInterface

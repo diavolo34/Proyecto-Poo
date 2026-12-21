@@ -88,6 +88,9 @@ public class ArchivosEstaticos implements HttpHandler {
         if (r.endsWith(".webmanifest")) {
             return "application/manifest+json; charset=utf-8";
         }
+        if (r.equals("/version.json")) {
+            return "application/json; charset=utf-8";
+        }
         if (r.endsWith(".apk")) {
             return "application/vnd.android.package-archive";
         }

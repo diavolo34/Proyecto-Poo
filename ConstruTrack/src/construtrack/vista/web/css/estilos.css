@@ -1712,3 +1712,24 @@ html.tema-oscuro body:not(.lp) .burbuja-accion-btn:hover { color: #fff; }
 tbody tr {
   transition: background-color .15s ease;
 }
+.aviso-ota-flotante {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100vw - 24px);
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--marino);
+  color: #F8FAFC;
+  border: 1px solid var(--acento);
+  box-shadow: var(--sombra-alta);
+  font-size: 13px;
+  animation: entrar .22s ease-out;
+}

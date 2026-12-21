@@ -633,16 +633,19 @@ const Ajustes = (() => {
             </div>
             ${window.ConstruTrackAndroid ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
               <div class="ajuste-texto">
-                <strong>📱 ConstruTrack para Android</strong>
-                <p class="suave pequeno">Estás usando la aplicación nativa oficial v3.0 · AteStackDev</p>
+                <strong>📱 ConstruTrack Android · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3')}</strong>
+                <p class="suave pequeno">Base APK instalada: v${esc(typeof window.ConstruTrackAndroid.versionApp === 'function' ? window.ConstruTrackAndroid.versionApp() : '3.0')} · Las mejoras visuales y funciones se actualizan solas por internet.</p>
               </div>
-              ${chip('Instalada', 'verde')}
+              <button type="button" class="btn btn-secundario btn-chico" id="btn-buscar-ota">🔄 Buscar actualización</button>
             </div>` : `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
               <div class="ajuste-texto">
-                <strong>📱 Aplicación para Android</strong>
-                <p class="suave pequeno">Instala el APK oficial (Android 8.0+) con cámara GPS y descargas directas.</p>
+                <strong>📱 App Android y versión · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3')}</strong>
+                <p class="suave pequeno">Instala el APK oficial (v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3')}) con actualización automática en línea.</p>
               </div>
-              <a href="descargas/ConstruTrack.apk" download="ConstruTrack.apk" class="btn btn-secundario btn-chico">Descargar APK</a>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn btn-contorno btn-chico" id="btn-buscar-ota">🔄 Actualizar web</button>
+                <a href="descargas/ConstruTrack.apk" download="ConstruTrack.apk" class="btn btn-secundario btn-chico">Descargar APK</a>
+              </div>
             </div>`}
           </section>
         </div>
@@ -737,6 +740,15 @@ const Ajustes = (() => {
     const btnTutAjustes = zona.querySelector('#btn-ajustes-tutorial');
     if (btnTutAjustes && typeof Tutorial !== 'undefined') {
       btnTutAjustes.addEventListener('click', () => Tutorial.abrirGuiaPanel(u));
+    }
+
+    const btnOta = zona.querySelector('#btn-buscar-ota');
+    if (btnOta && typeof window.verificarActualizacionOta === 'function') {
+      btnOta.addEventListener('click', async () => {
+        btnOta.disabled = true;
+        await window.verificarActualizacionOta(false);
+        if (btnOta.isConnected) btnOta.disabled = false;
+      });
     }
   }
 

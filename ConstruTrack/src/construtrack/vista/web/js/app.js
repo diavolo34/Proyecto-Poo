@@ -35,9 +35,67 @@ function capturarTokenRestablecerInicial() {
     }
   }
   ChatUI.montar({ usuario: () => estado.usuario, alCambiar: () => vistaActual() && vistaActual().dibujar() });
+  verificarActualizacionOta(true);
   window.addEventListener('hashchange', enrutar);
   enrutar();
 }());
+
+function compararSemver(a, b) {
+  const pa = String(a || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+  }
+  return 0;
+}
+
+async function verificarActualizacionOta(silencioso = true) {
+  try {
+    const resp = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!resp.ok) return null;
+    const info = await resp.json();
+    const versionLocal = (typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3';
+    const apkNativa = (typeof window !== 'undefined' && window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.versionApp === 'function')
+      ? String(window.ConstruTrackAndroid.versionApp())
+      : null;
+
+    if (info.versionWeb && compararSemver(info.versionWeb, versionLocal) > 0) {
+      if (!silencioso) {
+        aviso(`Aplicando actualización v${info.versionWeb} en línea…`);
+        setTimeout(() => location.replace(location.pathname + '?r=' + Date.now() + location.hash), 450);
+      } else {
+        let barra = $('#aviso-ota');
+        if (!barra) {
+          barra = document.createElement('div');
+          barra.id = 'aviso-ota';
+          barra.className = 'aviso-ota-flotante';
+          barra.innerHTML = `<span>✨ Nueva versión <strong>v${esc(info.versionWeb)}</strong> disponible sin reinstalar</span>
+            <button type="button" class="btn btn-primario btn-chico" id="btn-aplicar-ota">Actualizar ahora</button>`;
+          document.body.appendChild(barra);
+          $('#btn-aplicar-ota').addEventListener('click', () => {
+            location.replace(location.pathname + '?r=' + Date.now() + location.hash);
+          });
+        }
+      }
+      return info;
+    }
+
+    if (apkNativa && info.versionApkMinima && compararSemver(info.versionApkMinima, apkNativa) > 0 && !silencioso) {
+      aviso(`Tu base Android es v${apkNativa}. Descarga la actualización nativa v${info.versionApkActual} desde el botón de Android.`, 'aviso');
+      return info;
+    }
+
+    if (!silencioso) {
+      aviso(`Ya tienes la última versión activa (v${versionLocal}${apkNativa ? ' · APK v' + apkNativa : ''}).`);
+    }
+    return info;
+  } catch (e) {
+    if (!silencioso) aviso('No se pudo comprobar actualizaciones en este momento.', 'error');
+    return null;
+  }
+}
+window.verificarActualizacionOta = verificarActualizacionOta;
 
 const RUTAS_ANTERIORES = { obras: 'proyectos', tablero: 'panel', invitaciones: 'registro-personal', 'reportes-obra': 'reportes-proyecto',
   'codigo-obra': 'codigo-proyecto' };
@@ -364,7 +422,7 @@ function dibujarApp(vista) {
         <div class="lateral-acciones-movil">
           <button type="button" class="btn btn-contorno btn-chico btn-bloque" id="abrir-guia-lateral">🎓 Ver tutorial de uso</button>
         </div>
-        <div class="firma-lateral">Creado por <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+        <div class="firma-lateral">ConstruTrack <strong>v${esc(CONFIG.version || '3.0.3')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;
