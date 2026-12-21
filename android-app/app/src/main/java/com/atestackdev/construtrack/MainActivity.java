@@ -8,6 +8,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -43,8 +44,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://construtrackfm.netlify.app/app.html";
-    private static final int REQ_CAMERA = 1001;
-    private static final int REQ_LOCATION = 1002;
+    private static final int REQ_PERMISOS_APP = 1001;
     private static final int REQ_FILE_CHOOSER = 1003;
     private static final int REQ_INITIAL_PERMS = 1004;
 
@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     GeolocationPermissions.Callback pendingGeoCallback;
     String pendingGeoOrigin;
     ValueCallback<Uri[]> pendingFileCallback;
+    boolean pidiendoPermisosSistema;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -118,12 +119,12 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.1");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.2");
 
         SharedPreferences prefs = getSharedPreferences("construtrack_meta", MODE_PRIVATE);
-        if (prefs.getInt("apk_build", 0) < 301) {
+        if (prefs.getInt("apk_build", 0) < 302) {
             webView.clearCache(true);
-            prefs.edit().putInt("apk_build", 301).apply();
+            prefs.edit().putInt("apk_build", 302).apply();
         }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
@@ -179,6 +180,11 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public Bitmap getDefaultVideoPoster() {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        }
+
+        @Override
         public void onProgressChanged(WebView view, int newProgress) {
             act.progressBar.setProgress(newProgress);
             act.progressBar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
@@ -216,6 +222,51 @@ public class MainActivity extends Activity {
         }
     }
 
+    void procesarColaPermisos() {
+        boolean tieneCamara = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        boolean tieneLoc = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+
+        if (pendingWebPermission != null && tieneCamara) {
+            List<String> concedidos = new ArrayList<>();
+            for (String r : pendingWebPermission.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
+                    concedidos.add(r);
+                }
+            }
+            pendingWebPermission.grant(concedidos.toArray(new String[0]));
+            pendingWebPermission = null;
+        }
+        if (pendingGeoCallback != null && tieneLoc) {
+            pendingGeoCallback.invoke(pendingGeoOrigin, true, false);
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+        }
+        if (pidiendoPermisosSistema) {
+            return;
+        }
+
+        List<String> solicitar = new ArrayList<>();
+        if (pendingWebPermission != null && !tieneCamara) {
+            solicitar.add(Manifest.permission.CAMERA);
+            if (!tieneLoc) {
+                solicitar.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                solicitar.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            }
+        } else if (pendingGeoCallback != null && !tieneLoc) {
+            solicitar.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            solicitar.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            if (!tieneCamara) {
+                solicitar.add(Manifest.permission.CAMERA);
+            }
+        }
+
+        if (!solicitar.isEmpty()) {
+            pidiendoPermisosSistema = true;
+            requestPermissions(solicitar.toArray(new String[0]), REQ_PERMISOS_APP);
+        }
+    }
+
     static final class TareaPermisoWeb implements Runnable {
         private final MainActivity act;
         private final PermissionRequest request;
@@ -233,12 +284,15 @@ public class MainActivity extends Activity {
                     pideCamara = true;
                 }
             }
-            if (pideCamara && act.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                act.pendingWebPermission = request;
-                act.requestPermissions(new String[]{Manifest.permission.CAMERA}, 1001);
-            } else {
+            if (!pideCamara) {
                 request.grant(request.getResources());
+                return;
             }
+            if (act.pendingWebPermission != null && act.pendingWebPermission != request) {
+                act.pendingWebPermission.deny();
+            }
+            act.pendingWebPermission = request;
+            act.procesarColaPermisos();
         }
     }
 
@@ -255,18 +309,9 @@ public class MainActivity extends Activity {
 
         @Override
         public void run() {
-            boolean tieneFino = act.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-            boolean tieneGrueso = act.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-            if (tieneFino || tieneGrueso) {
-                callback.invoke(origin, true, false);
-            } else {
-                act.pendingGeoOrigin = origin;
-                act.pendingGeoCallback = callback;
-                act.requestPermissions(new String[]{
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                }, 1002);
-            }
+            act.pendingGeoOrigin = origin;
+            act.pendingGeoCallback = callback;
+            act.procesarColaPermisos();
         }
     }
 
@@ -312,32 +357,40 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_CAMERA && pendingWebPermission != null) {
-            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            if (ok) {
-                List<String> concedidos = new ArrayList<>();
-                for (String r : pendingWebPermission.getResources()) {
-                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
-                        concedidos.add(r);
+        if (requestCode == REQ_PERMISOS_APP) {
+            if (grantResults == null || grantResults.length == 0) {
+                pidiendoPermisosSistema = false;
+                procesarColaPermisos();
+                return;
+            }
+            pidiendoPermisosSistema = false;
+            boolean tieneCamara = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            boolean tieneLoc = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+
+            if (pendingWebPermission != null) {
+                if (tieneCamara) {
+                    List<String> concedidos = new ArrayList<>();
+                    for (String r : pendingWebPermission.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
+                            concedidos.add(r);
+                        }
                     }
+                    pendingWebPermission.grant(concedidos.toArray(new String[0]));
+                } else {
+                    pendingWebPermission.deny();
+                    Toast.makeText(this, "Activa el permiso de cámara para tomar la foto de entrada.", Toast.LENGTH_LONG).show();
                 }
-                pendingWebPermission.grant(concedidos.toArray(new String[0]));
-            } else {
-                pendingWebPermission.deny();
-                Toast.makeText(this, "Activa el permiso de cámara para tomar la foto de entrada o leer el QR.", Toast.LENGTH_LONG).show();
+                pendingWebPermission = null;
             }
-            pendingWebPermission = null;
-        } else if (requestCode == REQ_LOCATION && pendingGeoCallback != null) {
-            boolean ok = false;
-            for (int r : grantResults) {
-                if (r == PackageManager.PERMISSION_GRANTED) ok = true;
+            if (pendingGeoCallback != null) {
+                pendingGeoCallback.invoke(pendingGeoOrigin, tieneLoc, false);
+                if (!tieneLoc) {
+                    Toast.makeText(this, "Activa la ubicación para verificar tu asistencia en el proyecto.", Toast.LENGTH_LONG).show();
+                }
+                pendingGeoCallback = null;
+                pendingGeoOrigin = null;
             }
-            pendingGeoCallback.invoke(pendingGeoOrigin, ok, false);
-            if (!ok) {
-                Toast.makeText(this, "Activa la ubicación para verificar tu asistencia en el proyecto.", Toast.LENGTH_LONG).show();
-            }
-            pendingGeoCallback = null;
-            pendingGeoOrigin = null;
         }
     }
 
@@ -449,7 +502,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() {
-            return "3.0.1";
+            return "3.0.2";
         }
 
         @JavascriptInterface

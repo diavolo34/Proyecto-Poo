@@ -60,7 +60,16 @@ const Modal = {
       <div class="modal-tirador" aria-hidden="true"></div>
       <div class="modal-cabecera"><h2 id="modal-titulo">${esc(titulo)}</h2>
       <button type="button" class="btn btn-enlace" data-cerrar aria-label="Cerrar">✕</button></div>${html}</div>`;
-    fondo.addEventListener('click', (e) => { if (e.target === fondo || e.target.closest('[data-cerrar]')) this.cerrar(); });
+    const abiertoEn = Date.now();
+    fondo.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cerrar]')) {
+        this.cerrar();
+        return;
+      }
+      if (e.target === fondo && Date.now() - abiertoEn >= 320) {
+        this.cerrar();
+      }
+    });
     document.body.appendChild(fondo);
     document.documentElement.classList.add('modal-abierto');
     const primero = fondo.querySelector('input, select, textarea, button:not([data-cerrar])');

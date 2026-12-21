@@ -332,7 +332,7 @@ function dibujarApp(vista) {
         <button class="btn-hamburguesa-app" id="abrir-menu-lateral" type="button" aria-expanded="false" aria-controls="menu-lateral-app" aria-label="Abrir menú lateral">
           <span class="hamburguesa-lineas" aria-hidden="true"></span>
         </button>
-        <a class="marca" href="index.html" aria-label="ConstruTrack">${LOGO}<span class="marca-texto">ConstruTrack</span></a>
+        <a class="marca" href="#asistencia" aria-label="ConstruTrack · Inicio del panel">${LOGO}<span class="marca-texto">ConstruTrack</span></a>
         ${Api.esDemo() ? '<span class="chip chip-amarillo ocultar-movil" title="Datos de prueba que se reinician con el servidor">Demo privada</span>' : ''}
         ${renderSelectorEmpresa(u)}
         <span class="espacio"></span>
@@ -418,9 +418,23 @@ function dibujarApp(vista) {
       }
     }));
     const btnUnirse = $('#btn-unirse-otra');
-    if (btnUnirse) btnUnirse.addEventListener('click', () => { selector.open = false; abrirModalUnirseEmpresa(leerInvitacionPendiente()); });
+    if (btnUnirse) {
+      btnUnirse.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        selector.open = false;
+        setTimeout(() => abrirModalUnirseEmpresa(leerInvitacionPendiente()), 40);
+      });
+    }
     const btnCrear = $('#btn-crear-otra');
-    if (btnCrear) btnCrear.addEventListener('click', () => { selector.open = false; abrirModalCrearEmpresa(); });
+    if (btnCrear) {
+      btnCrear.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        selector.open = false;
+        setTimeout(() => abrirModalCrearEmpresa(), 40);
+      });
+    }
   }
   document.title = vista.titulo + ' · ConstruTrack';
   const principal = contenido();

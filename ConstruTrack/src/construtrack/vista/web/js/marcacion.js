@@ -132,9 +132,9 @@ const Marcacion = (() => {
     return lineas.slice(0, maxLineas);
   }
 
-  function estamparTimemark(video, opciones) {
-    const anchoOrig = video.videoWidth || 1280;
-    const altoOrig = video.videoHeight || 720;
+  function estamparTimemark(fuente, opciones) {
+    const anchoOrig = fuente.videoWidth || fuente.naturalWidth || fuente.width || 1280;
+    const altoOrig = fuente.videoHeight || fuente.naturalHeight || fuente.height || 720;
     const escala = Math.min(1, 1280 / Math.max(anchoOrig, altoOrig));
     const W = Math.max(640, Math.round(anchoOrig * escala));
     const H = Math.max(480, Math.round(altoOrig * escala));
@@ -148,10 +148,10 @@ const Marcacion = (() => {
       ctx.save();
       ctx.translate(W, 0);
       ctx.scale(-1, 1);
-      ctx.drawImage(video, 0, 0, W, H);
+      ctx.drawImage(fuente, 0, 0, W, H);
       ctx.restore();
     } else {
-      ctx.drawImage(video, 0, 0, W, H);
+      ctx.drawImage(fuente, 0, 0, W, H);
     }
 
     const u = Math.max(1, W / 720);
@@ -370,10 +370,11 @@ const Marcacion = (() => {
         Modal.cerrar();
       };
 
+      const POSTER_VACIO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
       const modal = Modal.abrir('Cámara GPS verificada · Entrada', `
         <div class="timemark-modal">
           <div class="timemark-visor" id="tm-visor">
-            <video id="tm-video" playsinline autoplay muted></video>
+            <video id="tm-video" playsinline autoplay muted poster="${POSTER_VACIO}"></video>
             <img id="tm-captura" class="oculto" alt="Vista previa de foto sellada">
             <div class="timemark-controles-top">
               <span class="timemark-badge-verificado">✔ Hora y GPS verificados</span>
@@ -420,6 +421,11 @@ const Marcacion = (() => {
           </div>
 
           <div class="mensaje mensaje-error oculto" id="tm-error" role="alert"></div>
+          <div class="acciones oculto" id="tm-acciones-recuperar-camara" style="justify-content:flex-start;margin-top:6px">
+            <button type="button" class="btn btn-secundario btn-chico" id="tm-reintentar-camara">🔄 Reintentar cámara en vivo</button>
+            <label class="btn btn-contorno btn-chico" for="tm-archivo-camara" style="cursor:pointer;margin:0">📷 Usar cámara del teléfono</label>
+            <input id="tm-archivo-camara" type="file" accept="image/*" capture="environment" class="oculto">
+          </div>
 
           <div class="acciones timemark-acciones" id="tm-acciones-vivo">
             <button type="button" class="btn btn-enlace btn-chico" id="tm-sin-foto">Marcar sin foto (equipo sin cámara)</button>
@@ -474,53 +480,113 @@ const Marcacion = (() => {
       });
 
       const iniciarCamara = async () => {
-        if (flujo) flujo.getTracks().forEach((p) => p.stop());
+        if (flujo) {
+          flujo.getTracks().forEach((p) => p.stop());
+          flujo = null;
+        }
         cajaError.classList.add('oculto');
+        const barraRec = modal.querySelector('#tm-acciones-recuperar-camara');
+        if (barraRec) barraRec.classList.add('oculto');
         try {
-          flujo = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: modoCamara }, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false,
-          });
+          try {
+            flujo = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: modoCamara }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              audio: false,
+            });
+          } catch (primerError) {
+            flujo = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+          if (resuelto) {
+            flujo.getTracks().forEach((p) => p.stop());
+            return false;
+          }
           video.srcObject = flujo;
           video.classList.toggle('espejo', modoCamara === 'user');
           await video.play();
           modal.querySelector('#tm-disparar').disabled = false;
+          return true;
         } catch (e) {
           modal.querySelector('#tm-disparar').disabled = true;
-          cajaError.textContent = 'No se pudo acceder a la cámara en este dispositivo. Activa el permiso de cámara o usa «Marcar sin foto».';
+          cajaError.textContent = 'No se pudo iniciar la cámara en vivo. Pulsa «Reintentar cámara», «Usar cámara del teléfono» o «Marcar sin foto».';
           cajaError.classList.remove('oculto');
+          if (barraRec) barraRec.classList.remove('oculto');
+          return false;
         }
       };
 
-      // Obtener GPS + dirección + mini-mapa en paralelo con la cámara
-      ubicacionActual().then(async (pos) => {
-        if (resuelto) return;
-        ubicacion = pos;
-        if (!pos) {
-          modal.querySelector('#tm-dir').textContent = '⚠ Ubicación GPS sin permiso (quedará por confirmar)';
-          modal.querySelector('#tm-coords').textContent = 'Coordenadas: no disponibles';
-          return;
+      const iniciarGps = () => {
+        ubicacionActual().then(async (pos) => {
+          if (resuelto) return;
+          ubicacion = pos;
+          if (!pos) {
+            modal.querySelector('#tm-dir').textContent = '⚠ Ubicación GPS sin permiso (quedará por confirmar)';
+            modal.querySelector('#tm-coords').textContent = 'Coordenadas: no disponibles';
+            return;
+          }
+          modal.querySelector('#tm-coords').textContent = 'Coordenadas: ' + formatearCoord(pos);
+          const [dir, tile] = await Promise.all([resolverDireccion(pos), cargarMosaicoMapa(pos)]);
+          if (resuelto) return;
+          direccion = dir || obraNombre;
+          mosaico = tile;
+          modal.querySelector('#tm-dir').textContent = '📍 ' + direccion;
+          if (tile && tile.img) {
+            const box = modal.querySelector('#tm-mapa-box');
+            box.style.backgroundImage = `url("${tile.img.src}")`;
+            box.style.backgroundSize = 'cover';
+          }
+        });
+      };
+
+      // Secuenciar cámara -> GPS para que Android/iOS nunca colisionen dos diálogos de permiso a la vez
+      (async () => {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          await iniciarCamara();
+        } else {
+          modal.querySelector('#tm-disparar').disabled = true;
+          cajaError.textContent = 'Usa «Usar cámara del teléfono» para tomar tu foto verificada o continúa con «Marcar sin foto».';
+          cajaError.classList.remove('oculto');
+          modal.querySelector('#tm-acciones-recuperar-camara').classList.remove('oculto');
         }
-        modal.querySelector('#tm-coords').textContent = 'Coordenadas: ' + formatearCoord(pos);
-        const [dir, tile] = await Promise.all([resolverDireccion(pos), cargarMosaicoMapa(pos)]);
-        if (resuelto) return;
-        direccion = dir || obraNombre;
-        mosaico = tile;
-        modal.querySelector('#tm-dir').textContent = '📍 ' + direccion;
-        if (tile && tile.img) {
-          const box = modal.querySelector('#tm-mapa-box');
-          box.style.backgroundImage = `url("${tile.img.src}")`;
-          box.style.backgroundSize = 'cover';
-        }
+        if (!resuelto) iniciarGps();
+      })();
+
+      modal.querySelector('#tm-reintentar-camara').addEventListener('click', () => {
+        iniciarCamara();
       });
 
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        iniciarCamara();
-      } else {
-        modal.querySelector('#tm-disparar').disabled = true;
-        cajaError.textContent = 'Este navegador no soporta cámara en vivo. Puedes continuar con «Marcar sin foto».';
-        cajaError.classList.remove('oculto');
-      }
+      modal.querySelector('#tm-archivo-camara').addEventListener('change', async (ev) => {
+        const archivo = ev.target.files && ev.target.files[0];
+        if (!archivo) return;
+        try {
+          const bmp = await createImageBitmap(archivo);
+          const lienzo = estamparTimemark(bmp, {
+            espejo: false,
+            ubicacion,
+            direccion: direccion || (ubicacion ? formatearCoord(ubicacion) : 'Ubicación no disponible'),
+            mosaico,
+            epochMs: Date.now() + desfaseServidor,
+            zonaId: zonaServidor,
+            obraNombre,
+            trabajadorNombre,
+            empresaNombre,
+            nota: inputNota.value.trim(),
+            plantilla,
+          });
+          const blob = await new Promise((r) => lienzo.toBlob(r, 'image/jpeg', 0.84));
+          fotoDataUrl = await Adjuntos.aBase64(blob);
+          imgCaptura.src = fotoDataUrl;
+          imgCaptura.classList.remove('oculto');
+          video.classList.add('oculto');
+          hud.classList.add('oculto');
+          cajaError.classList.add('oculto');
+          modal.querySelector('#tm-acciones-recuperar-camara').classList.add('oculto');
+          modal.querySelector('#tm-acciones-vivo').classList.add('oculto');
+          modal.querySelector('#tm-acciones-confirmar').classList.remove('oculto');
+        } catch (err) {
+          aviso('No se pudo procesar la foto tomada.', 'error');
+        }
+        ev.target.value = '';
+      });
 
       modal.querySelector('#tm-girar-btn').addEventListener('click', () => {
         modoCamara = modoCamara === 'user' ? 'environment' : 'user';

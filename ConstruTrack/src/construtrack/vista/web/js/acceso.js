@@ -27,8 +27,7 @@ function marcoAcceso(contenido, opciones = {}) {
         ${contenido}
         <div class="acceso-pie">
           <div class="acceso-pie-enlaces">
-            <a href="index.html">Sitio web</a>
-            <span aria-hidden="true">·</span>
+            ${typeof window !== 'undefined' && window.ConstruTrackAndroid ? '' : '<a href="index.html">Sitio web</a><span aria-hidden="true">·</span>'}
             <button type="button" class="btn-texto-pie" data-abrir-tutorial>Tutorial</button>
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-soporte>Soporte</button>
