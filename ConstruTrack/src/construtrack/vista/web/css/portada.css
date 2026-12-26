@@ -1115,6 +1115,18 @@ a.lp-tarjeta-contacto:hover {
 }
 .lp-pie-final strong { color: #FFFFFF; }
 .lp-pie-final a { color: #E07A1F; font-weight: 600; }
+.lp-btn-legal {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #CBD5E1;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s;
+}
+.lp-btn-legal:hover { color: #E07A1F; text-decoration: underline; }
+.lp-btn-legal-acento { color: #E07A1F; font-weight: 600; }
 
 .lp-hero-apk { margin-top: 16px; display: flex; justify-content: center; }
 .lp-btn-apk {

@@ -196,39 +196,39 @@ function renderSelectorEmpresa(u) {
       <span class="selector-empresa-flecha" aria-hidden="true">▾</span>
     </summary>
     <div class="selector-empresa-menu" role="menu" aria-label="Selector de empresas">
-      <div class="meta-switcher-cabecera">
+      <div class="ct-switcher-cabecera">
         <div>
-          <div class="meta-switcher-titulo">Cambiar de empresa</div>
-          <div class="meta-switcher-subtitulo">${esc(subtituloCuenta)}</div>
+          <div class="ct-switcher-titulo">Cambiar de empresa</div>
+          <div class="ct-switcher-subtitulo">${esc(subtituloCuenta)}</div>
         </div>
-        <span class="meta-switcher-contador">${empresas.length} ${empresas.length === 1 ? 'empresa' : 'empresas'}</span>
+        <span class="ct-switcher-contador">${empresas.length} ${empresas.length === 1 ? 'empresa' : 'empresas'}</span>
       </div>
-      <div class="meta-switcher-lista">
+      <div class="ct-switcher-lista">
         ${empresas.map((e) => {
           const esActual = Boolean(e.actual || e.nombre === u.empresa);
           const sublinea = e.puesto ? `${e.puesto} · ${e.rol}` : e.rol;
           return `<button type="button" class="selector-empresa-opcion${esActual ? ' activa' : ''}"
             data-cambiar-empresa="${esc(e.nombre)}" role="menuitem">
-            <span class="meta-empresa-avatar${esActual ? ' activa' : ''}" aria-hidden="true">${esc(inicialesEmpresa(e.nombre))}</span>
-            <span class="meta-empresa-info">
-              <strong class="meta-empresa-nombre">${esc(e.nombre)}</strong>
-              <span class="meta-empresa-puesto">${esc(sublinea)}</span>
+            <span class="ct-empresa-avatar${esActual ? ' activa' : ''}" aria-hidden="true">${esc(inicialesEmpresa(e.nombre))}</span>
+            <span class="ct-empresa-info">
+              <strong class="ct-empresa-nombre">${esc(e.nombre)}</strong>
+              <span class="ct-empresa-puesto">${esc(sublinea)}</span>
             </span>
-            <span class="meta-empresa-estado">
+            <span class="ct-empresa-estado">
               ${esActual
                 ? '<span class="selector-empresa-marca" aria-label="Empresa activa">✓</span>'
-                : '<span class="meta-ingresar">Ingresar →</span>'}
+                : '<span class="ct-ingresar">Ingresar →</span>'}
             </span>
           </button>`;
         }).join('')}
       </div>
       ${Api.esDemo() ? '' : `<div class="selector-empresa-acciones">
         <button type="button" class="selector-empresa-accion" id="btn-crear-otra">
-          <span class="meta-accion-icono" aria-hidden="true">＋</span>
+          <span class="ct-accion-icono" aria-hidden="true">＋</span>
           <span>Crear nueva empresa</span>
         </button>
         <button type="button" class="selector-empresa-accion" id="btn-unirse-otra">
-          <span class="meta-accion-icono" aria-hidden="true">🔑</span>
+          <span class="ct-accion-icono" aria-hidden="true">🔑</span>
           <span>Unirme con código de invitación</span>
         </button>
       </div>`}
@@ -422,7 +422,7 @@ function dibujarApp(vista) {
         <div class="lateral-acciones-movil">
           <button type="button" class="btn btn-contorno btn-chico btn-bloque" id="abrir-guia-lateral">🎓 Ver tutorial de uso</button>
         </div>
-        <div class="firma-lateral">ConstruTrack <strong>v${esc(CONFIG.version || '3.0.3')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.5')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;
@@ -439,6 +439,13 @@ function dibujarApp(vista) {
       cerrarMenuLateralMovil();
     });
   });
+  const btnLegalLateral = $('#abrir-legal-lateral');
+  if (btnLegalLateral && typeof Legal !== 'undefined') {
+    btnLegalLateral.addEventListener('click', () => {
+      cerrarMenuLateralMovil();
+      Legal.abrir('terminos');
+    });
+  }
   const btnGuiaLateral = $('#abrir-guia-lateral');
   if (btnGuiaLateral && typeof Tutorial !== 'undefined') {
     btnGuiaLateral.addEventListener('click', () => {
@@ -461,7 +468,7 @@ function dibujarApp(vista) {
         return;
       }
       btn.disabled = true;
-      const estadoEtiqueta = btn.querySelector('.meta-ingresar');
+      const estadoEtiqueta = btn.querySelector('.ct-ingresar');
       if (estadoEtiqueta) estadoEtiqueta.textContent = 'Entrando…';
       try {
         const respuesta = await Api.cambiarEmpresa(destino);

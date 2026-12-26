@@ -181,6 +181,11 @@ function animarCifrasPortada() {
 }());
 
 ChatUI.montar({ usuario: () => null, alCambiar: () => {} });
+document.querySelectorAll('[data-abrir-legal]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (typeof Legal !== 'undefined') Legal.abrir(btn.dataset.abrirLegal || 'terminos');
+  });
+});
 const btnArqui = $('#lp-abrir-arqui');
 if (btnArqui) {
   btnArqui.addEventListener('click', () => {

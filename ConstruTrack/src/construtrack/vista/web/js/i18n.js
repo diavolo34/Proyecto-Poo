@@ -273,7 +273,7 @@ const Idioma = (() => {
     ['Escanéalo con el celular para marcar la entrada o la salida. Cambia cada 30 segundos.', 'Scan with your phone to clock in or out. Refreshes every 30 seconds.', 'Escaneie com o celular para registrar entrada ou saída. Muda a cada 30 segundos.'],
     ['¿No pueden escanear? Que escriban estos 6 dígitos en «Asistencia».', 'Cannot scan? Enter these 6 digits under “Attendance”.', 'Não conseguem escanear? Digite estes 6 dígitos em «Presença».'],
 
-    // Cámara GPS Timemark y QR en marcacion.js
+    // Cámara GPS verificada y QR en marcacion.js
     ['Cámara GPS verificada · Entrada', 'Verified GPS Camera · Clock-in', 'Câmera GPS verificada · Entrada'],
     ['Vista previa de foto sellada', 'Stamped photo preview', 'Prévia da foto carimbada'],
     ['✔ Hora y GPS verificados', '✔ Time & GPS verified', '✔ Hora e GPS verificados'],
@@ -288,7 +288,12 @@ const Idioma = (() => {
     ['Coordenadas: no disponibles', 'Coordinates: unavailable', 'Coordenadas: indisponíveis'],
     ['GPS no disponible', 'GPS unavailable', 'GPS indisponível'],
     ['Ubicación no disponible', 'Location unavailable', 'Localização indisponível'],
-    ['Capas del sello (estilo Timemark)', 'Stamp layers (Timemark style)', 'Camadas do carimbo (estilo Timemark)'],
+    ['Capas del sello de verificación', 'Verification stamp layers', 'Camadas do selo de verificação'],
+    ['Términos y privacidad', 'Terms & privacy', 'Termos e privacidade'],
+    ['Términos de Uso y la Política de Privacidad', 'Terms of Use and Privacy Policy', 'Termos de Uso e Política de Privacidade'],
+    ['Términos de Uso', 'Terms of Use', 'Termos de Uso'],
+    ['Privacidad, GPS y Cámara', 'Privacy, GPS & Camera', 'Privacidade, GPS e Câmera'],
+    ['Propiedad Intelectual y Licencias', 'Intellectual Property & Licenses', 'Propriedade Intelectual e Licenças'],
     ['Mini-mapa GPS', 'GPS mini-map', 'Minimapa GPS'],
     ['Hora y fecha oficial', 'Official time & date', 'Hora e data oficiais'],
     ['Dirección postal', 'Street address', 'Endereço postal'],
@@ -2143,7 +2148,7 @@ const Idioma = (() => {
       || el.classList.contains('avatar')
       || el.classList.contains('perfil-empresa-avatar')
       || el.classList.contains('selector-empresa-avatar')
-      || el.classList.contains('meta-empresa-avatar')
+      || el.classList.contains('ct-empresa-avatar')
     )) return true;
     return Boolean(el.closest && el.closest('[data-no-i18n="1"], [data-i18n-menu="1"], code, script, style, textarea, svg'));
   }

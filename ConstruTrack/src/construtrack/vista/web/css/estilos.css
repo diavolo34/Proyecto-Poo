@@ -393,17 +393,17 @@ tbody tr:hover { background: #fafbfc; }
   animation: aparecerMenu .16s ease-out;
 }
 @keyframes aparecerMenu { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.meta-switcher-cabecera {
+.ct-switcher-cabecera {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
   padding: 2px 6px 10px; border-bottom: 1px solid var(--borde); margin-bottom: 8px;
 }
-.meta-switcher-titulo { font-size: 15px; font-weight: 800; color: var(--texto); }
-.meta-switcher-subtitulo { font-size: 12px; color: var(--texto-suave); margin-top: 2px; word-break: break-word; }
-.meta-switcher-contador {
+.ct-switcher-titulo { font-size: 15px; font-weight: 800; color: var(--texto); }
+.ct-switcher-subtitulo { font-size: 12px; color: var(--texto-suave); margin-top: 2px; word-break: break-word; }
+.ct-switcher-contador {
   flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--azul); background: var(--azul-suave);
   padding: 3px 8px; border-radius: 999px;
 }
-.meta-switcher-lista { display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
+.ct-switcher-lista { display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow-y: auto; }
 .selector-empresa-opcion {
   width: 100%; display: flex; align-items: center; gap: 11px;
   text-align: left; font: inherit; background: none; border: 1px solid transparent; border-radius: 12px; padding: 9px 10px;
@@ -411,36 +411,36 @@ tbody tr:hover { background: #fafbfc; }
 }
 .selector-empresa-opcion:hover { background: var(--fondo); border-color: var(--borde); }
 .selector-empresa-opcion.activa { background: var(--acento-suave); border-color: rgba(224, 122, 31, .35); }
-.meta-empresa-avatar {
+.ct-empresa-avatar {
   width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
   background: var(--azul-suave); color: var(--azul);
   display: grid; place-items: center; font-weight: 800; font-size: 14px;
 }
-.meta-empresa-avatar.activa { background: linear-gradient(135deg, var(--acento), var(--acento-oscuro)); color: #fff; }
-.meta-empresa-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.meta-empresa-nombre { font-size: 14px; font-weight: 700; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta-empresa-puesto { font-size: 12.5px; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta-empresa-estado { flex-shrink: 0; display: flex; align-items: center; }
+.ct-empresa-avatar.activa { background: linear-gradient(135deg, var(--acento), var(--acento-oscuro)); color: #fff; }
+.ct-empresa-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ct-empresa-nombre { font-size: 14px; font-weight: 700; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-empresa-puesto { font-size: 12.5px; color: var(--texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-empresa-estado { flex-shrink: 0; display: flex; align-items: center; }
 .selector-empresa-marca {
   width: 24px; height: 24px; border-radius: 50%; background: var(--acento); color: #fff;
   display: grid; place-items: center; font-size: 13px; font-weight: 800;
 }
-.meta-ingresar {
+.ct-ingresar {
   font-size: 12px; font-weight: 700; color: var(--azul); background: var(--azul-suave);
   padding: 4px 9px; border-radius: 999px; transition: background .15s, color .15s;
 }
-.selector-empresa-opcion:hover .meta-ingresar { background: var(--azul); color: #fff; }
+.selector-empresa-opcion:hover .ct-ingresar { background: var(--azul); color: #fff; }
 .selector-empresa-acciones { border-top: 1px solid var(--borde); margin-top: 8px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .selector-empresa-accion {
   width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 13.5px; font-weight: 600;
   color: var(--texto); background: none; border: 0; border-radius: 10px; padding: 8px 10px; cursor: pointer; transition: background .15s;
 }
 .selector-empresa-accion:hover { background: var(--acento-suave); color: var(--acento-oscuro); }
-.meta-accion-icono {
+.ct-accion-icono {
   width: 30px; height: 30px; border-radius: 50%; background: var(--gris-suave); color: var(--azul);
   display: grid; place-items: center; font-size: 14px; flex-shrink: 0;
 }
-.selector-empresa-accion:hover .meta-accion-icono { background: var(--acento); color: #fff; }
+.selector-empresa-accion:hover .ct-accion-icono { background: var(--acento); color: #fff; }
 .tarjeta-peligro { border-color: #FCA5A5; border-left: 4px solid var(--rojo); background: #FFFDFD; }
 .tarjeta-peligro h2 { color: var(--rojo); }
 .barra-superior .espacio { flex: 1; min-width: 4px; }
@@ -825,72 +825,72 @@ fieldset.control-obra legend { font-weight: 700; padding: 0 6px; }
 .acciones-integrante { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .tarjeta-area .fila-agregar { margin: 0 0 8px; }
 
-/* Cámara GPS Verificada estilo Timemark */
-.timemark-modal { display: flex; flex-direction: column; }
-.timemark-visor {
+/* Cámara GPS Verificada de ConstruTrack */
+.sello-gps-modal { display: flex; flex-direction: column; }
+.sello-gps-visor {
   position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 56vh;
   background: #0F172A; border-radius: 12px; overflow: hidden; border: 2px solid var(--borde);
 }
-@media (max-width: 600px) { .timemark-visor { aspect-ratio: 3 / 4; max-height: 62vh; } }
-.timemark-visor video, .timemark-visor img {
+@media (max-width: 600px) { .sello-gps-visor { aspect-ratio: 3 / 4; max-height: 62vh; } }
+.sello-gps-visor video, .sello-gps-visor img {
   width: 100%; height: 100%; object-fit: cover; display: block;
 }
-.timemark-visor video::-webkit-media-controls,
-.timemark-visor video::-webkit-media-controls-enclosure,
-.timemark-visor video::-webkit-media-controls-panel,
-.timemark-visor video::-webkit-media-controls-play-button,
-.timemark-visor video::-webkit-media-controls-start-playback-button {
+.sello-gps-visor video::-webkit-media-controls,
+.sello-gps-visor video::-webkit-media-controls-enclosure,
+.sello-gps-visor video::-webkit-media-controls-panel,
+.sello-gps-visor video::-webkit-media-controls-play-button,
+.sello-gps-visor video::-webkit-media-controls-start-playback-button {
   display: none !important;
   -webkit-appearance: none;
   opacity: 0 !important;
 }
-.timemark-visor video.espejo { transform: scaleX(-1); }
-.timemark-controles-top {
+.sello-gps-visor video.espejo { transform: scaleX(-1); }
+.sello-gps-controles-top {
   position: absolute; top: 10px; left: 10px; right: 10px; z-index: 4;
   display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
 }
-.timemark-badge-verificado {
+.sello-gps-badge-verificado {
   background: rgba(15, 23, 42, .75); color: #F8FAFC; font-size: 12px; font-weight: 700;
   padding: 5px 10px; border-radius: 20px; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(4px);
 }
-.timemark-btn-icono {
+.sello-gps-btn-icono {
   background: rgba(15, 23, 42, .75); color: #fff; border: 1px solid rgba(255,255,255,.25);
   border-radius: 20px; padding: 5px 11px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
 }
-.timemark-btn-icono:hover { background: var(--azul); }
-.timemark-hud {
+.sello-gps-btn-icono:hover { background: var(--azul); }
+.sello-gps-hud {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
   padding: 28px 14px 12px;
   background: linear-gradient(to top, rgba(15, 23, 42, .9) 0%, rgba(15, 23, 42, .52) 60%, transparent 100%);
   color: #fff; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; pointer-events: none;
 }
-.timemark-hud-texto { min-width: 0; flex: 1; text-shadow: 0 1px 4px rgba(0,0,0,.85); }
-.timemark-hud-titulo { font-size: 17px; font-weight: 800; line-height: 1.2; }
-.timemark-hud-subtitulo { font-size: 13px; font-weight: 600; color: #E2E8F0; margin-bottom: 2px; }
-.timemark-hud-nota { font-size: 14px; font-weight: 700; color: #FDE68A; margin-bottom: 4px; }
-.timemark-hud-tiempo { display: flex; align-items: center; gap: 7px; margin: 4px 0; }
-.timemark-hora { font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -.5px; }
-.timemark-ampm { font-size: 12px; font-weight: 700; align-self: flex-start; margin-top: 3px; }
-.timemark-divisor { width: 3px; height: 28px; background: var(--acento); border-radius: 2px; }
-.timemark-fecha { display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.2; }
-.timemark-fecha small { color: #CBD5E1; font-size: 11.5px; }
-.timemark-hud-dir { font-size: 12.5px; color: #F8FAFC; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.timemark-hud-coords {
+.sello-gps-hud-texto { min-width: 0; flex: 1; text-shadow: 0 1px 4px rgba(0,0,0,.85); }
+.sello-gps-hud-titulo { font-size: 17px; font-weight: 800; line-height: 1.2; }
+.sello-gps-hud-subtitulo { font-size: 13px; font-weight: 600; color: #E2E8F0; margin-bottom: 2px; }
+.sello-gps-hud-nota { font-size: 14px; font-weight: 700; color: #FDE68A; margin-bottom: 4px; }
+.sello-gps-hud-tiempo { display: flex; align-items: center; gap: 7px; margin: 4px 0; }
+.sello-gps-hora { font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -.5px; }
+.sello-gps-ampm { font-size: 12px; font-weight: 700; align-self: flex-start; margin-top: 3px; }
+.sello-gps-divisor { width: 3px; height: 28px; background: var(--acento); border-radius: 2px; }
+.sello-gps-fecha { display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.2; }
+.sello-gps-fecha small { color: #CBD5E1; font-size: 11.5px; }
+.sello-gps-hud-dir { font-size: 12.5px; color: #F8FAFC; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sello-gps-hud-coords {
   display: inline-block; font-size: 11.5px; font-weight: 600; background: rgba(15, 23, 42, .72);
   border: 1px solid rgba(226, 232, 240, .25); padding: 3px 8px; border-radius: 6px; color: #E2E8F0;
 }
-.timemark-hud-mapa {
+.sello-gps-hud-mapa {
   width: 82px; height: 82px; flex: none; border-radius: 10px; border: 2px solid rgba(255,255,255,.85);
   background: var(--azul); position: relative; display: grid; place-items: center; overflow: hidden;
 }
-.timemark-pin {
+.sello-gps-pin {
   width: 12px; height: 12px; border-radius: 50%; background: var(--acento); border: 2px solid #fff;
   box-shadow: 0 0 0 6px rgba(224, 122, 31, .32);
 }
-.timemark-panel-plantilla {
+.sello-gps-panel-plantilla {
   margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--fondo); border: 1px solid var(--borde); font-size: 13px;
 }
-.timemark-acciones { justify-content: space-between; align-items: center; }
+.sello-gps-acciones { justify-content: space-between; align-items: center; }
 .ficha-evidencia-gps {
   margin-top: 10px; padding: 10px 14px; background: var(--fondo); border: 1px solid var(--borde);
   border-radius: 8px; font-size: 13.5px; display: grid; gap: 4px;
@@ -945,7 +945,19 @@ fieldset.control-obra legend { font-weight: 700; padding: 0 6px; }
 .mapa-ctrl:hover { background: var(--acento-suave); color: var(--acento-oscuro); }
 .mapa-atribucion {
   position: absolute; left: 8px; bottom: 6px; z-index: 4; font-size: 10.5px; color: #334155;
-  background: rgba(255,255,255,.82); padding: 1px 6px; border-radius: 4px; pointer-events: none;
+  background: rgba(255,255,255,.88); padding: 1px 6px; border-radius: 4px; pointer-events: auto;
+}
+.mapa-atribucion a { color: #1E4E79; text-decoration: none; font-weight: 600; }
+.mapa-atribucion a:hover { text-decoration: underline; }
+.legal-cuerpo h3 { font-size: 15px; margin: 12px 0 4px; color: var(--texto); }
+.legal-cuerpo h3:first-child { margin-top: 4px; }
+.consentimiento-legal {
+  display: flex; align-items: flex-start; gap: 9px; font-size: 12.8px; line-height: 1.42;
+  padding: 10px 12px; border-radius: 10px; background: rgba(30, 78, 121, .06);
+  border: 1px solid var(--borde); margin: 4px 0 12px; color: var(--texto);
+}
+.consentimiento-legal input[type="checkbox"] {
+  width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: var(--acento);
 }
 .mapa-estado-barra {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px;

@@ -1,5 +1,5 @@
 const CONFIG = {
-  version: '3.0.4',
+  version: '3.0.5',
   apiRemota: 'https://construtrack-api.onrender.com',
 
   sitiosEstaticos: ['netlify.app', 'github.io'],

@@ -89,7 +89,7 @@ const MapaSelector = (() => {
           <button type="button" class="mapa-ctrl" data-zoom="1" aria-label="Acercar mapa">+</button>
           <button type="button" class="mapa-ctrl" data-zoom="-1" aria-label="Alejar mapa">−</button>
         </div>
-        <div class="mapa-atribucion">© OpenStreetMap</div>
+        <div class="mapa-atribucion"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
       </div>`;
 
     const visor = contenedor.querySelector('.mapa-visor');

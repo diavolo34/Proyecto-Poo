@@ -609,12 +609,12 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.4");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.5");
 
         SharedPreferences prefs = preferencias();
-        if (prefs.getInt("apk_build", 0) < 304) {
+        if (prefs.getInt("apk_build", 0) < 305) {
             webView.clearCache(true);
-            prefs.edit().putInt("apk_build", 304).apply();
+            prefs.edit().putInt("apk_build", 305).apply();
         }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
@@ -958,7 +958,7 @@ public class MainActivity extends Activity {
                 + "<h1>Sin conexión a internet</h1>"
                 + "<p>ConstruTrack se reconectará automáticamente apenas regrese la señal móvil o Wi-Fi.</p>"
                 + "<a href='construtrack://reintentar'>Reintentar conexión ahora</a>"
-                + "<small>ConstruTrack v3.0.4 · Creado por AteStackDev</small>"
+                + "<small>ConstruTrack v3.0.5 · Creado por AteStackDev</small>"
                 + "</div></body></html>";
         webView.loadDataWithBaseURL("https://construtrackfm.netlify.app/", html, "text/html", "UTF-8", null);
     }
@@ -1137,7 +1137,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() {
-            return "3.0.4";
+            return "3.0.5";
         }
 
         @JavascriptInterface

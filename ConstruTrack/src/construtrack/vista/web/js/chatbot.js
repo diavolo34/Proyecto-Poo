@@ -169,7 +169,7 @@ class Chatbot {
     }
 
     // Foto GPS / Cámara / QR
-    if (tiene('foto', 'camara', 'ubicacion', 'gps', 'timemark', 'qr')) {
+    if (tiene('foto', 'camara', 'ubicacion', 'gps', 'evidencia', 'sello', 'qr')) {
       return respuestaArqui(
         'Al marcar tu entrada, ConstruTrack toma una foto en vivo sellada con la hora oficial, coordenadas GPS y dirección del sitio (y valida el código QR dinámico si el proyecto lo exige). En tu historial puedes abrir «📍 Ver en el mapa» y «📷 Ver foto».',
         usuario ? [{ etiqueta: '⏱ Ir a Asistencia', accion: 'ir:#asistencia' }] : [{ etiqueta: '🎓 Ver tutorial', accion: 'tutorial' }]
@@ -280,6 +280,12 @@ class Chatbot {
     }
     if (tiene('seguridad', 'casco', 'epp', 'botas', 'chaleco')) {
       return respuestaArqui('En obra es obligatorio portar casco, botas de seguridad y chaleco reflectivo (EPP). El gerente puede registrar la entrega de dotación en «Inventario».');
+    }
+    if (tiene('terminos', 'privacidad', 'derechos de autor', 'copyright', 'legal', 'licencias')) {
+      return respuestaArqui(
+        'ConstruTrack es propiedad intelectual de AteStackDev (© 2026). La ubicación GPS y la cámara se utilizan únicamente en el acto puntual de marcación, la biometría se procesa localmente en tu dispositivo y cumplimos con las licencias abiertas BSD-2-Clause y ODbL (© OpenStreetMap contributors).',
+        [{ etiqueta: '⚖ Ver Términos, Privacidad y Licencias', accion: 'legal' }]
+      );
     }
     if (tiene('contacto', 'telefono', 'direccion', 'soporte', 'creador', 'atestackdev', 'quien creo', 'ayuda humana')) {
       return respuestaArqui(
@@ -611,6 +617,11 @@ const ChatUI = {
     if (codigo === 'soporte') {
       this.cerrar();
       if (typeof Soporte !== 'undefined') Soporte.abrir();
+      return;
+    }
+    if (codigo === 'legal') {
+      this.cerrar();
+      if (typeof Legal !== 'undefined') Legal.abrir('terminos');
       return;
     }
     if (codigo === 'selector-empresa') {

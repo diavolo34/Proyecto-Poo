@@ -82,7 +82,7 @@ class DescargaApkTest {
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/version.json")).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, verJson.statusCode());
-            assertTrue(verJson.body().contains("\"3.0.4\""));
+            assertTrue(verJson.body().contains("\"3.0.5\""));
 
             HttpResponse<String> assetLinks = cliente.send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/.well-known/assetlinks.json")).GET().build(),
@@ -91,10 +91,25 @@ class DescargaApkTest {
             assertTrue(assetLinks.body().contains("com.atestackdev.construtrack"));
 
             HttpResponse<String> i18nJs = cliente.send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/i18n.js?v=3.0.4")).GET().build(),
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/i18n.js?v=3.0.5")).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, i18nJs.statusCode());
             assertTrue(i18nJs.body().contains("Idioma"));
+
+            HttpResponse<String> legalJs = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/legal.js?v=3.0.5")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, legalJs.statusCode());
+            assertTrue(legalJs.body().contains("OpenStreetMap contributors"));
+            assertTrue(legalJs.body().contains("BSD-2-Clause"));
+            assertTrue(legalJs.body().contains("AteStackDev"));
+
+            HttpResponse<String> marcacionJs = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/marcacion.js?v=3.0.5")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, marcacionJs.statusCode());
+            assertFalse(marcacionJs.body().toLowerCase().contains("timemark"),
+                    "No deben existir referencias a marcas de terceros en el módulo de marcación");
         } finally {
             servidor.stop(0);
         }

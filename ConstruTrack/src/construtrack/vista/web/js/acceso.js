@@ -31,8 +31,10 @@ function marcoAcceso(contenido, opciones = {}) {
             <button type="button" class="btn-texto-pie" data-abrir-tutorial>Tutorial</button>
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-soporte>Soporte</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" class="btn-texto-pie" data-abrir-legal>Términos y privacidad</button>
           </div>
-          <div class="pequeno suave" style="margin-top:8px">ConstruTrack <strong>v${esc(CONFIG.version || '3.0.3')}</strong> · Creado por <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.5')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
         </div>
       </main>
       <div class="acceso-indicadores" aria-hidden="true">
@@ -49,6 +51,9 @@ function marcoAcceso(contenido, opciones = {}) {
   }));
   document.querySelectorAll('[data-abrir-tutorial]').forEach((b) => b.addEventListener('click', () => {
     if (typeof Tutorial !== 'undefined') Tutorial.abrirModalBienvenida();
+  }));
+  document.querySelectorAll('[data-abrir-legal]').forEach((b) => b.addEventListener('click', () => {
+    if (typeof Legal !== 'undefined') Legal.abrir('terminos');
   }));
 
   const slides = [...document.querySelectorAll('.acceso-slide')];
@@ -555,12 +560,23 @@ function pantallaRegistro(parametros) {
           <span class="ayuda">Mínimo 8 caracteres, con letras y números.</span></div>
         <div class="campo"><label for="confirmacion">Repite la clave *</label><input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password" required></div>
       </div>
+      <label class="consentimiento-legal" for="acepto-terminos">
+        <input id="acepto-terminos" type="checkbox" required>
+        <span>He leído y acepto los <button type="button" class="btn-texto-pie" data-ver-terminos>Términos de Uso y la Política de Privacidad</button>, incluyendo el uso puntual de cámara y ubicación GPS al registrar asistencia laboral.</span>
+      </label>
       <div class="mensaje mensaje-error oculto" role="alert"></div>
       <button class="btn btn-primario btn-bloque" type="submit">Crear cuenta</button>
     </form>
     <div class="separador">¿Ya tienes cuenta?</div>
     <a class="btn btn-contorno btn-bloque" href="#login">Iniciar sesión</a>`);
   const formulario = $('#form-registro');
+  const btnVerTerminos = formulario.querySelector('[data-ver-terminos]');
+  if (btnVerTerminos) {
+    btnVerTerminos.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (typeof Legal !== 'undefined') Legal.abrir('privacidad');
+    });
+  }
   $('#correo').value = parametros.get('correo') || '';
   const empresa = $('#r-empresa');
   const alternarTipo = () => {
@@ -575,9 +591,16 @@ function pantallaRegistro(parametros) {
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
 
-    const faltan = [...formulario.querySelectorAll('[required]')].filter((c) => !c.value.trim());
+    const faltan = [...formulario.querySelectorAll('[required]')].filter((c) => (c.type === 'checkbox' ? !c.checked : !c.value.trim()));
     if (faltan.length) {
-      const nombres = faltan.map((c) => formulario.querySelector(`label[for="${c.id}"]`).textContent.replace(' *', '').toLowerCase());
+      if (faltan.some((c) => c.id === 'acepto-terminos') && faltan.length === 1) {
+        mostrarErrorFormulario(formulario, 'Debes aceptar los Términos de Uso y la Política de Privacidad para crear tu cuenta.');
+        $('#acepto-terminos').focus();
+        return;
+      }
+      const nombres = faltan
+        .filter((c) => c.id !== 'acepto-terminos')
+        .map((c) => formulario.querySelector(`label[for="${c.id}"]`).textContent.replace(' *', '').toLowerCase());
       mostrarErrorFormulario(formulario, 'Completa: ' + nombres.join(', ') + '.');
       faltan[0].focus();
       return;

@@ -167,7 +167,7 @@ const Marcacion = (() => {
     return lineas.slice(0, maxLineas);
   }
 
-  function estamparTimemark(fuente, opciones) {
+  function estamparSelloEvidencia(fuente, opciones) {
     const anchoOrig = fuente.videoWidth || fuente.naturalWidth || fuente.width || 1280;
     const altoOrig = fuente.videoHeight || fuente.naturalHeight || fuente.height || 720;
     const escala = Math.min(1, 1280 / Math.max(anchoOrig, altoOrig));
@@ -192,7 +192,7 @@ const Marcacion = (() => {
     const u = Math.max(1, W / 720);
     const pad = Math.round(22 * u);
 
-    // Degradado inferior oscuro para legibilidad total tipo Timemark
+    // Degradado inferior oscuro para legibilidad total del sello de evidencia
     const grad = ctx.createLinearGradient(0, H * 0.42, 0, H);
     grad.addColorStop(0, 'rgba(15, 23, 42, 0)');
     grad.addColorStop(0.55, 'rgba(15, 23, 42, 0.52)');
@@ -248,6 +248,13 @@ const Marcacion = (() => {
       ctx.lineWidth = Math.max(2, Math.round(2.2 * u));
       ctx.strokeStyle = '#FFFFFF';
       ctx.stroke();
+
+      // Atribución ODbL requerida por OpenStreetMap en mini-mapa impreso
+      ctx.font = `600 ${Math.max(8, Math.round(8.5 * u))}px system-ui, sans-serif`;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(mx, my + mapaLado - Math.round(14 * u), mapaLado, Math.round(14 * u));
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText('© OpenStreetMap', mx + Math.round(5 * u), my + mapaLado - Math.round(4 * u));
       ctx.restore();
 
       ctx.save();
@@ -306,7 +313,7 @@ const Marcacion = (() => {
       cursorY -= Math.round(4 * u);
     }
 
-    // 4. Hora grande + barra ámbar + fecha y día de la semana (idéntico al layout Timemark)
+    // 4. Hora grande + barra naranja + fecha y día de la semana
     if (opciones.plantilla.tiempo) {
       const t = partesTiempo(opciones.epochMs, opciones.zonaId);
       ctx.save();
@@ -407,39 +414,39 @@ const Marcacion = (() => {
 
       const POSTER_VACIO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
       const modal = Modal.abrir('Cámara GPS verificada · Entrada', `
-        <div class="timemark-modal">
-          <div class="timemark-visor" id="tm-visor">
+        <div class="sello-gps-modal">
+          <div class="sello-gps-visor" id="tm-visor">
             <video id="tm-video" playsinline autoplay muted poster="${POSTER_VACIO}"></video>
             <img id="tm-captura" class="oculto" alt="Vista previa de foto sellada">
-            <div class="timemark-controles-top">
-              <span class="timemark-badge-verificado">✔ Hora y GPS verificados</span>
+            <div class="sello-gps-controles-top">
+              <span class="sello-gps-badge-verificado">✔ Hora y GPS verificados</span>
               <div style="display:flex;gap:6px">
-                <button type="button" class="timemark-btn-icono" id="tm-plantilla-btn" title="Editar plantilla">⚙ Plantilla</button>
-                <button type="button" class="timemark-btn-icono" id="tm-girar-btn" title="Cambiar cámara">🔄 Cámara</button>
+                <button type="button" class="sello-gps-btn-icono" id="tm-plantilla-btn" title="Editar plantilla">⚙ Plantilla</button>
+                <button type="button" class="sello-gps-btn-icono" id="tm-girar-btn" title="Cambiar cámara">🔄 Cámara</button>
               </div>
             </div>
-            <div class="timemark-hud" id="tm-hud">
-              <div class="timemark-hud-texto">
-                <div class="timemark-hud-titulo" id="tm-hud-obra">${esc(obraNombre)}</div>
-                <div class="timemark-hud-subtitulo" id="tm-hud-persona">${esc(trabajadorNombre)}${empresaNombre ? ' · ' + esc(empresaNombre) : ''}</div>
-                <div class="timemark-hud-nota oculto" id="tm-hud-nota"></div>
-                <div class="timemark-hud-tiempo" id="tm-hud-tiempo">
-                  <span class="timemark-hora" id="tm-hora">--:--</span>
-                  <span class="timemark-ampm" id="tm-ampm"></span>
-                  <span class="timemark-divisor"></span>
-                  <span class="timemark-fecha"><strong id="tm-fecha">Cargando…</strong><small id="tm-dia"></small></span>
+            <div class="sello-gps-hud" id="tm-hud">
+              <div class="sello-gps-hud-texto">
+                <div class="sello-gps-hud-titulo" id="tm-hud-obra">${esc(obraNombre)}</div>
+                <div class="sello-gps-hud-subtitulo" id="tm-hud-persona">${esc(trabajadorNombre)}${empresaNombre ? ' · ' + esc(empresaNombre) : ''}</div>
+                <div class="sello-gps-hud-nota oculto" id="tm-hud-nota"></div>
+                <div class="sello-gps-hud-tiempo" id="tm-hud-tiempo">
+                  <span class="sello-gps-hora" id="tm-hora">--:--</span>
+                  <span class="sello-gps-ampm" id="tm-ampm"></span>
+                  <span class="sello-gps-divisor"></span>
+                  <span class="sello-gps-fecha"><strong id="tm-fecha">Cargando…</strong><small id="tm-dia"></small></span>
                 </div>
-                <div class="timemark-hud-dir" id="tm-dir">📍 Detectando dirección exacta por GPS…</div>
-                <div class="timemark-hud-coords" id="tm-coords">Coordenadas: obteniendo señal satelital…</div>
+                <div class="sello-gps-hud-dir" id="tm-dir">📍 Detectando dirección exacta por GPS…</div>
+                <div class="sello-gps-hud-coords" id="tm-coords">Coordenadas: obteniendo señal satelital…</div>
               </div>
-              <div class="timemark-hud-mapa" id="tm-mapa-box" aria-hidden="true">
-                <span class="timemark-pin"></span>
+              <div class="sello-gps-hud-mapa" id="tm-mapa-box" aria-hidden="true">
+                <span class="sello-gps-pin"></span>
               </div>
             </div>
           </div>
 
-          <div class="timemark-panel-plantilla oculto" id="tm-panel-plantilla">
-            <strong>Capas del sello (estilo Timemark)</strong>
+          <div class="sello-gps-panel-plantilla oculto" id="tm-panel-plantilla">
+            <strong>Capas del sello de verificación</strong>
             <div class="casillas" style="margin-top:6px">
               <label><input type="checkbox" data-capa="mapa" checked> Mini-mapa GPS</label>
               <label><input type="checkbox" data-capa="tiempo" checked> Hora y fecha oficial</label>
@@ -462,7 +469,7 @@ const Marcacion = (() => {
             <input id="tm-archivo-camara" type="file" accept="image/*" capture="environment" class="oculto">
           </div>
 
-          <div class="acciones timemark-acciones" id="tm-acciones-vivo">
+          <div class="acciones sello-gps-acciones" id="tm-acciones-vivo">
             <button type="button" class="btn btn-enlace btn-chico" id="tm-sin-foto">Marcar sin foto (equipo sin cámara)</button>
             <button type="button" class="btn btn-primario btn-grande" id="tm-disparar">📸 Tomar foto verificada</button>
           </div>
@@ -603,7 +610,7 @@ const Marcacion = (() => {
         if (!archivo) return;
         try {
           const bmp = await createImageBitmap(archivo);
-          const lienzo = estamparTimemark(bmp, {
+          const lienzo = estamparSelloEvidencia(bmp, {
             espejo: false,
             ubicacion,
             direccion: direccion || (ubicacion ? formatearCoord(ubicacion) : 'Ubicación no disponible'),
@@ -638,7 +645,7 @@ const Marcacion = (() => {
       });
 
       modal.querySelector('#tm-disparar').addEventListener('click', async () => {
-        const lienzo = estamparTimemark(video, {
+        const lienzo = estamparSelloEvidencia(video, {
           espejo: modoCamara === 'user',
           ubicacion,
           direccion: direccion || (ubicacion ? formatearCoord(ubicacion) : 'Ubicación no disponible'),

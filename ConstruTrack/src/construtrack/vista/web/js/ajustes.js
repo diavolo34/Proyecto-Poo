@@ -679,6 +679,13 @@ const Ajustes = (() => {
               </div>
               <button type="button" class="btn btn-contorno btn-chico" id="btn-ajustes-tutorial">Ver guía</button>
             </div>
+            <div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
+              <div class="ajuste-texto">
+                <strong>⚖️ Términos, privacidad y licencias</strong>
+                <p class="suave pequeno">Consulta el uso de GPS puntual, evidencia fotográfica, biometría local y derechos de autor de AteStackDev.</p>
+              </div>
+              <button type="button" class="btn btn-contorno btn-chico" id="btn-ajustes-legal">Ver aviso legal</button>
+            </div>
             ${window.ConstruTrackAndroid ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
               <div class="ajuste-texto">
                 <strong>📱 ConstruTrack Android · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3')}</strong>
@@ -791,6 +798,11 @@ const Ajustes = (() => {
     const btnTutAjustes = zona.querySelector('#btn-ajustes-tutorial');
     if (btnTutAjustes && typeof Tutorial !== 'undefined') {
       btnTutAjustes.addEventListener('click', () => Tutorial.abrirGuiaPanel(u));
+    }
+
+    const btnLegalAjustes = zona.querySelector('#btn-ajustes-legal');
+    if (btnLegalAjustes && typeof Legal !== 'undefined') {
+      btnLegalAjustes.addEventListener('click', () => Legal.abrir('privacidad'));
     }
 
     const btnOta = zona.querySelector('#btn-buscar-ota');
