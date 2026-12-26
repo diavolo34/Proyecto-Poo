@@ -4,12 +4,47 @@ const Marcacion = (() => {
   const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const DIAS_SEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
+  function verificarSimulacionNativa() {
+    try {
+      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.esUbicacionSimulada === 'function') {
+        return Boolean(window.ConstruTrackAndroid.esUbicacionSimulada());
+      }
+    } catch (e) { }
+    return false;
+  }
+
+  function leerGpsNativoRespaldo() {
+    try {
+      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.obtenerUbicacionNativa === 'function') {
+        const crudo = window.ConstruTrackAndroid.obtenerUbicacionNativa();
+        if (crudo) {
+          const d = JSON.parse(crudo);
+          if (typeof d.latitud === 'number' && typeof d.longitud === 'number') return d;
+        }
+      }
+    } catch (e) { }
+    return null;
+  }
+
   function ubicacionActual() {
-    if (!navigator.geolocation) return Promise.resolve(null);
+    if (verificarSimulacionNativa()) {
+      return Promise.resolve({ simulada: true });
+    }
+    const nativo = leerGpsNativoRespaldo();
+    if (nativo && nativo.simulada) {
+      return Promise.resolve({ simulada: true });
+    }
+    if (!navigator.geolocation) return Promise.resolve(nativo);
     return new Promise((resolver) => {
       navigator.geolocation.getCurrentPosition(
-        (p) => resolver({ latitud: p.coords.latitude, longitud: p.coords.longitude, precision: p.coords.accuracy }),
-        () => resolver(null),
+        (p) => {
+          if (verificarSimulacionNativa()) {
+            resolver({ simulada: true });
+            return;
+          }
+          resolver({ latitud: p.coords.latitude, longitud: p.coords.longitude, precision: p.coords.accuracy, simulada: false });
+        },
+        () => resolver(nativo),
         { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 },
       );
     });
@@ -523,6 +558,15 @@ const Marcacion = (() => {
             modal.querySelector('#tm-coords').textContent = 'Coordenadas: no disponibles';
             return;
           }
+          if (pos.simulada) {
+            modal.querySelector('#tm-dir').textContent = '⛔ Ubicación simulada (Fake GPS) detectada';
+            modal.querySelector('#tm-coords').textContent = 'Bloqueado por política antifraude';
+            modal.querySelector('#tm-disparar').disabled = true;
+            modal.querySelector('#tm-sin-foto').disabled = true;
+            cajaError.textContent = 'Se detectó una aplicación de GPS falso (ubicación simulada) en tu dispositivo. Desactívala para poder marcar asistencia.';
+            cajaError.classList.remove('oculto');
+            return;
+          }
           modal.querySelector('#tm-coords').textContent = 'Coordenadas: ' + formatearCoord(pos);
           const [dir, tile] = await Promise.all([resolverDireccion(pos), cargarMosaicoMapa(pos)]);
           if (resuelto) return;
@@ -748,9 +792,12 @@ const Marcacion = (() => {
       const evidencia = await capturarEvidenciaEntrada(usuario);
       if (!evidencia) return null;
       const ubic = evidencia.ubicacion || (await ubicacionActual());
+      if (ubic && ubic.simulada) {
+        throw new Error('Ubicación simulada (Fake GPS) detectada. Desactiva el simulador de GPS para registrar asistencia.');
+      }
       const datos = {
         codigo: codigo || null,
-        ...(ubic || {}),
+        ...(ubic ? { latitud: ubic.latitud, longitud: ubic.longitud, precision: ubic.precision } : {}),
         foto: evidencia.foto || null,
         direccion: evidencia.direccion || null,
         nota: evidencia.nota || null,
@@ -758,7 +805,10 @@ const Marcacion = (() => {
       return Api.marcarEntrada(datos);
     }
     const ubicacion = await ubicacionActual();
-    const datos = { codigo: codigo || null, ...(ubicacion || {}) };
+    if (ubicacion && ubicacion.simulada) {
+      throw new Error('Ubicación simulada (Fake GPS) detectada. Desactiva el simulador de GPS para registrar tu salida.');
+    }
+    const datos = { codigo: codigo || null, ...(ubicacion ? { latitud: ubicacion.latitud, longitud: ubicacion.longitud, precision: ubicacion.precision } : {}) };
     return Api.marcarSalida(datos);
   }
 

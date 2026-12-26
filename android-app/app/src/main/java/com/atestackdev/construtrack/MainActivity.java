@@ -3,29 +3,47 @@ package com.atestackdev.construtrack;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.app.KeyguardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.hardware.biometrics.BiometricPrompt;
+import android.location.Location;
+import android.location.LocationManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
 import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
+import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -33,8 +51,11 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -42,29 +63,45 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Executor;
 
 public class MainActivity extends Activity {
-    private static final String APP_URL = "https://construtrackfm.netlify.app/app.html";
-    private static final int REQ_PERMISOS_APP = 1001;
-    private static final int REQ_FILE_CHOOSER = 1003;
-    private static final int REQ_INITIAL_PERMS = 1004;
+    static final String HOST_WEB = "construtrackfm.netlify.app";
+    static final String HOST_API = "construtrack-api.onrender.com";
+    static final String APP_URL = "https://construtrackfm.netlify.app/app.html";
+    static final int REQ_PERMISOS_APP = 1001;
+    static final int REQ_FILE_CHOOSER = 1003;
+    static final int REQ_INITIAL_PERMS = 1004;
+    static final int REQ_KEYGUARD = 1005;
 
+    FrameLayout root;
     WebView webView;
     ProgressBar progressBar;
+    LinearLayout splashView;
+    LinearLayout bloqueoView;
     PermissionRequest pendingWebPermission;
     GeolocationPermissions.Callback pendingGeoCallback;
     String pendingGeoOrigin;
     ValueCallback<Uri[]> pendingFileCallback;
+    File archivoCamaraPendiente;
+    Uri uriCamaraPendiente;
     boolean pidiendoPermisosSistema;
+    boolean enPantallaOffline;
+    boolean desbloqueadoEnEstaSesion;
+    long ultimoSegundoPlanoMs;
+    ConnectivityManager.NetworkCallback monitorRed;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        configurarBarrasSistema();
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0F172A"));
+        root.setOnApplyWindowInsetsListener(new AplicadorInsets());
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#0F172A"));
@@ -78,22 +115,466 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(3), Gravity.TOP);
         root.addView(progressBar, pbParams);
 
+        splashView = construirSplashNativo();
+        root.addView(splashView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        bloqueoView = construirVistaBloqueoBiometrico();
+        bloqueoView.setVisibility(View.GONE);
+        root.addView(bloqueoView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
         setContentView(root);
         configurarWebView();
+        registrarMonitorRed();
+        ServicioAlertasJob.asegurarCanal(this);
+        ServicioAlertasJob.programar(this);
         solicitarNotificacionesSiAplica();
 
-        if (hayConexion()) {
-            cargarAppSinCacheHtml();
-        } else {
-            mostrarPantallaSinConexion();
+        String urlInicial = resolverUrlDesdeIntent(getIntent());
+        cargarAppPrincipal(urlInicial);
+        root.postDelayed(new TareaOcultarSplash(this), 6000L);
+
+        verificarBloqueoBiometricoAlEntrar();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String urlEnlace = resolverUrlDesdeIntent(intent);
+        if (urlEnlace != null && webView != null) {
+            cargarAppPrincipal(urlEnlace);
         }
     }
 
-    void cargarAppSinCacheHtml() {
-        Map<String, String> cabeceras = new HashMap<>();
-        cabeceras.put("Cache-Control", "no-cache");
-        cabeceras.put("Pragma", "no-cache");
-        webView.loadUrl(APP_URL, cabeceras);
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ultimoSegundoPlanoMs = System.currentTimeMillis();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (ultimoSegundoPlanoMs > 0 && System.currentTimeMillis() - ultimoSegundoPlanoMs > 180_000L) {
+            desbloqueadoEnEstaSesion = false;
+            verificarBloqueoBiometricoAlEntrar();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void configurarBarrasSistema() {
+        try {
+            Window w = getWindow();
+            if (w != null) {
+                int marino = Color.parseColor("#0F172A");
+                w.setStatusBarColor(marino);
+                w.setNavigationBarColor(marino);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    static final class AplicadorInsets implements View.OnApplyWindowInsetsListener {
+        @Override
+        @SuppressWarnings("deprecation")
+        public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+            if (insets == null) return null;
+            int top;
+            int bottom;
+            int left;
+            int right;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets barras = insets.getInsets(WindowInsets.Type.systemBars());
+                top = barras.top;
+                bottom = barras.bottom;
+                left = barras.left;
+                right = barras.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+            }
+            v.setPadding(left, top, right, bottom);
+            return insets;
+        }
+    }
+
+    private LinearLayout construirSplashNativo() {
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setGravity(Gravity.CENTER);
+        caja.setBackgroundColor(Color.parseColor("#0F172A"));
+        caja.setClickable(true);
+        int pad = dp(28);
+        caja.setPadding(pad, pad, pad, pad);
+
+        VistaEmblemaSplash icono = new VistaEmblemaSplash(this);
+        LinearLayout.LayoutParams lpIcono = new LinearLayout.LayoutParams(dp(84), dp(84));
+        lpIcono.bottomMargin = dp(16);
+        caja.addView(icono, lpIcono);
+
+        TextView titulo = new TextView(this);
+        titulo.setText("ConstruTrack");
+        titulo.setTextColor(Color.parseColor("#F8FAFC"));
+        titulo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+        titulo.setTypeface(Typeface.DEFAULT_BOLD);
+        titulo.setGravity(Gravity.CENTER);
+        caja.addView(titulo);
+
+        TextView sub = new TextView(this);
+        sub.setText("Asistencia GPS y control de proyectos · AteStackDev");
+        sub.setTextColor(Color.parseColor("#94A3B8"));
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        sub.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lpSub = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpSub.topMargin = dp(6);
+        lpSub.bottomMargin = dp(24);
+        caja.addView(sub, lpSub);
+
+        ProgressBar giro = new ProgressBar(this);
+        LinearLayout.LayoutParams lpGiro = new LinearLayout.LayoutParams(dp(32), dp(32));
+        caja.addView(giro, lpGiro);
+
+        return caja;
+    }
+
+    static final class VistaEmblemaSplash extends View {
+        private final Paint pintura = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final Path casa = new Path();
+
+        VistaEmblemaSplash(Context ctx) {
+            super(ctx);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth();
+            float h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            pintura.setColor(Color.parseColor("#1E4E79"));
+            rect.set(0, 0, w, h);
+            canvas.drawRoundRect(rect, w * 0.22f, h * 0.22f, pintura);
+
+            casa.reset();
+            casa.moveTo(w * 0.25f, h * 0.72f);
+            casa.lineTo(w * 0.25f, h * 0.41f);
+            casa.lineTo(w * 0.50f, h * 0.25f);
+            casa.lineTo(w * 0.75f, h * 0.41f);
+            casa.lineTo(w * 0.75f, h * 0.72f);
+            casa.lineTo(w * 0.59f, h * 0.72f);
+            casa.lineTo(w * 0.59f, h * 0.53f);
+            casa.lineTo(w * 0.41f, h * 0.53f);
+            casa.lineTo(w * 0.41f, h * 0.72f);
+            casa.close();
+            pintura.setColor(Color.WHITE);
+            canvas.drawPath(casa, pintura);
+
+            pintura.setColor(Color.parseColor("#E07A1F"));
+            rect.set(w * 0.65f, h * 0.19f, w * 0.75f, h * 0.41f);
+            canvas.drawRoundRect(rect, w * 0.03f, h * 0.03f, pintura);
+        }
+    }
+
+    void ocultarSplashSuave() {
+        if (splashView == null || splashView.getVisibility() != View.VISIBLE) return;
+        splashView.animate()
+                .alpha(0f)
+                .setDuration(240L)
+                .withEndAction(new TareaFinAnimacionSplash(this))
+                .start();
+    }
+
+    static final class TareaOcultarSplash implements Runnable {
+        private final MainActivity act;
+
+        TareaOcultarSplash(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void run() {
+            act.ocultarSplashSuave();
+        }
+    }
+
+    static final class TareaFinAnimacionSplash implements Runnable {
+        private final MainActivity act;
+
+        TareaFinAnimacionSplash(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void run() {
+            if (act.splashView != null) {
+                act.splashView.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private LinearLayout construirVistaBloqueoBiometrico() {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setBackgroundColor(Color.parseColor("#0F172A"));
+        panel.setClickable(true);
+        int pad = dp(28);
+        panel.setPadding(pad, pad, pad, pad);
+
+        VistaEmblemaSplash icono = new VistaEmblemaSplash(this);
+        LinearLayout.LayoutParams lpIco = new LinearLayout.LayoutParams(dp(72), dp(72));
+        lpIco.bottomMargin = dp(16);
+        panel.addView(icono, lpIco);
+
+        TextView t = new TextView(this);
+        t.setText("Sesión protegida");
+        t.setTextColor(Color.parseColor("#F8FAFC"));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setGravity(Gravity.CENTER);
+        panel.addView(t);
+
+        TextView desc = new TextView(this);
+        desc.setText("Verifica tu identidad con huella dactilar, rostro o bloqueo del teléfono para entrar a ConstruTrack.");
+        desc.setTextColor(Color.parseColor("#94A3B8"));
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        desc.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lpDesc = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpDesc.topMargin = dp(8);
+        lpDesc.bottomMargin = dp(22);
+        panel.addView(desc, lpDesc);
+
+        Button btn = new Button(this);
+        btn.setText("Desbloquear ahora");
+        btn.setAllCaps(false);
+        btn.setTextColor(Color.WHITE);
+        btn.setBackgroundColor(Color.parseColor("#E07A1F"));
+        btn.setPadding(dp(22), dp(12), dp(22), dp(12));
+        btn.setOnClickListener(new ClicDesbloquearBiometria(this));
+        panel.addView(btn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        return panel;
+    }
+
+    static final class ClicDesbloquearBiometria implements View.OnClickListener {
+        private final MainActivity act;
+
+        ClicDesbloquearBiometria(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onClick(View v) {
+            act.lanzarPromptBiometrico();
+        }
+    }
+
+    SharedPreferences preferencias() {
+        return getSharedPreferences("construtrack_meta", MODE_PRIVATE);
+    }
+
+    boolean dispositivoSoportaBiometria() {
+        KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        boolean tieneBloqueo = km != null && km.isKeyguardSecure();
+        boolean tieneHuella = getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+        return tieneBloqueo || (Build.VERSION.SDK_INT >= 28 && tieneHuella);
+    }
+
+    void verificarBloqueoBiometricoAlEntrar() {
+        SharedPreferences p = preferencias();
+        boolean activa = p.getBoolean("biometria_activa", false);
+        String token = p.getString("sesion_token", "");
+        if (activa && token != null && !token.trim().isEmpty() && !desbloqueadoEnEstaSesion && dispositivoSoportaBiometria()) {
+            bloqueoView.setVisibility(View.VISIBLE);
+            lanzarPromptBiometrico();
+        } else {
+            bloqueoView.setVisibility(View.GONE);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    void lanzarPromptBiometrico() {
+        if (Build.VERSION.SDK_INT >= 28 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
+            try {
+                CancellationSignal senal = new CancellationSignal();
+                senal.setOnCancelListener(new CanceladorBiometria());
+                Executor ejecutor = new EjecutorUi(this);
+                BiometricPrompt.Builder builder = new BiometricPrompt.Builder(this)
+                        .setTitle("ConstruTrack · Acceso seguro")
+                        .setSubtitle("Confirma tu huella dactilar o rostro")
+                        .setNegativeButton("Usar PIN / Cancelar", ejecutor, new ClicBotonNegativoBiometria(this));
+                BiometricPrompt prompt = builder.build();
+                prompt.authenticate(senal, ejecutor, new CallbackBiometria(this));
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        lanzarCredencialDispositivo();
+    }
+
+    @SuppressWarnings("deprecation")
+    void lanzarCredencialDispositivo() {
+        try {
+            KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (km != null && km.isKeyguardSecure()) {
+                Intent i = km.createConfirmDeviceCredentialIntent(
+                        "ConstruTrack", "Confirma el bloqueo de tu teléfono para continuar");
+                if (i != null) {
+                    startActivityForResult(i, REQ_KEYGUARD);
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        desbloqueadoEnEstaSesion = true;
+        if (bloqueoView != null) bloqueoView.setVisibility(View.GONE);
+    }
+
+    static final class CanceladorBiometria implements CancellationSignal.OnCancelListener {
+        @Override
+        public void onCancel() {
+        }
+    }
+
+    static final class EjecutorUi implements Executor {
+        private final MainActivity act;
+
+        EjecutorUi(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void execute(Runnable command) {
+            act.runOnUiThread(command);
+        }
+    }
+
+    static final class ClicBotonNegativoBiometria implements DialogInterface.OnClickListener {
+        private final MainActivity act;
+
+        ClicBotonNegativoBiometria(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            act.lanzarCredencialDispositivo();
+        }
+    }
+
+    static final class CallbackBiometria extends BiometricPrompt.AuthenticationCallback {
+        private final MainActivity act;
+
+        CallbackBiometria(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+            super.onAuthenticationSucceeded(result);
+            act.desbloqueadoEnEstaSesion = true;
+            if (act.bloqueoView != null) {
+                act.bloqueoView.setVisibility(View.GONE);
+            }
+        }
+
+        @Override
+        public void onAuthenticationError(int errorCode, CharSequence errString) {
+            super.onAuthenticationError(errorCode, errString);
+        }
+    }
+
+    private String resolverUrlDesdeIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) {
+            return null;
+        }
+        Uri data = intent.getData();
+        if (data == null) return null;
+        String host = data.getHost() == null ? "" : data.getHost().toLowerCase(Locale.ROOT);
+        if (!HOST_WEB.equals(host)) return null;
+        String query = data.getEncodedQuery();
+        String frag = data.getEncodedFragment();
+        StringBuilder destino = new StringBuilder(APP_URL);
+        if (query != null && !query.isEmpty()) {
+            destino.append('?').append(query);
+        }
+        if (frag != null && !frag.isEmpty()) {
+            destino.append('#').append(frag);
+        }
+        return destino.toString();
+    }
+
+    void cargarAppPrincipal(String urlEspecifica) {
+        String destino = (urlEspecifica != null && !urlEspecifica.isEmpty()) ? urlEspecifica : APP_URL;
+        if (hayConexion()) {
+            enPantallaOffline = false;
+            webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+            Map<String, String> cabeceras = new HashMap<>();
+            cabeceras.put("Cache-Control", "no-cache");
+            cabeceras.put("Pragma", "no-cache");
+            webView.loadUrl(destino, cabeceras);
+        } else {
+            // Intentar abrir desde caché local del WebView para permitir marcación offline con GPS satelital
+            enPantallaOffline = false;
+            webView.getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+            webView.loadUrl(destino);
+        }
+    }
+
+    private void registrarMonitorRed() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) return;
+            monitorRed = new MonitorConexion(this);
+            cm.registerDefaultNetworkCallback(monitorRed);
+        } catch (Exception ignored) {
+        }
+    }
+
+    static final class MonitorConexion extends ConnectivityManager.NetworkCallback {
+        private final MainActivity act;
+
+        MonitorConexion(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onAvailable(Network network) {
+            act.runOnUiThread(new TareaReconexionRed(act));
+        }
+    }
+
+    static final class TareaReconexionRed implements Runnable {
+        private final MainActivity act;
+
+        TareaReconexionRed(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void run() {
+            if (act.webView == null) return;
+            if (act.enPantallaOffline) {
+                Toast.makeText(act, "Conexión recuperada · Cargando ConstruTrack…", Toast.LENGTH_SHORT).show();
+                act.cargarAppPrincipal(null);
+            } else {
+                act.webView.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+                act.webView.evaluateJavascript(
+                        "if(typeof window.sincronizarColaOffline==='function'){window.sincronizarColaOffline();}",
+                        null);
+            }
+        }
     }
 
     private int dp(int valor) {
@@ -111,7 +592,7 @@ public class MainActivity extends Activity {
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private void configurarWebView() {
         CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false);
 
         webView.setHorizontalScrollBarEnabled(false);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -122,23 +603,67 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setGeolocationEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setAllowFileAccess(true);
+        s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
         s.setLoadWithOverviewMode(false);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.3");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.4");
 
-        SharedPreferences prefs = getSharedPreferences("construtrack_meta", MODE_PRIVATE);
-        if (prefs.getInt("apk_build", 0) < 303) {
+        SharedPreferences prefs = preferencias();
+        if (prefs.getInt("apk_build", 0) < 304) {
             webView.clearCache(true);
-            prefs.edit().putInt("apk_build", 303).apply();
+            prefs.edit().putInt("apk_build", 304).apply();
         }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
         webView.setWebViewClient(new ClienteWeb(this));
         webView.setWebChromeClient(new ClienteChrome(this));
+        webView.setDownloadListener(new DescargadorNativo(this));
+    }
+
+    static boolean esHostPermitido(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(Locale.ROOT);
+        return HOST_WEB.equals(h)
+                || HOST_API.equals(h)
+                || "localhost".equals(h)
+                || "127.0.0.1".equals(h);
+    }
+
+    static final class DescargadorNativo implements DownloadListener {
+        private final MainActivity act;
+
+        DescargadorNativo(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+            if (url == null || (!url.startsWith("https://") && !url.startsWith("http://"))) {
+                return;
+            }
+            try {
+                String nombre = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                if (mimetype != null && !mimetype.isEmpty()) req.setMimeType(mimetype);
+                if (userAgent != null) req.addRequestHeader("User-Agent", userAgent);
+                String cookies = CookieManager.getInstance().getCookie(url);
+                if (cookies != null) req.addRequestHeader("Cookie", cookies);
+                req.setTitle(nombre);
+                req.setDescription("Descargando archivo de ConstruTrack…");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, nombre);
+                DownloadManager dm = (DownloadManager) act.getSystemService(DOWNLOAD_SERVICE);
+                if (dm != null) {
+                    dm.enqueue(req);
+                    Toast.makeText(act, "Descargando en Descargas: " + nombre, Toast.LENGTH_LONG).show();
+                }
+            } catch (Exception e) {
+                act.abrirExterno(Uri.parse(url));
+            }
+        }
     }
 
     static final class ClienteWeb extends WebViewClient {
@@ -151,22 +676,20 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
-            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
             if ("mailto".equals(scheme) || "tel".equals(scheme) || "geo".equals(scheme)) {
                 act.abrirExterno(uri);
                 return true;
             }
             if ("construtrack".equals(scheme) && "reintentar".equals(uri.getHost())) {
                 if (act.hayConexion()) {
-                    act.cargarAppSinCacheHtml();
+                    act.cargarAppPrincipal(null);
                 } else {
                     Toast.makeText(act, "Aún no hay conexión a internet.", Toast.LENGTH_SHORT).show();
                 }
                 return true;
             }
-            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
-            if (host.endsWith("netlify.app") || host.endsWith("onrender.com")
-                    || "localhost".equals(host) || "127.0.0.1".equals(host)) {
+            if (esHostPermitido(uri.getHost())) {
                 return false;
             }
             act.abrirExterno(uri);
@@ -174,8 +697,15 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            act.ocultarSplashSuave();
+        }
+
+        @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request != null && request.isForMainFrame()) {
+                act.ocultarSplashSuave();
                 act.mostrarPantallaSinConexion();
             }
         }
@@ -197,6 +727,9 @@ public class MainActivity extends Activity {
         public void onProgressChanged(WebView view, int newProgress) {
             act.progressBar.setProgress(newProgress);
             act.progressBar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+            if (newProgress >= 85) {
+                act.ocultarSplashSuave();
+            }
         }
 
         @Override
@@ -215,14 +748,39 @@ public class MainActivity extends Activity {
                 act.pendingFileCallback.onReceiveValue(null);
             }
             act.pendingFileCallback = filePathCallback;
-            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+            act.archivoCamaraPendiente = null;
+            act.uriCamaraPendiente = null;
+
+            List<Intent> iniciales = new ArrayList<>();
+            if (act.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                try {
+                    File temporal = ProveedorArchivos.crearArchivoTemporalCamara(act);
+                    Uri uriFoto = ProveedorArchivos.uriParaArchivo(temporal);
+                    Intent camaraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    camaraIntent.putExtra(MediaStore.EXTRA_OUTPUT, uriFoto);
+                    camaraIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if (camaraIntent.resolveActivity(act.getPackageManager()) != null) {
+                        act.archivoCamaraPendiente = temporal;
+                        act.uriCamaraPendiente = uriFoto;
+                        iniciales.add(camaraIntent);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
+            Intent selectorArchivos = new Intent(Intent.ACTION_GET_CONTENT);
+            selectorArchivos.addCategory(Intent.CATEGORY_OPENABLE);
+            selectorArchivos.setType("*/*");
+            selectorArchivos.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
                     "image/jpeg", "image/png", "image/webp", "application/pdf"
             });
+
+            Intent chooser = Intent.createChooser(selectorArchivos, "Tomar foto o seleccionar documento");
+            if (!iniciales.isEmpty()) {
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, iniciales.toArray(new Intent[0]));
+            }
             try {
-                act.startActivityForResult(Intent.createChooser(intent, "Seleccionar documento o imagen"), 1003);
+                act.startActivityForResult(chooser, REQ_FILE_CHOOSER);
                 return true;
             } catch (Exception e) {
                 act.pendingFileCallback = null;
@@ -324,6 +882,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    static boolean ubicacionEsMock(Location loc) {
+        if (loc == null) return false;
+        if (Build.VERSION.SDK_INT >= 31) {
+            return loc.isMock();
+        }
+        return loc.isFromMockProvider();
+    }
+
+    Location obtenerMejorUbicacionSistema() {
+        boolean tieneFino = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean tieneGrueso = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (!tieneFino && !tieneGrueso) return null;
+        try {
+            LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (lm == null) return null;
+            String[] proveedores = new String[]{
+                    LocationManager.GPS_PROVIDER,
+                    LocationManager.NETWORK_PROVIDER,
+                    LocationManager.PASSIVE_PROVIDER
+            };
+            Location mejor = null;
+            for (String p : proveedores) {
+                try {
+                    Location l = lm.getLastKnownLocation(p);
+                    if (l == null) continue;
+                    if (ubicacionEsMock(l)) {
+                        return l;
+                    }
+                    if (mejor == null || l.getTime() > mejor.getTime()) {
+                        mejor = l;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            return mejor;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     void abrirExterno(Uri uri) {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
@@ -343,6 +942,7 @@ public class MainActivity extends Activity {
     }
 
     void mostrarPantallaSinConexion() {
+        enPantallaOffline = true;
         String html = "<!DOCTYPE html><html lang='es'><head><meta charset='UTF-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
                 + "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;"
@@ -356,9 +956,9 @@ public class MainActivity extends Activity {
                 + "<body><div class='caja'>"
                 + "<div style='font-size:38px'>🏗️</div>"
                 + "<h1>Sin conexión a internet</h1>"
-                + "<p>ConstruTrack necesita conexión para sincronizar tu asistencia GPS, proyectos y reportes con tu empresa.</p>"
-                + "<a href='construtrack://reintentar'>Reintentar conexión</a>"
-                + "<small>ConstruTrack v3.0.3 · Creado por AteStackDev</small>"
+                + "<p>ConstruTrack se reconectará automáticamente apenas regrese la señal móvil o Wi-Fi.</p>"
+                + "<a href='construtrack://reintentar'>Reintentar conexión ahora</a>"
+                + "<small>ConstruTrack v3.0.4 · Creado por AteStackDev</small>"
                 + "</div></body></html>";
         webView.loadDataWithBaseURL("https://construtrackfm.netlify.app/", html, "text/html", "UTF-8", null);
     }
@@ -406,20 +1006,38 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_KEYGUARD) {
+            if (resultCode == Activity.RESULT_OK) {
+                desbloqueadoEnEstaSesion = true;
+                if (bloqueoView != null) bloqueoView.setVisibility(View.GONE);
+            }
+            return;
+        }
         if (requestCode == REQ_FILE_CHOOSER) {
             if (pendingFileCallback == null) return;
             Uri[] resultados = null;
-            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                resultados = new Uri[]{data.getData()};
+            if (resultCode == Activity.RESULT_OK) {
+                if (data != null && data.getData() != null) {
+                    resultados = new Uri[]{data.getData()};
+                } else if (archivoCamaraPendiente != null && archivoCamaraPendiente.exists()
+                        && archivoCamaraPendiente.length() > 0 && uriCamaraPendiente != null) {
+                    resultados = new Uri[]{uriCamaraPendiente};
+                }
             }
             pendingFileCallback.onReceiveValue(resultados);
             pendingFileCallback = null;
+            archivoCamaraPendiente = null;
+            uriCamaraPendiente = null;
         }
     }
 
     @Override
     @SuppressWarnings({"deprecation", "unchecked"})
     public void onBackPressed() {
+        if (bloqueoView != null && bloqueoView.getVisibility() == View.VISIBLE) {
+            moveTaskToBack(true);
+            return;
+        }
         if (webView != null) {
             webView.evaluateJavascript(
                     "(function(){"
@@ -463,6 +1081,14 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (monitorRed != null) {
+            try {
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                if (cm != null) cm.unregisterNetworkCallback(monitorRed);
+            } catch (Exception ignored) {
+            }
+            monitorRed = null;
+        }
         if (webView != null) {
             webView.destroy();
         }
@@ -511,7 +1137,80 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() {
-            return "3.0.3";
+            return "3.0.4";
+        }
+
+        @JavascriptInterface
+        public void guardarSesionNativa(String token) {
+            String limpio = token == null ? "" : token.trim();
+            act.preferencias().edit().putString("sesion_token", limpio).apply();
+            if (limpio.isEmpty()) {
+                act.desbloqueadoEnEstaSesion = false;
+            } else {
+                act.desbloqueadoEnEstaSesion = true;
+            }
+        }
+
+        @JavascriptInterface
+        public String obtenerSesionNativa() {
+            return act.preferencias().getString("sesion_token", "");
+        }
+
+        @JavascriptInterface
+        public void guardarColaOffline(String json) {
+            act.preferencias().edit().putString("cola_offline", json == null ? "[]" : json).apply();
+        }
+
+        @JavascriptInterface
+        public String leerColaOffline() {
+            return act.preferencias().getString("cola_offline", "[]");
+        }
+
+        @JavascriptInterface
+        public boolean tieneBiometria() {
+            return act.dispositivoSoportaBiometria();
+        }
+
+        @JavascriptInterface
+        public boolean biometriaActiva() {
+            return act.preferencias().getBoolean("biometria_activa", false);
+        }
+
+        @JavascriptInterface
+        public boolean activarBiometria(boolean activar) {
+            if (activar && !act.dispositivoSoportaBiometria()) {
+                return false;
+            }
+            act.preferencias().edit().putBoolean("biometria_activa", activar).apply();
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean esUbicacionSimulada() {
+            Location loc = act.obtenerMejorUbicacionSistema();
+            return ubicacionEsMock(loc);
+        }
+
+        @JavascriptInterface
+        public String obtenerUbicacionNativa() {
+            Location loc = act.obtenerMejorUbicacionSistema();
+            if (loc == null) return "";
+            boolean mock = ubicacionEsMock(loc);
+            return String.format(Locale.US,
+                    "{\"latitud\":%.7f,\"longitud\":%.7f,\"precision\":%.1f,\"simulada\":%s}",
+                    Double.valueOf(loc.getLatitude()),
+                    Double.valueOf(loc.getLongitude()),
+                    Float.valueOf(loc.getAccuracy()),
+                    Boolean.valueOf(mock));
+        }
+
+        @JavascriptInterface
+        public void mostrarNotificacion(String titulo, String texto) {
+            ServicioAlertasJob.publicarNotificacion(
+                    act,
+                    (int) (System.currentTimeMillis() & 0x7FFF),
+                    titulo == null ? "ConstruTrack" : titulo,
+                    texto == null ? "" : texto);
         }
 
         @JavascriptInterface

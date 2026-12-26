@@ -1,8 +1,12 @@
+const CLAVE_TOKEN_PERSISTENTE = 'construtrack-token-v3';
+const CLAVE_COLA_OFFLINE = 'construtrack-cola-offline-v1';
+
 const Api = {
   base: CONFIG.api,
   token: null,
   servidor: {},
   _latido: null,
+  _sincronizandoOffline: false,
 
   prefijo() {
     try { return sessionStorage.getItem('construtrack-demo') === '1' ? '/demo' : ''; } catch (e) { return ''; }
@@ -28,8 +32,29 @@ const Api = {
     }, 240000);
   },
 
+  _leerTokenGuardado() {
+    try {
+      if (this.esDemo()) return sessionStorage.getItem('construtrack-token');
+      const enSesion = sessionStorage.getItem('construtrack-token');
+      if (enSesion) return enSesion;
+      const enLocal = localStorage.getItem(CLAVE_TOKEN_PERSISTENTE);
+      if (enLocal) return enLocal;
+      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.obtenerSesionNativa === 'function') {
+        const nativo = String(window.ConstruTrackAndroid.obtenerSesionNativa() || '').trim();
+        if (nativo) {
+          localStorage.setItem(CLAVE_TOKEN_PERSISTENTE, nativo);
+          return nativo;
+        }
+      }
+    } catch (e) { }
+    return null;
+  },
+
   async conectar(alEsperar) {
-    try { this.token = sessionStorage.getItem('construtrack-token'); } catch (e) { this.token = null; }
+    this.token = this._leerTokenGuardado();
+    if (!navigator.onLine && this.token) {
+      return this.servidor;
+    }
     const inicio = Date.now();
     for (let intento = 1; ; intento++) {
       try {
@@ -39,9 +64,15 @@ const Api = {
           this.servidor = estado;
           this._mostrarReconectando('');
           this._iniciarLatido();
+          setTimeout(() => this.sincronizarColaOffline(), 1200);
           return estado;
         }
-      } catch (e) { }
+      } catch (e) {
+        if (!navigator.onLine && intento >= 2) {
+          this._mostrarReconectando('Modo sin conexión activo · Las marcas GPS se guardarán en el dispositivo.');
+          return this.servidor;
+        }
+      }
       const segundos = Math.round((Date.now() - inicio) / 1000);
       if (alEsperar) alEsperar(intento, segundos);
       await new Promise((r) => setTimeout(r, Math.min(2000 * intento, 5000)));
@@ -51,12 +82,113 @@ const Api = {
   guardarToken(token) {
     this.token = token;
     try {
-      if (token) sessionStorage.setItem('construtrack-token', token);
-      else {
+      if (token) {
+        sessionStorage.setItem('construtrack-token', token);
+        if (!this.esDemo()) {
+          localStorage.setItem(CLAVE_TOKEN_PERSISTENTE, token);
+          if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarSesionNativa === 'function') {
+            window.ConstruTrackAndroid.guardarSesionNativa(token);
+          }
+        }
+      } else {
         sessionStorage.removeItem('construtrack-token');
         sessionStorage.removeItem('construtrack-demo');
+        localStorage.removeItem(CLAVE_TOKEN_PERSISTENTE);
+        if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarSesionNativa === 'function') {
+          window.ConstruTrackAndroid.guardarSesionNativa('');
+        }
       }
     } catch (e) { }
+  },
+
+  leerColaOffline() {
+    try {
+      let crudo = localStorage.getItem(CLAVE_COLA_OFFLINE);
+      if (!crudo && window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.leerColaOffline === 'function') {
+        crudo = window.ConstruTrackAndroid.leerColaOffline();
+      }
+      const lista = crudo ? JSON.parse(crudo) : [];
+      return Array.isArray(lista) ? lista : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  guardarColaOffline(lista) {
+    const json = JSON.stringify(lista || []);
+    try { localStorage.setItem(CLAVE_COLA_OFFLINE, json); } catch (e) { }
+    try {
+      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarColaOffline === 'function') {
+        window.ConstruTrackAndroid.guardarColaOffline(json);
+      }
+    } catch (e) { }
+  },
+
+  encolarMarcaOffline(tipo, datos) {
+    const cola = this.leerColaOffline();
+    const ahora = new Date();
+    const hhmm = String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
+    cola.push({
+      tipo,
+      datos: { ...(datos || {}) },
+      capturadoIso: ahora.toISOString(),
+      horaLocal: hhmm,
+    });
+    this.guardarColaOffline(cola);
+    if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.mostrarNotificacion === 'function') {
+      window.ConstruTrackAndroid.mostrarNotificacion(
+        'Asistencia guardada sin conexión',
+        `Tu ${tipo} (${hhmm}) se enviará automáticamente al recuperar señal.`
+      );
+    }
+    return {
+      offline: true,
+      pendientes: cola.length,
+      mensaje: `Sin señal móvil: tu ${tipo} con coordenadas GPS quedó guardada en el teléfono (${hhmm}) y se enviará sola al volver internet.`,
+    };
+  },
+
+  async sincronizarColaOffline() {
+    if (this._sincronizandoOffline || !this.token || !navigator.onLine) return 0;
+    const cola = this.leerColaOffline();
+    if (!cola.length) return 0;
+    this._sincronizandoOffline = true;
+    const restantes = [];
+    let enviados = 0;
+    try {
+      for (const item of cola) {
+        try {
+          const carga = { ...(item.datos || {}) };
+          const selloOffline = `[Capturado sin señal a las ${item.horaLocal || ''}]`.trim();
+          carga.nota = carga.nota ? `${carga.nota} ${selloOffline}` : selloOffline;
+          const ruta = item.tipo === 'salida' ? '/api/asistencia/salida' : '/api/asistencia/entrada';
+          await this.pedir('POST', ruta, carga);
+          enviados += 1;
+        } catch (err) {
+          if (err && err.codigo === 0) {
+            restantes.push(item);
+          }
+        }
+      }
+      this.guardarColaOffline(restantes);
+      if (enviados > 0) {
+        if (typeof aviso === 'function') {
+          aviso(`Se sincronizaron ${enviados} marca(s) de asistencia guardadas sin conexión.`);
+        }
+        if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.mostrarNotificacion === 'function') {
+          window.ConstruTrackAndroid.mostrarNotificacion(
+            'Asistencia sincronizada',
+            `Se enviaron ${enviados} registro(s) guardados sin conexión.`
+          );
+        }
+        if (typeof vistaActual === 'function' && vistaActual()) {
+          try { vistaActual().dibujar(); } catch (e) { }
+        }
+      }
+    } finally {
+      this._sincronizandoOffline = false;
+    }
+    return enviados;
   },
 
   async pedir(metodo, ruta, cuerpo) {
@@ -192,8 +324,24 @@ const Api = {
   cambiarEmpresa: (empresa) => Api.pedir('POST', '/api/sesion/empresa', { empresa }),
   eliminarEmpresa: (datos) => Api.pedir('POST', '/api/empresas/eliminar', datos),
 
-  marcarEntrada: (datos) => Api.pedir('POST', '/api/asistencia/entrada', datos || {}),
-  marcarSalida: (datos) => Api.pedir('POST', '/api/asistencia/salida', datos || {}),
+  async marcarEntrada(datos) {
+    if (!navigator.onLine) return Api.encolarMarcaOffline('entrada', datos);
+    try {
+      return await Api.pedir('POST', '/api/asistencia/entrada', datos || {});
+    } catch (e) {
+      if (e && e.codigo === 0) return Api.encolarMarcaOffline('entrada', datos);
+      throw e;
+    }
+  },
+  async marcarSalida(datos) {
+    if (!navigator.onLine) return Api.encolarMarcaOffline('salida', datos);
+    try {
+      return await Api.pedir('POST', '/api/asistencia/salida', datos || {});
+    } catch (e) {
+      if (e && e.codigo === 0) return Api.encolarMarcaOffline('salida', datos);
+      throw e;
+    }
+  },
   porConfirmar: () => Api.pedir('GET', '/api/asistencia/por-confirmar'),
   revisarAsistencia: (cedula, fecha, entrada, estado) =>
     Api.pedir('PUT', `/api/asistencia/${encodeURIComponent(cedula)}/${fecha}/verificacion`, { entrada, estado }),
@@ -264,3 +412,9 @@ const Api = {
     Api.pedir('POST', `/api/invitaciones/${encodeURIComponent(codigo)}/enviar`, { correo }),
   cancelarInvitacion: (codigo) => Api.pedir('DELETE', '/api/invitaciones/' + encodeURIComponent(codigo)),
 };
+
+window.sincronizarColaOffline = () => Api.sincronizarColaOffline();
+window.addEventListener('online', () => {
+  Api._mostrarReconectando('');
+  Api.sincronizarColaOffline();
+});

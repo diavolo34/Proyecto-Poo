@@ -46,6 +46,9 @@ public class ArchivosEstaticos implements HttpHandler {
     }
 
     private static boolean esRutaSegura(String ruta) {
+        if ("/.well-known/assetlinks.json".equals(ruta)) {
+            return true;
+        }
         return ruta.startsWith("/") && !ruta.contains("..") && !ruta.contains("\\") && !ruta.contains("\0")
                 && !ruta.startsWith("/.");
     }
@@ -88,7 +91,7 @@ public class ArchivosEstaticos implements HttpHandler {
         if (r.endsWith(".webmanifest")) {
             return "application/manifest+json; charset=utf-8";
         }
-        if (r.equals("/version.json")) {
+        if (r.equals("/version.json") || r.equals("/.well-known/assetlinks.json")) {
             return "application/json; charset=utf-8";
         }
         if (r.endsWith(".apk")) {

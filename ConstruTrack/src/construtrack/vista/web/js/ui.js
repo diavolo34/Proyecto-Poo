@@ -189,24 +189,36 @@ const Adjuntos = {
       <span class="ayuda">${esc(ayuda || 'Foto o PDF, hasta 5 MB. Las fotos se reducen antes de enviarse.')}</span></div>`;
   },
 
+  async descargarBlob(blob, nombre, tipoMime) {
+    if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarArchivo === 'function') {
+      const b64 = await this.aBase64(blob);
+      window.ConstruTrackAndroid.guardarArchivo(nombre, tipoMime || blob.type || 'application/octet-stream', b64);
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    aviso('Documento descargado: ' + nombre);
+  },
+
   async abrir(id) {
     try {
       const archivo = await Api.archivo(id);
-      const url = URL.createObjectURL(archivo.datos);
       if (archivo.tipo.startsWith('image/')) {
-        Modal.abrir(archivo.nombre, `<div class="vista-documento"><img src="${url}" alt="${esc(archivo.nombre)}"></div>
-          <div class="acciones"><a class="btn btn-secundario" href="${url}" download="${esc(archivo.nombre)}">Descargar</a>
+        const url = URL.createObjectURL(archivo.datos);
+        const m = Modal.abrir(archivo.nombre, `<div class="vista-documento"><img src="${url}" alt="${esc(archivo.nombre)}"></div>
+          <div class="acciones"><button type="button" class="btn btn-secundario" id="btn-descargar-adj-img">Descargar</button>
           <button type="button" class="btn btn-primario" data-cerrar>Cerrar</button></div>`, () => URL.revokeObjectURL(url));
+        const btnDesc = m.querySelector('#btn-descargar-adj-img');
+        if (btnDesc) btnDesc.addEventListener('click', () => this.descargarBlob(archivo.datos, archivo.nombre, archivo.tipo));
         return;
       }
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = archivo.nombre;
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      aviso('Documento descargado: ' + archivo.nombre);
+      await this.descargarBlob(archivo.datos, archivo.nombre, archivo.tipo);
     } catch (e) {
       aviso(e.message, 'error');
     }
@@ -288,7 +300,7 @@ const FotoAsistencia = {
       const url = URL.createObjectURL(archivo.datos);
       const u = datos.ubicacion;
       const coords = u ? `${Number(u.latitud).toFixed(6)}, ${Number(u.longitud).toFixed(6)}${u.precision ? ` (±${Math.round(u.precision)} m)` : ''}` : '';
-      Modal.abrir(datos.titulo || archivo.nombre, `
+      const m = Modal.abrir(datos.titulo || archivo.nombre, `
         <div class="vista-documento"><img src="${url}" alt="${esc(datos.titulo || archivo.nombre)}"></div>
         ${(datos.direccion || datos.nota || coords) ? `<div class="ficha-evidencia-gps">
           ${datos.direccion ? `<div><strong>Sitio detectado:</strong> ${esc(datos.direccion)}</div>` : ''}
@@ -297,9 +309,11 @@ const FotoAsistencia = {
         </div>` : ''}
         <div class="acciones">
           ${u ? `<a class="btn btn-secundario" href="${Mapa.enlace(u)}" target="_blank" rel="noopener noreferrer">📍 Abrir ubicación</a>` : ''}
-          <a class="btn btn-secundario" href="${url}" download="${esc(archivo.nombre)}">Descargar foto</a>
+          <button type="button" class="btn btn-secundario" id="btn-descargar-foto-gps">Descargar foto</button>
           <button type="button" class="btn btn-primario" data-cerrar>Cerrar</button>
         </div>`, () => URL.revokeObjectURL(url));
+      const btnDescFoto = m.querySelector('#btn-descargar-foto-gps');
+      if (btnDescFoto) btnDescFoto.addEventListener('click', () => Adjuntos.descargarBlob(archivo.datos, archivo.nombre, archivo.tipo));
     } catch (e) {
       aviso(e.message, 'error');
     }

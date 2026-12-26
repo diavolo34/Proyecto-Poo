@@ -48,4 +48,5 @@ node_modules/
 *.jks
 *.keystore
 *.idsig
+*.aab
 android-app/build_apk/

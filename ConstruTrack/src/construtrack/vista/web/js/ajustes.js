@@ -108,6 +108,9 @@ const Ajustes = (() => {
       revisarTitulo: 'Revisar cambios',
       revisarSub: (n) => `${n} ${n === 1 ? 'cambio listo para aplicar' : 'cambios listos para aplicar'}`,
       guardarCambios: 'Guardar cambios',
+      cerrar: 'Cerrar',
+      avisoCambioIdioma: (nombre) => `Confirmas cambiar el idioma de toda la aplicación a ${nombre}.`,
+      idiomaPendiente: 'Se aplicará al guardar',
       guardado: 'Preferencias guardadas en tu perfil.',
       descartado: 'Se restauraron tus preferencias anteriores.',
       activado: 'Activado',
@@ -152,6 +155,9 @@ const Ajustes = (() => {
       revisarTitulo: 'Review changes',
       revisarSub: (n) => `${n} ${n === 1 ? 'change ready to apply' : 'changes ready to apply'}`,
       guardarCambios: 'Save changes',
+      cerrar: 'Cancel',
+      avisoCambioIdioma: (nombre) => `Confirm changing the language of the entire application to ${nombre}.`,
+      idiomaPendiente: 'Applies on save',
       guardado: 'Preferences saved to your profile.',
       descartado: 'Reverted to your saved preferences.',
       activado: 'Enabled',
@@ -196,6 +202,9 @@ const Ajustes = (() => {
       revisarTitulo: 'Revisar alterações',
       revisarSub: (n) => `${n} ${n === 1 ? 'alteração pronta para aplicar' : 'alterações prontas para aplicar'}`,
       guardarCambios: 'Salvar alterações',
+      cerrar: 'Fechar',
+      avisoCambioIdioma: (nombre) => `Confirma alterar o idioma de todo o aplicativo para ${nombre}.`,
+      idiomaPendiente: 'Aplicado ao salvar',
       guardado: 'Preferências salvas no seu perfil.',
       descartado: 'Preferências anteriores restauradas.',
       activado: 'Ativado',
@@ -209,6 +218,7 @@ const Ajustes = (() => {
     escalaTexto: 'normal',
     estiloBordes: 'suave',
     idioma: 'es',
+    idiomaConfirmado: false,
     notifPush: false,
     notifOperativas: true,
     notifRecordatorios: true,
@@ -227,25 +237,35 @@ const Ajustes = (() => {
     return `construtrack-ajustes:${u.correo || u.cedula || 'usuario'}:${u.empresa || 'global'}`;
   }
 
+  function idiomaActivo() {
+    return guardados.idiomaConfirmado === true && TEXTOS[guardados.idioma] ? guardados.idioma : 'es';
+  }
+
   function cargarParaUsuario(u) {
     const nuevaClave = claveStorage(u);
-    if (nuevaClave === claveActual) {
-      aplicarAlDom(borrador);
-      return;
-    }
     claveActual = nuevaClave;
     let leido = {};
     try {
       const crudo = localStorage.getItem(claveActual);
       if (crudo) leido = JSON.parse(crudo) || {};
     } catch (e) { }
+    const confirmado = leido.idiomaConfirmado === true;
     guardados = { ...POR_DEFECTO, ...leido };
     if (!ACENTOS[guardados.acento]) guardados.acento = 'naranja';
     if (!ESCALAS[guardados.escalaTexto]) guardados.escalaTexto = 'normal';
     if (!BORDES[guardados.estiloBordes]) guardados.estiloBordes = 'suave';
-    if (!TEXTOS[guardados.idioma]) guardados.idioma = 'es';
+    if (!confirmado || !TEXTOS[guardados.idioma]) {
+      const teniaIdiomaSinConfirmar = Boolean(leido.idioma && leido.idioma !== 'es');
+      guardados.idioma = 'es';
+      guardados.idiomaConfirmado = false;
+      if (teniaIdiomaSinConfirmar) {
+        try { localStorage.setItem(claveActual, JSON.stringify(guardados)); } catch (e) { }
+      }
+    } else {
+      guardados.idiomaConfirmado = true;
+    }
     borrador = { ...guardados };
-    aplicarAlDom(borrador);
+    aplicarAlDom(guardados);
   }
 
   function aplicarAlDom(prefs) {
@@ -253,6 +273,7 @@ const Ajustes = (() => {
     const acento = ACENTOS[prefs.acento] || ACENTOS.naranja;
     const escala = ESCALAS[prefs.escalaTexto] || ESCALAS.normal;
     const borde = BORDES[prefs.estiloBordes] || BORDES.suave;
+    const langConfirmado = idiomaActivo();
 
     root.classList.toggle('tema-oscuro', Boolean(prefs.oscuro));
     root.style.setProperty('--acento', acento.hex);
@@ -263,7 +284,10 @@ const Ajustes = (() => {
     if (document.body && !document.body.classList.contains('lp')) {
       document.body.style.fontSize = `${escala.px}px`;
     }
-    aplicarIdiomaMenu(prefs.idioma);
+    aplicarIdiomaMenu(langConfirmado);
+    if (typeof Idioma !== 'undefined' && Idioma && typeof Idioma.aplicar === 'function') {
+      Idioma.aplicar(langConfirmado);
+    }
   }
 
   function aplicarIdiomaMenu(idioma) {
@@ -271,19 +295,21 @@ const Ajustes = (() => {
     document.querySelectorAll('.lateral a[href^="#"]').forEach((a) => {
       const id = a.getAttribute('href').slice(1);
       if (!a.dataset.textoOriginal) {
-        const iconoEl = a.querySelector('span[aria-hidden="true"]');
+        const iconoEl = a.querySelector('.lateral-icono, span[aria-hidden="true"]');
         a.dataset.iconoOriginal = iconoEl ? iconoEl.outerHTML : '';
         a.dataset.textoOriginal = a.textContent.replace(iconoEl ? iconoEl.textContent : '', '').trim();
       }
       const traducido = mapa[id] || a.dataset.textoOriginal;
-      a.innerHTML = `${a.dataset.iconoOriginal}<span class="lateral-texto">${esc(traducido)}</span>`;
+      a.innerHTML = `${a.dataset.iconoOriginal}<span class="lateral-texto" data-i18n-menu="1">${esc(traducido)}</span>`;
     });
     document.querySelectorAll('.lateral .titulo-lateral').forEach((el) => {
+      el.dataset.i18nMenu = '1';
       if (!el.dataset.textoOriginal) el.dataset.textoOriginal = el.textContent.trim();
       el.textContent = mapa['_' + el.dataset.textoOriginal] || el.dataset.textoOriginal;
     });
     const btnSalir = document.getElementById('cerrar-sesion');
     if (btnSalir) {
+      btnSalir.dataset.i18nMenu = '1';
       if (!btnSalir.dataset.textoOriginal) btnSalir.dataset.textoOriginal = btnSalir.textContent.trim();
       btnSalir.textContent = mapa._salir || btnSalir.dataset.textoOriginal;
     }
@@ -354,7 +380,8 @@ const Ajustes = (() => {
   }
 
   function calcularDiferencias() {
-    const t = TEXTOS[borrador.idioma] || TEXTOS.es;
+    const langUI = idiomaActivo();
+    const t = TEXTOS[langUI] || TEXTOS.es;
     const diffs = [];
     const etiquetaBool = (v) => (v ? t.activado : t.desactivado);
     if (borrador.oscuro !== guardados.oscuro) {
@@ -363,22 +390,22 @@ const Ajustes = (() => {
     if (borrador.acento !== guardados.acento) {
       diffs.push({
         campo: t.colorTema,
-        antes: ACENTOS[guardados.acento].nombre[borrador.idioma] || ACENTOS[guardados.acento].nombre.es,
-        despues: ACENTOS[borrador.acento].nombre[borrador.idioma] || ACENTOS[borrador.acento].nombre.es,
+        antes: ACENTOS[guardados.acento].nombre[langUI] || ACENTOS[guardados.acento].nombre.es,
+        despues: ACENTOS[borrador.acento].nombre[langUI] || ACENTOS[borrador.acento].nombre.es,
       });
     }
     if (borrador.escalaTexto !== guardados.escalaTexto) {
       diffs.push({
         campo: t.tamanoTexto,
-        antes: ESCALAS[guardados.escalaTexto].etiqueta[borrador.idioma],
-        despues: ESCALAS[borrador.escalaTexto].etiqueta[borrador.idioma],
+        antes: ESCALAS[guardados.escalaTexto].etiqueta[langUI] || ESCALAS[guardados.escalaTexto].etiqueta.es,
+        despues: ESCALAS[borrador.escalaTexto].etiqueta[langUI] || ESCALAS[borrador.escalaTexto].etiqueta.es,
       });
     }
     if (borrador.estiloBordes !== guardados.estiloBordes) {
       diffs.push({
         campo: t.estiloUi,
-        antes: BORDES[guardados.estiloBordes].etiqueta[borrador.idioma],
-        despues: BORDES[borrador.estiloBordes].etiqueta[borrador.idioma],
+        antes: BORDES[guardados.estiloBordes].etiqueta[langUI] || BORDES[guardados.estiloBordes].etiqueta.es,
+        despues: BORDES[borrador.estiloBordes].etiqueta[langUI] || BORDES[borrador.estiloBordes].etiqueta.es,
       });
     }
     if (borrador.idioma !== guardados.idioma) {
@@ -409,26 +436,42 @@ const Ajustes = (() => {
   }
 
   function guardarBorrador() {
+    if (borrador.idioma !== guardados.idioma || guardados.idiomaConfirmado === true) {
+      borrador.idiomaConfirmado = true;
+    }
     guardados = { ...borrador };
     try {
       if (claveActual) localStorage.setItem(claveActual, JSON.stringify(guardados));
     } catch (e) { }
+    aplicarAlDom(guardados);
+    if (typeof Idioma !== 'undefined' && Idioma && typeof Idioma.aplicar === 'function') {
+      Idioma.aplicar(idiomaActivo());
+    }
     feedbackTactilYSonoro(true);
   }
 
   function descartarBorrador() {
     borrador = { ...guardados };
-    aplicarAlDom(borrador);
+    aplicarAlDom(guardados);
     feedbackTactilYSonoro(false);
   }
 
   function abrirHojaRevision(alGuardar) {
-    const t = TEXTOS[borrador.idioma] || TEXTOS.es;
+    const langUI = idiomaActivo();
+    const t = TEXTOS[langUI] || TEXTOS.es;
     const diffs = calcularDiferencias();
     if (!diffs.length) return;
+    const cambiaIdioma = borrador.idioma !== guardados.idioma;
+    const nuevoIdiomaObj = cambiaIdioma ? IDIOMAS.find((i) => i.id === borrador.idioma) : null;
+    const avisoIdiomaHtml = cambiaIdioma
+      ? `<div class="mensaje mensaje-info" role="status" data-no-i18n="1" style="margin:10px 0 12px">
+          🌐 <strong>${esc(t.avisoCambioIdioma(nuevoIdiomaObj ? nuevoIdiomaObj.nativo : borrador.idioma))}</strong>
+        </div>`
+      : '';
     const modal = Modal.abrir(t.revisarTitulo, `
-      <p class="suave" style="margin-top:-6px">${esc(t.revisarSub(diffs.length))}</p>
-      <div class="ajustes-diff-lista">
+      <p class="suave" data-no-i18n="1" style="margin-top:-6px">${esc(t.revisarSub(diffs.length))}</p>
+      ${avisoIdiomaHtml}
+      <div class="ajustes-diff-lista" data-no-i18n="1">
         ${diffs.map((d) => `
           <div class="ajustes-diff-fila">
             <span class="ajustes-diff-campo">${esc(d.campo)}</span>
@@ -439,24 +482,28 @@ const Ajustes = (() => {
             </span>
           </div>`).join('')}
       </div>
-      <div class="acciones" style="margin-top:18px">
-        <button type="button" class="btn btn-contorno" data-cerrar>${esc(t.descartar === 'Discard' ? 'Cancel' : 'Cerrar')}</button>
+      <div class="acciones" data-no-i18n="1" style="margin-top:18px">
+        <button type="button" class="btn btn-contorno" data-cerrar>${esc(t.cerrar)}</button>
         <button type="button" class="btn btn-primario" id="confirmar-guardar-ajustes" style="flex:1">${esc(t.guardarCambios)}</button>
       </div>`, null, { hoja: true });
     modal.querySelector('#confirmar-guardar-ajustes').addEventListener('click', () => {
       guardarBorrador();
       Modal.cerrar();
-      aviso(t.guardado);
+      const tNuevo = TEXTOS[idiomaActivo()] || TEXTOS.es;
+      aviso(tNuevo.guardado);
       if (alGuardar) alGuardar();
     });
   }
 
-  async function vista() {
+  async function vista(mantenerBorrador = false) {
     const zona = contenido();
     const u = estado.usuario;
     if (!zona || !u) return;
-    cargarParaUsuario(u);
-    const t = TEXTOS[borrador.idioma] || TEXTOS.es;
+    if (!mantenerBorrador || claveStorage(u) !== claveActual) {
+      cargarParaUsuario(u);
+    }
+    const langUI = idiomaActivo();
+    const t = TEXTOS[langUI] || TEXTOS.es;
     const acentoActual = ACENTOS[borrador.acento] || ACENTOS.naranja;
     const escalaActual = ESCALAS[borrador.escalaTexto] || ESCALAS.normal;
     const bordeActual = BORDES[borrador.estiloBordes] || BORDES.suave;
@@ -507,7 +554,7 @@ const Ajustes = (() => {
           <section class="tarjeta" aria-labelledby="t-apariencia">
             <div class="ajuste-cabecera-seccion">
               <h2 id="t-apariencia">${esc(t.apariencia)}</h2>
-              <span class="pequeno suave">${esc(acentoActual.nombre[borrador.idioma])} · ${esc(escalaActual.etiqueta[borrador.idioma])} · ${esc(bordeActual.etiqueta[borrador.idioma])}</span>
+              <span class="pequeno suave">${esc(acentoActual.nombre[langUI])} · ${esc(escalaActual.etiqueta[langUI])} · ${esc(bordeActual.etiqueta[langUI])}</span>
             </div>
 
             <div class="ajuste-preview-card">
@@ -522,13 +569,13 @@ const Ajustes = (() => {
             <div class="ajuste-bloque">
               <div class="ajuste-subcabecera">
                 <span>${esc(t.colorTema)}</span>
-                <strong class="suave pequeno">${esc(acentoActual.nombre[borrador.idioma])}</strong>
+                <strong class="suave pequeno">${esc(acentoActual.nombre[langUI])}</strong>
               </div>
               <div class="ajuste-colores" role="radiogroup" aria-label="${esc(t.colorTema)}">
                 ${Object.values(ACENTOS).map((c) => `
                   <button type="button" class="ajuste-color-muestra${borrador.acento === c.id ? ' activa' : ''}"
                     data-acento="${c.id}" style="--color-muestra:${c.hex}"
-                    aria-label="${esc(c.nombre[borrador.idioma])}" aria-pressed="${borrador.acento === c.id}">
+                    aria-label="${esc(c.nombre[langUI])}" aria-pressed="${borrador.acento === c.id}">
                     ${borrador.acento === c.id ? '✓' : ''}
                   </button>`).join('')}
               </div>
@@ -537,13 +584,13 @@ const Ajustes = (() => {
             <div class="ajuste-bloque">
               <div class="ajuste-subcabecera">
                 <span>${esc(t.tamanoTexto)}</span>
-                <strong class="suave pequeno">${esc(escalaActual.etiqueta[borrador.idioma])}</strong>
+                <strong class="suave pequeno">${esc(escalaActual.etiqueta[langUI])}</strong>
               </div>
               <div class="ajuste-segmentos ajuste-segmentos-4">
                 ${Object.values(ESCALAS).map((e, idx) => `
                   <button type="button" class="ajuste-segmento${borrador.escalaTexto === e.id ? ' activo' : ''}" data-escala="${e.id}">
                     <span style="font-size:${13 + idx * 2}px;font-weight:800">Aa</span>
-                    <small>${esc(e.etiqueta[borrador.idioma])}</small>
+                    <small>${esc(e.etiqueta[langUI])}</small>
                   </button>`).join('')}
               </div>
             </div>
@@ -551,13 +598,13 @@ const Ajustes = (() => {
             <div class="ajuste-bloque" style="margin-bottom:0">
               <div class="ajuste-subcabecera">
                 <span>${esc(t.estiloUi)}</span>
-                <strong class="suave pequeno">${esc(bordeActual.etiqueta[borrador.idioma])}</strong>
+                <strong class="suave pequeno">${esc(bordeActual.etiqueta[langUI])}</strong>
               </div>
               <div class="ajuste-segmentos ajuste-segmentos-3">
                 ${Object.values(BORDES).map((b) => `
                   <button type="button" class="ajuste-segmento${borrador.estiloBordes === b.id ? ' activo' : ''}" data-borde="${b.id}">
                     <span class="ajuste-forma-demo" style="border-radius:${b.radio}"></span>
-                    <small>${esc(b.etiqueta[borrador.idioma])}</small>
+                    <small>${esc(b.etiqueta[langUI])}</small>
                   </button>`).join('')}
               </div>
             </div>
@@ -567,14 +614,15 @@ const Ajustes = (() => {
         <div style="display:grid;gap:16px">
           <section class="tarjeta" aria-labelledby="t-idioma">
             <h2 id="t-idioma">${esc(t.idioma)}</h2>
-            <div class="ajuste-idiomas">
+            <div class="ajuste-idiomas" data-no-i18n="1">
               ${IDIOMAS.map((lang) => {
                 const activo = borrador.idioma === lang.id;
+                const esBorradorNuevo = activo && borrador.idioma !== guardados.idioma;
                 return `<button type="button" class="ajuste-idioma-opcion${activo ? ' activo' : ''}" data-idioma="${lang.id}">
                   <span class="ajuste-idioma-codigo">${lang.codigo}</span>
                   <span class="ajuste-idioma-info">
                     <strong>${esc(lang.nativo)}</strong>
-                    <small class="suave">${esc(lang.subtitulo)}</small>
+                    <small class="suave">${esc(esBorradorNuevo ? `${lang.subtitulo} · ${t.idiomaPendiente}` : lang.subtitulo)}</small>
                   </span>
                   ${activo ? '<span class="selector-empresa-marca">✓</span>' : ''}
                 </button>`;
@@ -663,11 +711,11 @@ const Ajustes = (() => {
 
     const redibujar = () => {
       aplicarAlDom(borrador);
-      vista();
+      vista(true);
     };
 
     zona.querySelector('#sw-oscuro').addEventListener('click', (ev) => {
-      alternarOscuroConCirculo(!borrador.oscuro, ev, () => vista());
+      alternarOscuroConCirculo(!borrador.oscuro, ev, () => vista(true));
     });
 
     zona.querySelectorAll('[data-acento]').forEach((b) => b.addEventListener('click', () => {
@@ -691,7 +739,7 @@ const Ajustes = (() => {
     zona.querySelectorAll('[data-idioma]').forEach((b) => b.addEventListener('click', () => {
       borrador.idioma = b.dataset.idioma;
       feedbackTactilYSonoro(false);
-      redibujar();
+      vista(true);
     }));
 
     const vincularSwitch = (id, clave, alActivar) => {
@@ -725,16 +773,19 @@ const Ajustes = (() => {
     const btnDescartar = zona.querySelector('#btn-descartar-ajustes');
     if (btnDescartar) {
       btnDescartar.addEventListener('click', () => {
-        const msg = (TEXTOS[guardados.idioma] || TEXTOS.es).descartado;
+        const msg = (TEXTOS[idiomaActivo()] || TEXTOS.es).descartado;
         descartarBorrador();
         aviso(msg);
-        vista();
+        vista(true);
       });
     }
 
     const btnRevisar = zona.querySelector('#btn-revisar-ajustes');
     if (btnRevisar) {
-      btnRevisar.addEventListener('click', () => abrirHojaRevision(() => vista()));
+      btnRevisar.addEventListener('click', () => abrirHojaRevision(() => {
+        document.title = (TEXTOS[idiomaActivo()] || TEXTOS.es).titulo + ' · ConstruTrack';
+        vista(true);
+      }));
     }
 
     const btnTutAjustes = zona.querySelector('#btn-ajustes-tutorial');
@@ -767,6 +818,7 @@ const Ajustes = (() => {
 
   return {
     cargarParaUsuario,
+    idiomaActivo,
     vista,
     ejecutarTransicionVista,
     alternarOscuroConCirculo,

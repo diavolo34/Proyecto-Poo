@@ -1,7 +1,7 @@
 {
-  "versionWeb": "3.0.3",
-  "versionApkMinima": "3.0.2",
-  "versionApkActual": "3.0.3",
+  "versionWeb": "3.0.4",
+  "versionApkMinima": "3.0.4",
+  "versionApkActual": "3.0.4",
   "apkUrl": "descargas/ConstruTrack.apk",
-  "notas": "v3.0.3: Numeración visible de versión y sistema de actualización automática OTA sin redescargar APK."
+  "notas": "v3.0.4: 9 mejoras nativas de la APK (biometría, sesión persistente, anti-Fake GPS, modo offline, cámara en soportes, notificaciones, Splash, App Links y SDK 35 + AAB) y traducción integral confirmada en todos los módulos."
 }

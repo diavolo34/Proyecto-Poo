@@ -38,6 +38,8 @@ async function vistaSeguridad() {
   const info = await Api.dosPasos();
   if (!zona.isConnected) return;
   const u = estado.usuario;
+  const soportaBio = Boolean(window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.tieneBiometria === 'function' && window.ConstruTrackAndroid.tieneBiometria());
+  const bioActiva = soportaBio && typeof window.ConstruTrackAndroid.biometriaActiva === 'function' && Boolean(window.ConstruTrackAndroid.biometriaActiva());
   zona.innerHTML = encabezado('', 'Seguridad') + `
     <section class="tarjeta tarjeta-angosta" aria-labelledby="t-dos-pasos">
       <h2 id="t-dos-pasos">Verificación en dos pasos ${info.activa ? chip('Activa', 'verde') : chip('Desactivada', 'gris')}</h2>
@@ -45,6 +47,14 @@ async function vistaSeguridad() {
         teléfono. Así, aunque alguien descubra tu clave, no podrá entrar a tu empresa.</p>
       <div id="zona-dos-pasos"></div>
     </section>
+    ${soportaBio ? `
+    <section class="tarjeta tarjeta-angosta" aria-labelledby="t-biometria" style="margin-top:20px">
+      <h2 id="t-biometria">Desbloqueo con huella dactilar o rostro ${bioActiva ? chip('Activo', 'verde') : chip('Desactivado', 'gris')}</h2>
+      <p class="suave">Mantén tu sesión iniciada en este teléfono Android y protégela con tu huella dactilar, reconocimiento facial o PIN del dispositivo al abrir la aplicación.</p>
+      <button class="btn ${bioActiva ? 'btn-secundario' : 'btn-primario'}" id="btn-alternar-biometria" type="button">
+        ${bioActiva ? 'Desactivar bloqueo biométrico' : 'Activar desbloqueo con huella o rostro'}
+      </button>
+    </section>` : ''}
     ${esGerente() && !Api.esDemo() ? `
     <section class="tarjeta tarjeta-angosta tarjeta-peligro" aria-labelledby="t-eliminar-empresa" style="margin-top:20px">
       <h2 id="t-eliminar-empresa">Zona de alta seguridad · Eliminar empresa</h2>
@@ -53,6 +63,19 @@ async function vistaSeguridad() {
         Tu cuenta personal y cualquier otra empresa a la que pertenezcas se conservarán intactas.</p>
       <button class="btn btn-peligro" id="btn-iniciar-eliminar-empresa" type="button">Eliminar empresa «${esc(u.empresa)}»…</button>
     </section>` : ''}`;
+  const btnBiometria = zona.querySelector('#btn-alternar-biometria');
+  if (btnBiometria) {
+    btnBiometria.addEventListener('click', () => {
+      const siguiente = !bioActiva;
+      const ok = window.ConstruTrackAndroid.activarBiometria(siguiente);
+      if (ok) {
+        aviso(siguiente ? 'Desbloqueo biométrico activado en este teléfono.' : 'Desbloqueo biométrico desactivado.');
+        vistaSeguridad();
+      } else {
+        aviso('Configura primero una huella dactilar o bloqueo de pantalla en tu Android.', 'error');
+      }
+    });
+  }
   const btnEliminarEmpresa = zona.querySelector('#btn-iniciar-eliminar-empresa');
   if (btnEliminarEmpresa) {
     btnEliminarEmpresa.addEventListener('click', () => abrirModalEliminarEmpresa(u.empresa, info.activa));

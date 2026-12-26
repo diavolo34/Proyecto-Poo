@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.atestackdev.construtrack",
+      "sha256_cert_fingerprints": [
+        "14:8A:51:B1:3F:39:0D:18:1F:F4:D3:72:E7:07:4C:86:37:18:C9:E2:30:0D:33:F8:91:DA:24:04:29:A7:07:B2"
+      ]
+    }
+  }
+]
