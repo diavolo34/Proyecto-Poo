@@ -488,7 +488,8 @@ const Mapa = {
     Modal.abrir(titulo, `<div class="marco-mapa"><iframe title="Mapa de la marca" loading="lazy" referrerpolicy="no-referrer"
         src="https://www.openstreetmap.org/export/embed.html?bbox=${caja}&layer=mapnik&marker=${punto.latitud},${punto.longitud}"></iframe></div>
       <p class="pequeno">${punto.latitud.toFixed(5)}, ${punto.longitud.toFixed(5)}${punto.precision ? ' · precisión del GPS: ' + Math.round(punto.precision) + ' m' : ''}
-        ${distancia !== null ? `<br><strong>A ${Mapa.texto(distancia)} de ${esc(obra.nombre)}</strong>${obra.radio ? ` (radio permitido: ${obra.radio} m)` : ''}` : ''}</p>
+        ${distancia !== null ? `<br><strong>A ${Mapa.texto(distancia)} de ${esc(obra.nombre)}</strong>${obra.radio ? ` (radio permitido: ${obra.radio} m)` : ''}` : ''}
+        <br><span class="suave">Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> (ODbL)</span></p>
       <div class="acciones"><a class="btn btn-secundario" href="${Mapa.enlace(punto)}" target="_blank" rel="noopener noreferrer">Abrir en OpenStreetMap</a>
         <button type="button" class="btn btn-primario" data-cerrar>Cerrar</button></div>`);
   },

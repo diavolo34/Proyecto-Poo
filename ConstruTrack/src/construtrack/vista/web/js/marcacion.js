@@ -200,7 +200,7 @@ const Marcacion = (() => {
     ctx.fillStyle = grad;
     ctx.fillRect(0, Math.round(H * 0.42), W, Math.round(H * 0.58));
 
-    // Mini-mapa en esquina inferior derecha (o superior izquierda si se prefiere; inferior derecha luce limpio tipo GPS Map Camera)
+    // Mini-mapa de ubicación verificada en la esquina inferior derecha del sello ConstruTrack
     const mapaLado = opciones.plantilla.mapa ? Math.round(122 * u) : 0;
     const anchoTextoMax = W - pad * 2 - (mapaLado ? mapaLado + Math.round(16 * u) : 0);
 
@@ -345,7 +345,7 @@ const Marcacion = (() => {
       cursorY -= Math.round(52 * u);
     }
 
-    // 5. Proyecto / Trabajador / Nota con contorno oscuro legible sobre cualquier fondo (como "San Marino 3 / Unidad 319")
+    // 5. Proyecto / Trabajador / Nota con contorno oscuro legible sobre cualquier fondo de obra
     const lineasTitulo = [];
     if (opciones.plantilla.proyecto) {
       if (opciones.obraNombre) lineasTitulo.push(opciones.obraNombre);
@@ -415,37 +415,38 @@ const Marcacion = (() => {
       const POSTER_VACIO = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
       const modal = Modal.abrir('Cámara GPS verificada · Entrada', `
         <div class="sello-gps-modal">
-          <div class="sello-gps-visor" id="tm-visor">
-            <video id="tm-video" playsinline autoplay muted poster="${POSTER_VACIO}"></video>
-            <img id="tm-captura" class="oculto" alt="Vista previa de foto sellada">
+          <div class="sello-gps-visor" id="ct-cam-visor">
+            <video id="ct-cam-video" playsinline autoplay muted poster="${POSTER_VACIO}"></video>
+            <img id="ct-cam-captura" class="oculto" alt="Vista previa de foto sellada">
             <div class="sello-gps-controles-top">
               <span class="sello-gps-badge-verificado">✔ Hora y GPS verificados</span>
               <div style="display:flex;gap:6px">
-                <button type="button" class="sello-gps-btn-icono" id="tm-plantilla-btn" title="Editar plantilla">⚙ Plantilla</button>
-                <button type="button" class="sello-gps-btn-icono" id="tm-girar-btn" title="Cambiar cámara">🔄 Cámara</button>
+                <button type="button" class="sello-gps-btn-icono" id="ct-cam-plantilla-btn" title="Editar plantilla">⚙ Plantilla</button>
+                <button type="button" class="sello-gps-btn-icono" id="ct-cam-girar-btn" title="Cambiar cámara">🔄 Cámara</button>
               </div>
             </div>
-            <div class="sello-gps-hud" id="tm-hud">
+            <div class="sello-gps-hud" id="ct-cam-hud">
               <div class="sello-gps-hud-texto">
-                <div class="sello-gps-hud-titulo" id="tm-hud-obra">${esc(obraNombre)}</div>
-                <div class="sello-gps-hud-subtitulo" id="tm-hud-persona">${esc(trabajadorNombre)}${empresaNombre ? ' · ' + esc(empresaNombre) : ''}</div>
-                <div class="sello-gps-hud-nota oculto" id="tm-hud-nota"></div>
-                <div class="sello-gps-hud-tiempo" id="tm-hud-tiempo">
-                  <span class="sello-gps-hora" id="tm-hora">--:--</span>
-                  <span class="sello-gps-ampm" id="tm-ampm"></span>
+                <div class="sello-gps-hud-titulo" id="ct-cam-hud-obra">${esc(obraNombre)}</div>
+                <div class="sello-gps-hud-subtitulo" id="ct-cam-hud-persona">${esc(trabajadorNombre)}${empresaNombre ? ' · ' + esc(empresaNombre) : ''}</div>
+                <div class="sello-gps-hud-nota oculto" id="ct-cam-hud-nota"></div>
+                <div class="sello-gps-hud-tiempo" id="ct-cam-hud-tiempo">
+                  <span class="sello-gps-hora" id="ct-cam-hora">--:--</span>
+                  <span class="sello-gps-ampm" id="ct-cam-ampm"></span>
                   <span class="sello-gps-divisor"></span>
-                  <span class="sello-gps-fecha"><strong id="tm-fecha">Cargando…</strong><small id="tm-dia"></small></span>
+                  <span class="sello-gps-fecha"><strong id="ct-cam-fecha">Cargando…</strong><small id="ct-cam-dia"></small></span>
                 </div>
-                <div class="sello-gps-hud-dir" id="tm-dir">📍 Detectando dirección exacta por GPS…</div>
-                <div class="sello-gps-hud-coords" id="tm-coords">Coordenadas: obteniendo señal satelital…</div>
+                <div class="sello-gps-hud-dir" id="ct-cam-dir">📍 Detectando dirección exacta por GPS…</div>
+                <div class="sello-gps-hud-coords" id="ct-cam-coords">Coordenadas: obteniendo señal satelital…</div>
               </div>
-              <div class="sello-gps-hud-mapa" id="tm-mapa-box" aria-hidden="true">
+              <div class="sello-gps-hud-mapa" id="ct-cam-mapa-box" aria-hidden="true">
                 <span class="sello-gps-pin"></span>
+                <span class="sello-gps-osm-hud">© OpenStreetMap</span>
               </div>
             </div>
           </div>
 
-          <div class="sello-gps-panel-plantilla oculto" id="tm-panel-plantilla">
+          <div class="sello-gps-panel-plantilla oculto" id="ct-cam-panel-plantilla">
             <strong>Capas del sello de verificación</strong>
             <div class="casillas" style="margin-top:6px">
               <label><input type="checkbox" data-capa="mapa" checked> Mini-mapa GPS</label>
@@ -457,62 +458,62 @@ const Marcacion = (() => {
             </div>
           </div>
 
-          <div class="campo" style="margin-top:10px" id="tm-campo-nota">
-            <label for="tm-nota">Nota o frente de trabajo en la foto (opcional)</label>
-            <input id="tm-nota" maxlength="140" placeholder="Ej.: Torre Norte · Piso 3 · Inicio de jornada">
+          <div class="campo" style="margin-top:10px" id="ct-cam-campo-nota">
+            <label for="ct-cam-nota">Nota o frente de trabajo en la foto (opcional)</label>
+            <input id="ct-cam-nota" maxlength="140" placeholder="Ej.: Torre Norte · Piso 3 · Inicio de jornada">
           </div>
 
-          <div class="mensaje mensaje-error oculto" id="tm-error" role="alert"></div>
-          <div class="acciones oculto" id="tm-acciones-recuperar-camara" style="justify-content:flex-start;margin-top:6px">
-            <button type="button" class="btn btn-secundario btn-chico" id="tm-reintentar-camara">🔄 Reintentar cámara en vivo</button>
-            <label class="btn btn-contorno btn-chico" for="tm-archivo-camara" style="cursor:pointer;margin:0">📷 Usar cámara del teléfono</label>
-            <input id="tm-archivo-camara" type="file" accept="image/*" capture="environment" class="oculto">
+          <div class="mensaje mensaje-error oculto" id="ct-cam-error" role="alert"></div>
+          <div class="acciones oculto" id="ct-cam-acciones-recuperar-camara" style="justify-content:flex-start;margin-top:6px">
+            <button type="button" class="btn btn-secundario btn-chico" id="ct-cam-reintentar-camara">🔄 Reintentar cámara en vivo</button>
+            <label class="btn btn-contorno btn-chico" for="ct-cam-archivo-camara" style="cursor:pointer;margin:0">📷 Usar cámara del teléfono</label>
+            <input id="ct-cam-archivo-camara" type="file" accept="image/*" capture="environment" class="oculto">
           </div>
 
-          <div class="acciones sello-gps-acciones" id="tm-acciones-vivo">
-            <button type="button" class="btn btn-enlace btn-chico" id="tm-sin-foto">Marcar sin foto (equipo sin cámara)</button>
-            <button type="button" class="btn btn-primario btn-grande" id="tm-disparar">📸 Tomar foto verificada</button>
+          <div class="acciones sello-gps-acciones" id="ct-cam-acciones-vivo">
+            <button type="button" class="btn btn-enlace btn-chico" id="ct-cam-sin-foto">Marcar sin foto (equipo sin cámara)</button>
+            <button type="button" class="btn btn-primario btn-grande" id="ct-cam-disparar">📸 Tomar foto verificada</button>
           </div>
 
-          <div class="acciones oculto" id="tm-acciones-confirmar">
-            <button type="button" class="btn btn-secundario" id="tm-repetir">↺ Tomar otra vez</button>
-            <button type="button" class="btn btn-primario btn-grande" id="tm-confirmar">✓ Usar foto y marcar entrada</button>
+          <div class="acciones oculto" id="ct-cam-acciones-confirmar">
+            <button type="button" class="btn btn-secundario" id="ct-cam-repetir">↺ Tomar otra vez</button>
+            <button type="button" class="btn btn-primario btn-grande" id="ct-cam-confirmar">✓ Usar foto y marcar entrada</button>
           </div>
         </div>
       `, () => finalizar(undefined));
 
-      const video = modal.querySelector('#tm-video');
-      const imgCaptura = modal.querySelector('#tm-captura');
-      const hud = modal.querySelector('#tm-hud');
-      const inputNota = modal.querySelector('#tm-nota');
-      const cajaError = modal.querySelector('#tm-error');
+      const video = modal.querySelector('#ct-cam-video');
+      const imgCaptura = modal.querySelector('#ct-cam-captura');
+      const hud = modal.querySelector('#ct-cam-hud');
+      const inputNota = modal.querySelector('#ct-cam-nota');
+      const cajaError = modal.querySelector('#ct-cam-error');
 
       const actualizarReloj = () => {
         const t = partesTiempo(Date.now() + desfaseServidor, zonaServidor);
-        modal.querySelector('#tm-hora').textContent = t.hora;
-        modal.querySelector('#tm-ampm').textContent = t.periodo;
-        modal.querySelector('#tm-fecha').textContent = t.fechaTxt;
-        modal.querySelector('#tm-dia').textContent = t.diaSem;
+        modal.querySelector('#ct-cam-hora').textContent = t.hora;
+        modal.querySelector('#ct-cam-ampm').textContent = t.periodo;
+        modal.querySelector('#ct-cam-fecha').textContent = t.fechaTxt;
+        modal.querySelector('#ct-cam-dia').textContent = t.diaSem;
       };
       actualizarReloj();
       relojHud = setInterval(actualizarReloj, 1000);
 
       const refrescarCapasHud = () => {
-        modal.querySelector('#tm-mapa-box').classList.toggle('oculto', !plantilla.mapa);
-        modal.querySelector('#tm-hud-tiempo').classList.toggle('oculto', !plantilla.tiempo);
-        modal.querySelector('#tm-dir').classList.toggle('oculto', !plantilla.direccion);
-        modal.querySelector('#tm-coords').classList.toggle('oculto', !plantilla.coordenadas);
-        modal.querySelector('#tm-hud-obra').classList.toggle('oculto', !plantilla.proyecto);
-        modal.querySelector('#tm-hud-persona').classList.toggle('oculto', !plantilla.proyecto);
+        modal.querySelector('#ct-cam-mapa-box').classList.toggle('oculto', !plantilla.mapa);
+        modal.querySelector('#ct-cam-hud-tiempo').classList.toggle('oculto', !plantilla.tiempo);
+        modal.querySelector('#ct-cam-dir').classList.toggle('oculto', !plantilla.direccion);
+        modal.querySelector('#ct-cam-coords').classList.toggle('oculto', !plantilla.coordenadas);
+        modal.querySelector('#ct-cam-hud-obra').classList.toggle('oculto', !plantilla.proyecto);
+        modal.querySelector('#ct-cam-hud-persona').classList.toggle('oculto', !plantilla.proyecto);
         const notaVal = inputNota.value.trim();
-        const elNota = modal.querySelector('#tm-hud-nota');
+        const elNota = modal.querySelector('#ct-cam-hud-nota');
         elNota.textContent = notaVal;
         elNota.classList.toggle('oculto', !plantilla.nota || !notaVal);
       };
 
       inputNota.addEventListener('input', refrescarCapasHud);
-      modal.querySelector('#tm-plantilla-btn').addEventListener('click', () => {
-        modal.querySelector('#tm-panel-plantilla').classList.toggle('oculto');
+      modal.querySelector('#ct-cam-plantilla-btn').addEventListener('click', () => {
+        modal.querySelector('#ct-cam-panel-plantilla').classList.toggle('oculto');
       });
       modal.querySelectorAll('[data-capa]').forEach((chk) => {
         chk.addEventListener('change', () => {
@@ -527,7 +528,7 @@ const Marcacion = (() => {
           flujo = null;
         }
         cajaError.classList.add('oculto');
-        const barraRec = modal.querySelector('#tm-acciones-recuperar-camara');
+        const barraRec = modal.querySelector('#ct-cam-acciones-recuperar-camara');
         if (barraRec) barraRec.classList.add('oculto');
         try {
           try {
@@ -545,10 +546,10 @@ const Marcacion = (() => {
           video.srcObject = flujo;
           video.classList.toggle('espejo', modoCamara === 'user');
           await video.play();
-          modal.querySelector('#tm-disparar').disabled = false;
+          modal.querySelector('#ct-cam-disparar').disabled = false;
           return true;
         } catch (e) {
-          modal.querySelector('#tm-disparar').disabled = true;
+          modal.querySelector('#ct-cam-disparar').disabled = true;
           cajaError.textContent = 'No se pudo iniciar la cámara en vivo. Pulsa «Reintentar cámara», «Usar cámara del teléfono» o «Marcar sin foto».';
           cajaError.classList.remove('oculto');
           if (barraRec) barraRec.classList.remove('oculto');
@@ -561,27 +562,27 @@ const Marcacion = (() => {
           if (resuelto) return;
           ubicacion = pos;
           if (!pos) {
-            modal.querySelector('#tm-dir').textContent = '⚠ Ubicación GPS sin permiso (quedará por confirmar)';
-            modal.querySelector('#tm-coords').textContent = 'Coordenadas: no disponibles';
+            modal.querySelector('#ct-cam-dir').textContent = '⚠ Ubicación GPS sin permiso (quedará por confirmar)';
+            modal.querySelector('#ct-cam-coords').textContent = 'Coordenadas: no disponibles';
             return;
           }
           if (pos.simulada) {
-            modal.querySelector('#tm-dir').textContent = '⛔ Ubicación simulada (Fake GPS) detectada';
-            modal.querySelector('#tm-coords').textContent = 'Bloqueado por política antifraude';
-            modal.querySelector('#tm-disparar').disabled = true;
-            modal.querySelector('#tm-sin-foto').disabled = true;
+            modal.querySelector('#ct-cam-dir').textContent = '⛔ Ubicación simulada (Fake GPS) detectada';
+            modal.querySelector('#ct-cam-coords').textContent = 'Bloqueado por política antifraude';
+            modal.querySelector('#ct-cam-disparar').disabled = true;
+            modal.querySelector('#ct-cam-sin-foto').disabled = true;
             cajaError.textContent = 'Se detectó una aplicación de GPS falso (ubicación simulada) en tu dispositivo. Desactívala para poder marcar asistencia.';
             cajaError.classList.remove('oculto');
             return;
           }
-          modal.querySelector('#tm-coords').textContent = 'Coordenadas: ' + formatearCoord(pos);
+          modal.querySelector('#ct-cam-coords').textContent = 'Coordenadas: ' + formatearCoord(pos);
           const [dir, tile] = await Promise.all([resolverDireccion(pos), cargarMosaicoMapa(pos)]);
           if (resuelto) return;
           direccion = dir || obraNombre;
           mosaico = tile;
-          modal.querySelector('#tm-dir').textContent = '📍 ' + direccion;
+          modal.querySelector('#ct-cam-dir').textContent = '📍 ' + direccion;
           if (tile && tile.img) {
-            const box = modal.querySelector('#tm-mapa-box');
+            const box = modal.querySelector('#ct-cam-mapa-box');
             box.style.backgroundImage = `url("${tile.img.src}")`;
             box.style.backgroundSize = 'cover';
           }
@@ -593,19 +594,19 @@ const Marcacion = (() => {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           await iniciarCamara();
         } else {
-          modal.querySelector('#tm-disparar').disabled = true;
+          modal.querySelector('#ct-cam-disparar').disabled = true;
           cajaError.textContent = 'Usa «Usar cámara del teléfono» para tomar tu foto verificada o continúa con «Marcar sin foto».';
           cajaError.classList.remove('oculto');
-          modal.querySelector('#tm-acciones-recuperar-camara').classList.remove('oculto');
+          modal.querySelector('#ct-cam-acciones-recuperar-camara').classList.remove('oculto');
         }
         if (!resuelto) iniciarGps();
       })();
 
-      modal.querySelector('#tm-reintentar-camara').addEventListener('click', () => {
+      modal.querySelector('#ct-cam-reintentar-camara').addEventListener('click', () => {
         iniciarCamara();
       });
 
-      modal.querySelector('#tm-archivo-camara').addEventListener('change', async (ev) => {
+      modal.querySelector('#ct-cam-archivo-camara').addEventListener('change', async (ev) => {
         const archivo = ev.target.files && ev.target.files[0];
         if (!archivo) return;
         try {
@@ -630,21 +631,21 @@ const Marcacion = (() => {
           video.classList.add('oculto');
           hud.classList.add('oculto');
           cajaError.classList.add('oculto');
-          modal.querySelector('#tm-acciones-recuperar-camara').classList.add('oculto');
-          modal.querySelector('#tm-acciones-vivo').classList.add('oculto');
-          modal.querySelector('#tm-acciones-confirmar').classList.remove('oculto');
+          modal.querySelector('#ct-cam-acciones-recuperar-camara').classList.add('oculto');
+          modal.querySelector('#ct-cam-acciones-vivo').classList.add('oculto');
+          modal.querySelector('#ct-cam-acciones-confirmar').classList.remove('oculto');
         } catch (err) {
           aviso('No se pudo procesar la foto tomada.', 'error');
         }
         ev.target.value = '';
       });
 
-      modal.querySelector('#tm-girar-btn').addEventListener('click', () => {
+      modal.querySelector('#ct-cam-girar-btn').addEventListener('click', () => {
         modoCamara = modoCamara === 'user' ? 'environment' : 'user';
         iniciarCamara();
       });
 
-      modal.querySelector('#tm-disparar').addEventListener('click', async () => {
+      modal.querySelector('#ct-cam-disparar').addEventListener('click', async () => {
         const lienzo = estamparSelloEvidencia(video, {
           espejo: modoCamara === 'user',
           ubicacion,
@@ -664,20 +665,20 @@ const Marcacion = (() => {
         imgCaptura.classList.remove('oculto');
         video.classList.add('oculto');
         hud.classList.add('oculto');
-        modal.querySelector('#tm-acciones-vivo').classList.add('oculto');
-        modal.querySelector('#tm-acciones-confirmar').classList.remove('oculto');
+        modal.querySelector('#ct-cam-acciones-vivo').classList.add('oculto');
+        modal.querySelector('#ct-cam-acciones-confirmar').classList.remove('oculto');
       });
 
-      modal.querySelector('#tm-repetir').addEventListener('click', () => {
+      modal.querySelector('#ct-cam-repetir').addEventListener('click', () => {
         fotoDataUrl = null;
         imgCaptura.classList.add('oculto');
         video.classList.remove('oculto');
         hud.classList.remove('oculto');
-        modal.querySelector('#tm-acciones-confirmar').classList.add('oculto');
-        modal.querySelector('#tm-acciones-vivo').classList.remove('oculto');
+        modal.querySelector('#ct-cam-acciones-confirmar').classList.add('oculto');
+        modal.querySelector('#ct-cam-acciones-vivo').classList.remove('oculto');
       });
 
-      modal.querySelector('#tm-confirmar').addEventListener('click', () => {
+      modal.querySelector('#ct-cam-confirmar').addEventListener('click', () => {
         finalizar({
           ubicacion,
           foto: fotoDataUrl,
@@ -686,7 +687,7 @@ const Marcacion = (() => {
         });
       });
 
-      modal.querySelector('#tm-sin-foto').addEventListener('click', () => {
+      modal.querySelector('#ct-cam-sin-foto').addEventListener('click', () => {
         finalizar({
           ubicacion,
           foto: null,

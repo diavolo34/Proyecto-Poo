@@ -189,13 +189,13 @@ class VerificacionIntegralModulosTest {
         // Recursos estáticos v3.0.6, biometría y ausencia de handlers inline prohibidos por CSP
         HttpResponse<String> appHtml = get("/app.html", null);
         assertEquals(200, appHtml.statusCode());
-        assertTrue(appHtml.body().contains("js/biometria.js?v=3.0.6"));
+        assertTrue(appHtml.body().contains("js/biometria.js?v=3.0.7"));
         HttpResponse<String> bioJs = get("/js/biometria.js", null);
         assertEquals(200, bioJs.statusCode());
         assertTrue(bioJs.body().contains("ofrecerPrimeraVez"));
         HttpResponse<String> verJson = get("/version.json", null);
         assertEquals(200, verJson.statusCode());
-        assertTrue(verJson.body().contains("\"3.0.6\""));
+        assertTrue(verJson.body().contains("\"3.0.7\""));
 
         Path dirJs = Path.of("ConstruTrack/src/construtrack/vista/web/js");
         if (Files.isDirectory(dirJs)) {
@@ -341,5 +341,42 @@ class VerificacionIntegralModulosTest {
                 "{\"codigo\":\"" + codigoTotp + "\"}", tokenGerente);
         assertEquals(200, activar2fa.statusCode(), activar2fa.body());
         assertTrue(d.gerente.tieneDosPasos());
+    }
+
+    @Test
+    @DisplayName("Auditoría de copyright: cero marcas de inspiración o bancos de stock en el código y atribuciones ODbL activas")
+    void auditoriaSinRiesgosDeCopyrightDeReferencias() throws Exception {
+        String[] marcasReferenciaProhibidas = {
+            "geovictoria", "timemark", "gps map camera", "san marino 3", "tiktok",
+            "shutterstock", "gettyimages", "freepik", "flaticon", "fontawesome"
+        };
+        Path raizWeb = Path.of("ConstruTrack/src/construtrack/vista/web");
+        if (Files.isDirectory(raizWeb)) {
+            try (var arbol = Files.walk(raizWeb)) {
+                arbol.filter(Files::isRegularFile)
+                        .filter(p -> {
+                            String n = p.getFileName().toString().toLowerCase();
+                            return n.endsWith(".html") || n.endsWith(".css") || n.endsWith(".js") || n.endsWith(".svg");
+                        })
+                        .forEach(p -> {
+                            try {
+                                String minusculas = Files.readString(p, StandardCharsets.UTF_8).toLowerCase();
+                                for (String marca : marcasReferenciaProhibidas) {
+                                    assertFalse(minusculas.contains(marca),
+                                            "Se encontró referencia externa «" + marca + "» en " + p);
+                                }
+                            } catch (Exception e) {
+                                throw new RuntimeException(e);
+                            }
+                        });
+            }
+        }
+        String portada = get("/", null).body();
+        assertTrue(portada.contains("AteStackDev"));
+        assertTrue(portada.contains("OpenStreetMap contributors"));
+        String legalJs = get("/js/legal.js", null).body();
+        assertTrue(legalJs.contains("Open Database License (ODbL 1.0)"));
+        assertTrue(legalJs.contains("BSD-2-Clause License"));
+        assertTrue(legalJs.contains("Uso Nominativo de Marcas de Terceros"));
     }
 }

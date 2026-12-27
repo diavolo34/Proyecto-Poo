@@ -422,7 +422,7 @@ function dibujarApp(vista) {
         <div class="lateral-acciones-movil">
           <button type="button" class="btn btn-contorno btn-chico btn-bloque" id="abrir-guia-lateral">🎓 Ver tutorial de uso</button>
         </div>
-        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.6')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
+        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.7')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;

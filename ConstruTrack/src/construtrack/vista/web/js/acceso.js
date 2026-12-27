@@ -34,7 +34,7 @@ function marcoAcceso(contenido, opciones = {}) {
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-legal>Términos y privacidad</button>
           </div>
-          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.6')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.7')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
         </div>
       </main>
       <div class="acceso-indicadores" aria-hidden="true">
@@ -195,7 +195,7 @@ function pantallaBienvenida() {
   marcoAcceso(`
     <div class="bienvenida-hero">
       <div class="bienvenida-top-acciones">
-        <span class="bienvenida-badge">v${esc(CONFIG.version || '3.0.6')} · Corporativo</span>
+        <span class="bienvenida-badge">v${esc(CONFIG.version || '3.0.7')} · Corporativo</span>
         <button type="button" class="bienvenida-btn-guia" id="btn-bienvenida-tutorial">🎓 Cómo funciona</button>
       </div>
       <div class="bienvenida-emblema">${LOGO}</div>

@@ -29,14 +29,14 @@ const Legal = {
         </div>
 
         <div class="legal-cuerpo" id="legal-panel-licencias" ${seccionInicial === 'licencias' ? '' : 'hidden'}>
-          <h3>1. Derechos de Autor de AteStackDev</h3>
-          <p class="pequeno suave">© 2026 <strong>AteStackDev</strong>. Todos los derechos reservados. El código fuente original, la arquitectura del sistema, las ilustraciones vectoriales propias, el asistente operativo <strong>Arqui</strong> y el diseño visual de ConstruTrack son propiedad intelectual exclusiva de AteStackDev.</p>
-          <h3>2. Atribuciones de Componentes y Datos Abiertos</h3>
+          <h3>1. Derechos de Autor y Obra Original de AteStackDev</h3>
+          <p class="pequeno suave">© 2026 <strong>AteStackDev</strong>. Todos los derechos reservados. El código fuente original (Java, HTML5, CSS3, JavaScript y Android nativo), la arquitectura del sistema, las fotografías generadas a medida, las ilustraciones vectoriales SVG propias, el asistente operativo <strong>Arqui</strong> y el diseño visual de ConstruTrack son propiedad intelectual exclusiva de AteStackDev, desarrollados de forma 100 % independiente sin reutilizar código, textos comerciales, logotipos ni activos gráficos protegidos de terceros.</p>
+          <h3>2. Atribuciones de Componentes, Datos Abiertos y Marcas</h3>
           <ul class="pequeno suave" style="padding-left:18px;display:grid;gap:8px">
             <li><strong>Cartografía y Geocodificación:</strong> Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, distribuidos bajo licencia abierta <em>Open Database License (ODbL 1.0)</em>.</li>
             <li><strong>PostgreSQL JDBC Driver (pgjdbc 42.7.4):</strong> Copyright © 1997–2024 PostgreSQL Global Development Group. Distribuido bajo licencia permisiva <em>BSD-2-Clause License</em> (uso comercial autorizado).</li>
             <li><strong>Entorno de Ejecución Java SE (Eclipse Temurin / OpenJDK):</strong> Distribuido bajo licencia <em>GPLv2 with Classpath Exception</em> (permite ejecución comercial propietaria sin restricciones copyleft).</li>
-            <li><strong>Marcas de Terceros:</strong> Android y Google Play son marcas comerciales de Google LLC. Cualquier mención a aplicaciones compatibles de autenticación TOTP tiene carácter estrictamente descriptivo e informativo de interoperabilidad.</li>
+            <li><strong>Uso Nominativo de Marcas de Terceros:</strong> Microsoft Excel® y Microsoft Authenticator™ son marcas de Microsoft Corporation; Android™, Google Play™ y Google Authenticator™ son marcas de Google LLC; WhatsApp® es marca de WhatsApp LLC. Su mención en la plataforma es estrictamente descriptiva e informativa sobre compatibilidad con formatos estándar (OpenXML <code>.xlsx</code>, TOTP RFC 6238 y canales de mensajería), sin implicar afiliación, patrocinio ni respaldo.</li>
           </ul>
         </div>
 
