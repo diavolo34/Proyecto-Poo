@@ -144,9 +144,15 @@ public class RepositorioTexto implements RepositorioDatos {
             escribirEmpresa(empresa, lineas);
         }
         for (Cuenta c : plataforma.listarCuentas()) {
-            lineas.add(unir("C", c.getCorreo(), c.getClaveResumen(), c.getNombre(), c.getApellido(), c.getDocumento(),
-                    c.getTelefono(), c.getRegistrada(), c.getUsuario() == null ? NULO : c.getUsuario().getCedula(),
-                    c.estaVerificada()));
+            if (c.getFoto() == null) {
+                lineas.add(unir("C", c.getCorreo(), c.getClaveResumen(), c.getNombre(), c.getApellido(), c.getDocumento(),
+                        c.getTelefono(), c.getRegistrada(), c.getUsuario() == null ? NULO : c.getUsuario().getCedula(),
+                        c.estaVerificada()));
+            } else {
+                lineas.add(unir("C", c.getCorreo(), c.getClaveResumen(), c.getNombre(), c.getApellido(), c.getDocumento(),
+                        c.getTelefono(), c.getRegistrada(), c.getUsuario() == null ? NULO : c.getUsuario().getCedula(),
+                        c.estaVerificada(), c.getFoto()));
+            }
         }
         almacen.escribir(String.join("\n", lineas) + "\n");
     }
@@ -157,12 +163,21 @@ public class RepositorioTexto implements RepositorioDatos {
         empresa.getCatalogo().getPuestos().forEach(p -> lineas.add(unir("K", "P", Campos.escapar(p))));
         for (Usuario u : empresa.listarTodos()) {
             Horario h = u.getHorario();
-            lineas.add(unir("U", u.getRol(), u.getCedula(), u.getNombre(), u.getClaveResumen(),
-                    h.getDias(), h.getHoraEntrada(), h.getHoraSalida(), u.estaPresente(), nulo(u.getFechaIngreso()),
-                    u.tieneDosPasos() ? u.getSecretoDosPasos() : NULO,
-                    u.getRespaldosDosPasos().isEmpty() ? NULO : String.join(",", u.getRespaldosDosPasos()),
-                    u.estaActivo(), nulo(u.getFechaEgreso()), texto(u.getPuesto()), texto(u.getArea()),
-                    u.getCuenta() == null ? NULO : u.getCuenta().getCorreo()));
+            if (u.getFoto() == null) {
+                lineas.add(unir("U", u.getRol(), u.getCedula(), u.getNombre(), u.getClaveResumen(),
+                        h.getDias(), h.getHoraEntrada(), h.getHoraSalida(), u.estaPresente(), nulo(u.getFechaIngreso()),
+                        u.tieneDosPasos() ? u.getSecretoDosPasos() : NULO,
+                        u.getRespaldosDosPasos().isEmpty() ? NULO : String.join(",", u.getRespaldosDosPasos()),
+                        u.estaActivo(), nulo(u.getFechaEgreso()), texto(u.getPuesto()), texto(u.getArea()),
+                        u.getCuenta() == null ? NULO : u.getCuenta().getCorreo()));
+            } else {
+                lineas.add(unir("U", u.getRol(), u.getCedula(), u.getNombre(), u.getClaveResumen(),
+                        h.getDias(), h.getHoraEntrada(), h.getHoraSalida(), u.estaPresente(), nulo(u.getFechaIngreso()),
+                        u.tieneDosPasos() ? u.getSecretoDosPasos() : NULO,
+                        u.getRespaldosDosPasos().isEmpty() ? NULO : String.join(",", u.getRespaldosDosPasos()),
+                        u.estaActivo(), nulo(u.getFechaEgreso()), texto(u.getPuesto()), texto(u.getArea()),
+                        u.getCuenta() == null ? NULO : u.getCuenta().getCorreo(), u.getFoto()));
+            }
         }
         for (Area a : empresa.listarAreas()) {
             lineas.add(unir("AR", Campos.escapar(a.getNombre()), a.getSupervisor() == null ? NULO : a.getSupervisor().getCedula()));
@@ -287,6 +302,9 @@ public class RepositorioTexto implements RepositorioDatos {
         }
         usuario.setPuesto(leerTexto(c, 14));
         usuario.setArea(leerTexto(c, 15));
+        if (c.length > 17 && !NULO.equals(c[17])) {
+            usuario.restaurarFoto(c[17]);
+        }
         return usuario;
     }
 
@@ -429,6 +447,9 @@ public class RepositorioTexto implements RepositorioDatos {
     private void leerCuenta(Plataforma plataforma, String[] c, Map<Usuario, String> correosUsuarios) {
         Cuenta cuenta = Cuenta.restaurar(c[1], c[2], c[3], c[4], c[5], c[6], LocalDateTime.parse(c[7]));
         cuenta.restaurarVerificada(c.length <= 9 || Boolean.parseBoolean(c[9]));
+        if (c.length > 10 && !NULO.equals(c[10])) {
+            cuenta.restaurarFoto(c[10]);
+        }
         plataforma.agregarCuenta(cuenta);
         boolean vinculadaExplicita = false;
         for (Map.Entry<Usuario, String> entry : correosUsuarios.entrySet()) {

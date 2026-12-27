@@ -1,7 +1,7 @@
 {
-  "versionWeb": "3.0.5",
-  "versionApkMinima": "3.0.4",
-  "versionApkActual": "3.0.5",
+  "versionWeb": "3.0.6",
+  "versionApkMinima": "3.0.6",
+  "versionApkActual": "3.0.6",
   "apkUrl": "descargas/ConstruTrack.apk",
-  "notas": "v3.0.5: Blindaje de derechos de autor, atribución cartográfica ODbL OpenStreetMap, aviso legal y política de privacidad (GPS puntual, cámara y biometría local), aceptación expresa en registro y cumplimiento de licencias."
+  "notas": "v3.0.6: Ventana de primera vez e inicio de sesión directo con huella dactilar (AndroidKeyStore y WebAuthn), captura y registro fotográfico de usuarios y personal en cada empresa, y verificación integral de todos los módulos."
 }

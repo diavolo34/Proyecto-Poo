@@ -233,6 +233,7 @@ public class RepositorioSql implements RepositorioDatos {
                     }
                     u.setPuesto(rs.getString("puesto"));
                     u.setArea(rs.getString("area_nombre"));
+                    u.restaurarFoto(rs.getString("foto"));
                     empresa.agregarUsuario(u);
                     String cuentaCorreo = rs.getString("cuenta_correo");
                     if (cuentaCorreo != null && !cuentaCorreo.isBlank()) {
@@ -460,6 +461,7 @@ public class RepositorioSql implements RepositorioDatos {
                         rs.getString("telefono"),
                         rs.getTimestamp("registrada").toLocalDateTime());
                 c.restaurarVerificada(rs.getBoolean("verificada"));
+                c.restaurarFoto(rs.getString("foto"));
                 plataforma.agregarCuenta(c);
                 String uCed = rs.getString("usuario_cedula");
                 if (uCed != null && !uCed.isBlank()) {
@@ -659,8 +661,8 @@ public class RepositorioSql implements RepositorioDatos {
     private void guardarUsuarios(Connection conn, int empId, Empresa empresa) throws SQLException {
         String sql = "INSERT INTO usuarios (cedula, empresa_id, rol, nombre, clave_resumen, horario_dias, "
                 + "hora_entrada, hora_salida, fecha_ingreso, secreto_dos_pasos, respaldos_dos_pasos, activo, "
-                + "fecha_egreso, puesto, area_nombre, obra_codigo, supervisor_cedula, cuenta_correo, orden) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "fecha_egreso, puesto, area_nombre, obra_codigo, supervisor_cedula, cuenta_correo, foto, orden) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             int orden = 0;
             for (Usuario u : empresa.listarTodos()) {
@@ -683,7 +685,8 @@ public class RepositorioSql implements RepositorioDatos {
                 ps.setString(16, u.getObra() == null ? null : u.getObra().getCodigo());
                 ps.setString(17, u instanceof Empleado e && e.getSupervisor() != null ? e.getSupervisor().getCedula() : null);
                 ps.setString(18, u.getCuenta() == null ? null : u.getCuenta().getCorreo());
-                ps.setInt(19, orden++);
+                ps.setString(19, u.getFoto());
+                ps.setInt(20, orden++);
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -889,7 +892,7 @@ public class RepositorioSql implements RepositorioDatos {
 
     private void guardarCuentas(Connection conn, Plataforma plataforma) throws SQLException {
         String sql = "INSERT INTO cuentas (correo, clave_resumen, nombre, apellido, documento, telefono, "
-                + "registrada, usuario_cedula, verificada, orden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "registrada, usuario_cedula, verificada, foto, orden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             int orden = 0;
             for (Cuenta c : plataforma.listarCuentas()) {
@@ -902,7 +905,8 @@ public class RepositorioSql implements RepositorioDatos {
                 ps.setTimestamp(7, Timestamp.valueOf(c.getRegistrada()));
                 ps.setString(8, c.getUsuario() == null ? null : c.getUsuario().getCedula());
                 ps.setBoolean(9, c.estaVerificada());
-                ps.setInt(10, orden++);
+                ps.setString(10, c.getFoto());
+                ps.setInt(11, orden++);
                 ps.addBatch();
             }
             ps.executeBatch();

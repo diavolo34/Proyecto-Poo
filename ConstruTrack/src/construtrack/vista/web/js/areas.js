@@ -7,8 +7,8 @@ async function vistaAreas() {
     `<option value="${esc(s.cedula)}" ${s.cedula === elegido ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('');
   const integrante = (u, a) => {
     const responsable = a.supervisor && a.supervisor.cedula === u.cedula;
-    return `<li><span><strong>${esc(u.nombre)}</strong> ${chipRol(u.rol)}
-      <span class="pequeno suave">${esc(u.puesto || 'Sin puesto')}</span></span>
+    return `<li><span class="persona-celda-foto">${avatarHtml(u, 'avatar-chico', true)}<span><strong>${esc(u.nombre)}</strong> ${chipRol(u.rol)}
+      <span class="pequeno suave">${esc(u.puesto || 'Sin puesto')}</span></span></span>
       ${responsable ? '<span class="pequeno suave">Responsable del área</span>' : gerente ? `<span class="acciones-integrante">
         <label class="solo-lector" for="mover-${esc(u.cedula)}">Mover a ${esc(u.nombre)}</label>
         <select id="mover-${esc(u.cedula)}" data-mover="${esc(u.cedula)}" style="width:auto"><option value="">Mover a…</option>
@@ -35,8 +35,8 @@ async function vistaAreas() {
           <button class="btn btn-enlace btn-chico" style="color:var(--rojo)" data-eliminar-area="${esc(a.nombre)}" data-cuantos="${a.integrantes.length}">Eliminar área</button></div>` : ''}
       </section>`).join('') || `<p class="suave">${gerente ? 'Aún no hay áreas. Crea la primera, por ejemplo «Plomería», «Electricidad» o «Transporte», y elige su supervisor.' : 'Todavía no tienes áreas a tu cargo.'}</p>`}</div>
     <section class="tarjeta" style="margin-top:16px" aria-labelledby="t-sin-area"><h2 id="t-sin-area">Personas sin área (${datos.sinArea.length})</h2>
-      ${datos.sinArea.length && datos.areas.length ? `<ul class="lista-simple">${datos.sinArea.map((u) => `<li><span><strong>${esc(u.nombre)}</strong> ${chipRol(u.rol)}
-          <span class="pequeno suave">${esc(u.puesto || 'Sin puesto')}</span></span>
+      ${datos.sinArea.length && datos.areas.length ? `<ul class="lista-simple">${datos.sinArea.map((u) => `<li><span class="persona-celda-foto">${avatarHtml(u, 'avatar-chico', true)}<span><strong>${esc(u.nombre)}</strong> ${chipRol(u.rol)}
+          <span class="pequeno suave">${esc(u.puesto || 'Sin puesto')}</span></span></span>
           <span><label class="solo-lector" for="incluir-${esc(u.cedula)}">Incluir a ${esc(u.nombre)}</label>
           <select id="incluir-${esc(u.cedula)}" data-incluir="${esc(u.cedula)}" style="width:auto"><option value="">Incluir en…</option>${opcionesArea}</select></span></li>`).join('')}</ul>`
         : `<p class="suave">${datos.sinArea.length ? 'Primero hace falta un área para incluirlas.' : 'Todas las personas tienen área.'}</p>`}</section>`;

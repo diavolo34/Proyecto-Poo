@@ -35,11 +35,16 @@ const VISTAS = [
 
 async function vistaSeguridad() {
   const zona = contenido();
-  const info = await Api.dosPasos();
+  const [info, bioLoginDisponible] = await Promise.all([
+    Api.dosPasos(),
+    typeof Biometria !== 'undefined' ? Biometria.disponible() : Promise.resolve(false),
+  ]);
   if (!zona.isConnected) return;
   const u = estado.usuario;
   const soportaBio = Boolean(window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.tieneBiometria === 'function' && window.ConstruTrackAndroid.tieneBiometria());
   const bioActiva = soportaBio && typeof window.ConstruTrackAndroid.biometriaActiva === 'function' && Boolean(window.ConstruTrackAndroid.biometriaActiva());
+  const huellaLoginActiva = typeof Biometria !== 'undefined' && Biometria.estaConfigurada();
+  const huellaInfo = huellaLoginActiva ? Biometria.infoGuardada() : null;
   zona.innerHTML = encabezado('', 'Seguridad') + `
     <section class="tarjeta tarjeta-angosta" aria-labelledby="t-dos-pasos">
       <h2 id="t-dos-pasos">Verificación en dos pasos ${info.activa ? chip('Activa', 'verde') : chip('Desactivada', 'gris')}</h2>
@@ -47,12 +52,20 @@ async function vistaSeguridad() {
         teléfono. Así, aunque alguien descubra tu clave, no podrá entrar a tu empresa.</p>
       <div id="zona-dos-pasos"></div>
     </section>
+    ${(bioLoginDisponible || huellaLoginActiva) ? `
+    <section class="tarjeta tarjeta-angosta" aria-labelledby="t-login-huella" style="margin-top:20px">
+      <h2 id="t-login-huella">Inicio de sesión con huella dactilar ${huellaLoginActiva ? chip('Activo', 'verde') : chip('Desactivado', 'gris')}</h2>
+      <p class="suave">Entra directamente desde la pantalla inicial con tu huella dactilar o reconocimiento biométrico del dispositivo, incluso después de cerrar sesión.${huellaInfo && huellaInfo.nombre ? ` Cuenta vinculada: <strong>${esc(huellaInfo.nombre)}</strong>.` : ''}</p>
+      <button class="btn ${huellaLoginActiva ? 'btn-secundario' : 'btn-primario'}" id="btn-alternar-login-huella" type="button">
+        ${huellaLoginActiva ? 'Desvincular inicio con huella' : '👆 Activar inicio de sesión con huella'}
+      </button>
+    </section>` : ''}
     ${soportaBio ? `
     <section class="tarjeta tarjeta-angosta" aria-labelledby="t-biometria" style="margin-top:20px">
-      <h2 id="t-biometria">Desbloqueo con huella dactilar o rostro ${bioActiva ? chip('Activo', 'verde') : chip('Desactivado', 'gris')}</h2>
-      <p class="suave">Mantén tu sesión iniciada en este teléfono Android y protégela con tu huella dactilar, reconocimiento facial o PIN del dispositivo al abrir la aplicación.</p>
+      <h2 id="t-biometria">Bloqueo automático al reabrir la app ${bioActiva ? chip('Activo', 'verde') : chip('Desactivado', 'gris')}</h2>
+      <p class="suave">Pide tu huella dactilar, rostro o PIN del teléfono al volver a abrir la aplicación tras varios minutos en segundo plano.</p>
       <button class="btn ${bioActiva ? 'btn-secundario' : 'btn-primario'}" id="btn-alternar-biometria" type="button">
-        ${bioActiva ? 'Desactivar bloqueo biométrico' : 'Activar desbloqueo con huella o rostro'}
+        ${bioActiva ? 'Desactivar bloqueo automático' : 'Activar bloqueo automático'}
       </button>
     </section>` : ''}
     ${esGerente() && !Api.esDemo() ? `
@@ -63,6 +76,18 @@ async function vistaSeguridad() {
         Tu cuenta personal y cualquier otra empresa a la que pertenezcas se conservarán intactas.</p>
       <button class="btn btn-peligro" id="btn-iniciar-eliminar-empresa" type="button">Eliminar empresa «${esc(u.empresa)}»…</button>
     </section>` : ''}`;
+  const btnLoginHuella = zona.querySelector('#btn-alternar-login-huella');
+  if (btnLoginHuella && typeof Biometria !== 'undefined') {
+    btnLoginHuella.addEventListener('click', () => {
+      if (huellaLoginActiva) {
+        Biometria.desactivar();
+        aviso('Inicio de sesión con huella desvinculado de este dispositivo.');
+        vistaSeguridad();
+      } else {
+        Biometria.abrirModalActivarManual(u, () => vistaSeguridad());
+      }
+    });
+  }
   const btnBiometria = zona.querySelector('#btn-alternar-biometria');
   if (btnBiometria) {
     btnBiometria.addEventListener('click', () => {
@@ -517,7 +542,7 @@ async function vistaPersonal() {
     <div class="tabla-contenedor"><table>
       <thead><tr><th>Persona</th><th>Cédula</th><th>Rol</th><th>Puesto y área</th><th>Estado</th><th>Horario</th><th>Proyecto</th><th><span class="solo-lector">Acciones</span></th></tr></thead>
       <tbody>${visibles.map((u) => `<tr>
-        <td><strong>${esc(u.nombre)}</strong>${u.correo ? `<br><span class="suave pequeno">${esc(u.correo)}</span>` : ''}</td>
+        <td><div class="persona-celda-foto">${avatarHtml(u, 'avatar-tabla', true)}<div><strong>${esc(u.nombre)}</strong>${u.correo ? `<br><span class="suave pequeno">${esc(u.correo)}</span>` : ''}${u.foto ? '' : '<br><span class="suave pequeno">Sin foto registrada</span>'}</div></div></td>
         <td>${esc(u.cedula)}</td><td>${chipRol(u.rol)}</td>
         <td>${esc(u.puesto || '—')}<br><span class="suave pequeno">${esc(u.area || 'Sin área')}</span></td>
         <td>${u.presente ? chip('En el proyecto', 'verde') : chip('Fuera', 'gris')}</td>
@@ -561,6 +586,12 @@ async function formularioPersona(cedula) {
     </div>`;
   };
   const modal = Modal.abrir(cedula ? 'Editar persona' : 'Registrar persona', `<form id="form-persona" novalidate>
+    ${typeof SelectorFotoPerfil !== 'undefined' ? SelectorFotoPerfil.html(
+      'per-foto',
+      u ? (u.foto || '') : '',
+      'Fotografía del trabajador (ficha de la empresa)',
+      'Toma la foto en sitio o sube una imagen para llevar el registro fotográfico oficial dentro de la empresa.'
+    ) : ''}
     <div class="fila">
       <div class="campo"><label for="rol">Rol</label><select id="rol" name="rol">
         ${['Empleado', 'Supervisor'].map((r) => `<option ${u && u.rol === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div>
@@ -589,6 +620,9 @@ async function formularioPersona(cedula) {
     <div class="acciones"><button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
       <button class="btn btn-primario" type="submit">Guardar</button></div></form>`);
   const formulario = modal.querySelector('form');
+  if (typeof SelectorFotoPerfil !== 'undefined') {
+    SelectorFotoPerfil.montar(formulario, 'per-foto', { camaraTrasera: true });
+  }
   modal.querySelectorAll('[data-hora-24]').forEach((caja) => {
     const oculto = caja.querySelector('input[type=hidden]');
     const inH = caja.querySelector('.hora-24-h');
@@ -675,9 +709,15 @@ async function historialPersona(cedula) {
       ...(esRevisor() ? [['h-reportes', `Reportes de proyecto (${reportes.length})`]] : []),
       ['h-herramientas', `Herramientas (${herramientas.length})`],
     ];
-    const modal = Modal.abrir('Historial de ' + u.nombre, `<p class="suave">${esc(u.puesto || 'Sin puesto')} · ${esc(u.area || 'Sin área')} ·
-      ${esc(textoDias(u.horario.dias))}, de ${esc(u.horario.horaEntrada)} a ${esc(u.horario.horaSalida)}
-      ${u.fechaIngreso ? ' · En la empresa desde el ' + fecha(u.fechaIngreso) : ''}</p>
+    const modal = Modal.abrir('Historial de ' + u.nombre, `<div class="ficha-historial-cabecera">
+      ${avatarHtml(u, 'avatar-ficha-historial', true)}
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>${esc(u.nombre)}</strong> ${chipRol(u.rol)} <span class="pequeno suave">Cédula ${esc(u.cedula)}</span></div>
+        <p class="suave" style="margin:4px 0 0">${esc(u.puesto || 'Sin puesto')} · ${esc(u.area || 'Sin área')} ·
+          ${esc(textoDias(u.horario.dias))}, de ${esc(u.horario.horaEntrada)} a ${esc(u.horario.horaSalida)}
+          ${u.fechaIngreso ? ' · En la empresa desde el ' + fecha(u.fechaIngreso) : ''}</p>
+      </div>
+    </div>
       <div class="pestanas" role="tablist">${pestanas.map(([id, texto], i) => `<button type="button" role="tab" class="pestana${i ? '' : ' activa'}"
         aria-selected="${i ? 'false' : 'true'}" data-pestana="${id}">${esc(texto)}</button>`).join('')}</div>
       <div id="h-asistencia" role="tabpanel"><div class="tabla-contenedor"><table><thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Llegada</th><th>Horas</th><th>Extra</th><th>Ubicación y foto</th></tr></thead><tbody>

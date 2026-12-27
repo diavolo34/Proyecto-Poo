@@ -31,6 +31,8 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -60,12 +62,19 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String HOST_WEB = "construtrackfm.netlify.app";
@@ -75,6 +84,9 @@ public class MainActivity extends Activity {
     static final int REQ_FILE_CHOOSER = 1003;
     static final int REQ_INITIAL_PERMS = 1004;
     static final int REQ_KEYGUARD = 1005;
+    static final int REQ_KEYGUARD_GUARDAR_HUELLA = 1006;
+    static final int REQ_KEYGUARD_LOGIN_HUELLA = 1007;
+    static final String ALIAS_LLAVE_HUELLA = "construtrack_login_bio_v1";
 
     FrameLayout root;
     WebView webView;
@@ -92,6 +104,9 @@ public class MainActivity extends Activity {
     boolean desbloqueadoEnEstaSesion;
     long ultimoSegundoPlanoMs;
     ConnectivityManager.NetworkCallback monitorRed;
+    String pendienteBioId;
+    String pendienteBioClave;
+    String pendienteBioNombre;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -495,6 +510,289 @@ public class MainActivity extends Activity {
         }
     }
 
+    SecretKey obtenerOCrearLlaveHuella() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (ks.containsAlias(ALIAS_LLAVE_HUELLA)) {
+            KeyStore.Entry entry = ks.getEntry(ALIAS_LLAVE_HUELLA, null);
+            if (entry instanceof KeyStore.SecretKeyEntry) {
+                return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+            }
+        }
+        KeyGenerator kg = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
+                ALIAS_LLAVE_HUELLA,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build();
+        kg.init(spec);
+        return kg.generateKey();
+    }
+
+    void ejecutarJsSeguro(String script) {
+        runOnUiThread(new TareaEvaluarJs(this, script));
+    }
+
+    static final class TareaEvaluarJs implements Runnable {
+        private final MainActivity act;
+        private final String script;
+
+        TareaEvaluarJs(MainActivity act, String script) {
+            this.act = act;
+            this.script = script;
+        }
+
+        @Override
+        public void run() {
+            if (act.webView != null && script != null) {
+                act.webView.evaluateJavascript(script, null);
+            }
+        }
+    }
+
+    void completarGuardadoCredencialHuella() {
+        try {
+            if (pendienteBioId == null || pendienteBioClave == null) {
+                notificarEventoHuellaJs("error", "No había datos listos para vincular con la huella.");
+                return;
+            }
+            SecretKey key = obtenerOCrearLlaveHuella();
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, key);
+            byte[] iv = cipher.getIV();
+            String payload = pendienteBioId + "\n" + pendienteBioClave;
+            byte[] cifrado = cipher.doFinal(payload.getBytes(StandardCharsets.UTF_8));
+            preferencias().edit()
+                    .putString("bio_login_iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                    .putString("bio_login_ct", Base64.encodeToString(cifrado, Base64.NO_WRAP))
+                    .putString("bio_login_id", pendienteBioId)
+                    .putString("bio_login_nombre", pendienteBioNombre == null ? pendienteBioId : pendienteBioNombre)
+                    .apply();
+            pendienteBioId = null;
+            pendienteBioClave = null;
+            pendienteBioNombre = null;
+            notificarEventoHuellaJs("guardado", "");
+        } catch (Exception e) {
+            pendienteBioId = null;
+            pendienteBioClave = null;
+            pendienteBioNombre = null;
+            notificarEventoHuellaJs("error", "No se pudo cifrar el acceso biométrico en este dispositivo.");
+        }
+    }
+
+    void completarLecturaCredencialHuella() {
+        try {
+            SharedPreferences p = preferencias();
+            String ivB64 = p.getString("bio_login_iv", "");
+            String ctB64 = p.getString("bio_login_ct", "");
+            if (ivB64 == null || ivB64.isEmpty() || ctB64 == null || ctB64.isEmpty()) {
+                notificarEventoHuellaJs("error", "No hay una huella vinculada en este teléfono.");
+                return;
+            }
+            SecretKey key = obtenerOCrearLlaveHuella();
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            byte[] iv = Base64.decode(ivB64, Base64.NO_WRAP);
+            byte[] ct = Base64.decode(ctB64, Base64.NO_WRAP);
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+            String plano = new String(cipher.doFinal(ct), StandardCharsets.UTF_8);
+            int salto = plano.indexOf('\n');
+            if (salto <= 0) {
+                notificarEventoHuellaJs("error", "Los datos biométricos guardados no son válidos.");
+                return;
+            }
+            String id = plano.substring(0, salto);
+            String clave = plano.substring(salto + 1);
+            String js = "if(typeof window.__recibirLoginHuellaNativo==='function'){"
+                    + "window.__recibirLoginHuellaNativo(" + JSONObject.quote(id) + "," + JSONObject.quote(clave) + ");}";
+            ejecutarJsSeguro(js);
+        } catch (Exception e) {
+            notificarEventoHuellaJs("error", "No se pudo validar la huella guardada. Inicia sesión con tu clave.");
+        }
+    }
+
+    void notificarEventoHuellaJs(String tipo, String detalle) {
+        String js = "if(typeof window.__eventoHuellaNativa==='function'){"
+                + "window.__eventoHuellaNativa(" + JSONObject.quote(tipo == null ? "" : tipo)
+                + "," + JSONObject.quote(detalle == null ? "" : detalle) + ");}";
+        ejecutarJsSeguro(js);
+    }
+
+    @SuppressWarnings("deprecation")
+    void iniciarFlujoGuardarHuellaUi() {
+        if (!dispositivoSoportaBiometria()) {
+            notificarEventoHuellaJs("error", "Configura primero una huella dactilar o bloqueo de pantalla en tu Android.");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 28 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
+            try {
+                CancellationSignal senal = new CancellationSignal();
+                senal.setOnCancelListener(new CanceladorBiometria());
+                Executor ejecutor = new EjecutorUi(this);
+                BiometricPrompt prompt = new BiometricPrompt.Builder(this)
+                        .setTitle("Activar inicio con huella")
+                        .setSubtitle("Coloca tu huella dactilar para vincular tu cuenta")
+                        .setNegativeButton("Cancelar", ejecutor, new ClicCancelarGuardarHuella(this))
+                        .build();
+                prompt.authenticate(senal, ejecutor, new CallbackGuardarHuella(this));
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (km != null && km.isKeyguardSecure()) {
+                Intent i = km.createConfirmDeviceCredentialIntent(
+                        "Activar acceso rápido", "Confirma el bloqueo de tu teléfono para activar el acceso rápido");
+                if (i != null) {
+                    startActivityForResult(i, REQ_KEYGUARD_GUARDAR_HUELLA);
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        notificarEventoHuellaJs("error", "No se pudo abrir el lector de huella del dispositivo.");
+    }
+
+    @SuppressWarnings("deprecation")
+    void iniciarFlujoLoginHuellaUi() {
+        if (!dispositivoSoportaBiometria()) {
+            notificarEventoHuellaJs("error", "Este dispositivo no tiene huella dactilar ni bloqueo seguro activo.");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 28 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)) {
+            try {
+                CancellationSignal senal = new CancellationSignal();
+                senal.setOnCancelListener(new CanceladorBiometria());
+                Executor ejecutor = new EjecutorUi(this);
+                String nombre = preferencias().getString("bio_login_nombre", "");
+                String subtitulo = (nombre != null && !nombre.isEmpty())
+                        ? ("Entrar como " + nombre)
+                        : "Coloca tu huella dactilar para iniciar sesión";
+                BiometricPrompt prompt = new BiometricPrompt.Builder(this)
+                        .setTitle("Iniciar sesión con huella")
+                        .setSubtitle(subtitulo)
+                        .setNegativeButton("Usar clave", ejecutor, new ClicCancelarLoginHuella(this))
+                        .build();
+                prompt.authenticate(senal, ejecutor, new CallbackLoginHuella(this));
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            if (km != null && km.isKeyguardSecure()) {
+                Intent i = km.createConfirmDeviceCredentialIntent(
+                        "Iniciar sesión en ConstruTrack", "Confirma tu identidad para iniciar sesión");
+                if (i != null) {
+                    startActivityForResult(i, REQ_KEYGUARD_LOGIN_HUELLA);
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        notificarEventoHuellaJs("error", "No se pudo iniciar el lector biométrico.");
+    }
+
+    static final class ClicCancelarGuardarHuella implements DialogInterface.OnClickListener {
+        private final MainActivity act;
+
+        ClicCancelarGuardarHuella(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            act.pendienteBioId = null;
+            act.pendienteBioClave = null;
+            act.pendienteBioNombre = null;
+            act.notificarEventoHuellaJs("cancelado", "Activación de huella cancelada.");
+        }
+    }
+
+    static final class CallbackGuardarHuella extends BiometricPrompt.AuthenticationCallback {
+        private final MainActivity act;
+
+        CallbackGuardarHuella(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+            super.onAuthenticationSucceeded(result);
+            act.completarGuardadoCredencialHuella();
+        }
+
+        @Override
+        public void onAuthenticationError(int errorCode, CharSequence errString) {
+            super.onAuthenticationError(errorCode, errString);
+            act.pendienteBioId = null;
+            act.pendienteBioClave = null;
+            act.pendienteBioNombre = null;
+            act.notificarEventoHuellaJs("cancelado", errString == null ? "" : String.valueOf(errString));
+        }
+    }
+
+    static final class ClicCancelarLoginHuella implements DialogInterface.OnClickListener {
+        private final MainActivity act;
+
+        ClicCancelarLoginHuella(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            act.notificarEventoHuellaJs("cancelado", "");
+        }
+    }
+
+    static final class CallbackLoginHuella extends BiometricPrompt.AuthenticationCallback {
+        private final MainActivity act;
+
+        CallbackLoginHuella(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+            super.onAuthenticationSucceeded(result);
+            act.completarLecturaCredencialHuella();
+        }
+
+        @Override
+        public void onAuthenticationError(int errorCode, CharSequence errString) {
+            super.onAuthenticationError(errorCode, errString);
+            act.notificarEventoHuellaJs("cancelado", errString == null ? "" : String.valueOf(errString));
+        }
+    }
+
+    static final class TareaIniciarGuardarHuella implements Runnable {
+        private final MainActivity act;
+
+        TareaIniciarGuardarHuella(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void run() {
+            act.iniciarFlujoGuardarHuellaUi();
+        }
+    }
+
+    static final class TareaIniciarLoginHuella implements Runnable {
+        private final MainActivity act;
+
+        TareaIniciarLoginHuella(MainActivity act) {
+            this.act = act;
+        }
+
+        @Override
+        public void run() {
+            act.iniciarFlujoLoginHuellaUi();
+        }
+    }
+
     private String resolverUrlDesdeIntent(Intent intent) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) {
             return null;
@@ -609,12 +907,12 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.5");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.6");
 
         SharedPreferences prefs = preferencias();
-        if (prefs.getInt("apk_build", 0) < 305) {
+        if (prefs.getInt("apk_build", 0) < 306) {
             webView.clearCache(true);
-            prefs.edit().putInt("apk_build", 305).apply();
+            prefs.edit().putInt("apk_build", 306).apply();
         }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
@@ -958,7 +1256,7 @@ public class MainActivity extends Activity {
                 + "<h1>Sin conexión a internet</h1>"
                 + "<p>ConstruTrack se reconectará automáticamente apenas regrese la señal móvil o Wi-Fi.</p>"
                 + "<a href='construtrack://reintentar'>Reintentar conexión ahora</a>"
-                + "<small>ConstruTrack v3.0.5 · Creado por AteStackDev</small>"
+                + "<small>ConstruTrack v3.0.6 · Creado por AteStackDev</small>"
                 + "</div></body></html>";
         webView.loadDataWithBaseURL("https://construtrackfm.netlify.app/", html, "text/html", "UTF-8", null);
     }
@@ -1010,6 +1308,25 @@ public class MainActivity extends Activity {
             if (resultCode == Activity.RESULT_OK) {
                 desbloqueadoEnEstaSesion = true;
                 if (bloqueoView != null) bloqueoView.setVisibility(View.GONE);
+            }
+            return;
+        }
+        if (requestCode == REQ_KEYGUARD_GUARDAR_HUELLA) {
+            if (resultCode == Activity.RESULT_OK) {
+                completarGuardadoCredencialHuella();
+            } else {
+                pendienteBioId = null;
+                pendienteBioClave = null;
+                pendienteBioNombre = null;
+                notificarEventoHuellaJs("cancelado", "Activación cancelada.");
+            }
+            return;
+        }
+        if (requestCode == REQ_KEYGUARD_LOGIN_HUELLA) {
+            if (resultCode == Activity.RESULT_OK) {
+                completarLecturaCredencialHuella();
+            } else {
+                notificarEventoHuellaJs("cancelado", "");
             }
             return;
         }
@@ -1137,7 +1454,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() {
-            return "3.0.5";
+            return "3.0.6";
         }
 
         @JavascriptInterface
@@ -1183,6 +1500,54 @@ public class MainActivity extends Activity {
             }
             act.preferencias().edit().putBoolean("biometria_activa", activar).apply();
             return true;
+        }
+
+        @JavascriptInterface
+        public boolean tieneLoginHuellaGuardado() {
+            if (!act.dispositivoSoportaBiometria()) return false;
+            SharedPreferences p = act.preferencias();
+            String iv = p.getString("bio_login_iv", "");
+            String ct = p.getString("bio_login_ct", "");
+            return iv != null && !iv.isEmpty() && ct != null && !ct.isEmpty();
+        }
+
+        @JavascriptInterface
+        public String nombreLoginHuella() {
+            return act.preferencias().getString("bio_login_nombre", "");
+        }
+
+        @JavascriptInterface
+        public String identificadorLoginHuella() {
+            return act.preferencias().getString("bio_login_id", "");
+        }
+
+        @JavascriptInterface
+        public void guardarLoginHuella(String identificador, String clave, String nombreMostrar) {
+            if (identificador == null || identificador.trim().isEmpty() || clave == null || clave.isEmpty()) {
+                act.notificarEventoHuellaJs("error", "Faltan las credenciales para activar el acceso con huella.");
+                return;
+            }
+            act.pendienteBioId = identificador.trim();
+            act.pendienteBioClave = clave;
+            act.pendienteBioNombre = (nombreMostrar == null || nombreMostrar.trim().isEmpty())
+                    ? identificador.trim()
+                    : nombreMostrar.trim();
+            act.runOnUiThread(new TareaIniciarGuardarHuella(act));
+        }
+
+        @JavascriptInterface
+        public void solicitarLoginHuella() {
+            act.runOnUiThread(new TareaIniciarLoginHuella(act));
+        }
+
+        @JavascriptInterface
+        public void borrarLoginHuella() {
+            act.preferencias().edit()
+                    .remove("bio_login_iv")
+                    .remove("bio_login_ct")
+                    .remove("bio_login_id")
+                    .remove("bio_login_nombre")
+                    .apply();
         }
 
         @JavascriptInterface

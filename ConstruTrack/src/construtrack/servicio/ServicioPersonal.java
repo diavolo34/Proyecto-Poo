@@ -1,8 +1,10 @@
 package construtrack.servicio;
 
 import construtrack.modelo.Plataforma;
+import construtrack.modelo.Cuenta;
 import construtrack.modelo.Empleado;
 import construtrack.modelo.Empresa;
+import construtrack.modelo.FotoPerfil;
 import construtrack.modelo.Gerente;
 import construtrack.modelo.Obra;
 import construtrack.modelo.Supervisor;
@@ -97,6 +99,25 @@ public class ServicioPersonal extends ServicioBase {
 
     public Usuario actualizar(Usuario actual, String cedula, Map<String, String> datos) {
         return modificar(() -> comoGerente(actual).modificarUsuario(cedula, datos));
+    }
+
+    public String actualizarFotoPropia(Cuenta cuenta, Usuario usuario, String fotoDataUrl) {
+        if (cuenta == null && usuario == null) {
+            throw new PermisoDenegadoException("Inicia sesión para actualizar tu fotografía.");
+        }
+        String normalizada = FotoPerfil.normalizar(fotoDataUrl);
+        return modificar(() -> {
+            if (cuenta != null) {
+                cuenta.restaurarFoto(normalizada);
+                for (Usuario ficha : cuenta.getUsuarios()) {
+                    ficha.restaurarFoto(normalizada);
+                }
+            }
+            if (usuario != null) {
+                usuario.restaurarFoto(normalizada);
+            }
+            return normalizada;
+        });
     }
 
     private Usuario buscarExistente(Usuario actual, String cedula) {

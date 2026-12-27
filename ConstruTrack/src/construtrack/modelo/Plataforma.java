@@ -42,6 +42,7 @@ public class Plataforma {
         Gerente gerente = (Gerente) Usuario.restaurar(Gerente.ROL, cuenta.getDocumento(), cuenta.getNombreCompleto(),
                 cuenta.getClaveResumen(), Horario.desdeTexto("LU,MA,MI,JU,VI", "08:00", "17:00"));
         gerente.setFechaIngreso(hoy);
+        gerente.restaurarFoto(cuenta.getFoto());
         empresa.agregarUsuario(gerente);
         gerente.vincularCuenta(cuenta);
         return gerente;

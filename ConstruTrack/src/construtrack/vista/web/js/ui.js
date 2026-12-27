@@ -19,7 +19,228 @@ const formatoHoras = (minutos) => {
   return (Number.isInteger(h) ? String(h) : h.toFixed(1).replace('.', ',')) + ' h';
 };
 
-const iniciales = (nombre) => String(nombre || '?').split(' ').slice(0, 2).map((p) => p[0]).join('').toUpperCase();
+const iniciales = (nombre) => String(nombre || '?').split(' ').slice(0, 2).map((p) => p[0] || '').join('').toUpperCase() || '?';
+
+function avatarHtml(sujeto, claseExtra = '', interactivo = false) {
+  const nombre = typeof sujeto === 'object' && sujeto ? (sujeto.nombre || '') : String(sujeto || '');
+  const foto = typeof sujeto === 'object' && sujeto ? (sujeto.foto || '') : '';
+  const clases = ('avatar' + (foto ? ' avatar-con-foto' : '') + (claseExtra ? ' ' + claseExtra : '')).trim();
+  if (foto && /^data:image\/(jpeg|png|webp);base64,/i.test(foto)) {
+    const attrZoom = interactivo
+      ? ` data-ver-foto-perfil="${esc(foto)}" data-nombre-foto-perfil="${esc(nombre || 'Fotografía de personal')}" role="button" tabindex="0" title="Ver fotografía de ${esc(nombre)}"`
+      : '';
+    return `<span class="${clases}"${attrZoom}><img src="${esc(foto)}" alt="${esc('Foto de ' + (nombre || 'usuario'))}"></span>`;
+  }
+  return `<span class="${clases}" aria-hidden="true">${esc(iniciales(nombre))}</span>`;
+}
+
+document.addEventListener('click', (ev) => {
+  const disparador = ev.target.closest && ev.target.closest('[data-ver-foto-perfil]');
+  if (!disparador) return;
+  const src = disparador.dataset.verFotoPerfil;
+  const titulo = disparador.dataset.nombreFotoPerfil || 'Fotografía registrada';
+  if (!src) return;
+  Modal.abrir(titulo, `
+    <div class="vista-documento"><img src="${esc(src)}" alt="${esc(titulo)}" style="max-height:62vh;border-radius:14px"></div>
+    <div class="acciones"><button type="button" class="btn btn-primario" data-cerrar>Cerrar</button></div>
+  `);
+});
+
+const SelectorFotoPerfil = {
+  LADO: 256,
+  CALIDAD: 0.82,
+
+  html(id, fotoInicial = '', etiqueta = 'Fotografía de identificación', ayuda = 'Toma una foto con la cámara o elige una imagen JPG, PNG o WEBP.') {
+    const limpia = fotoInicial && /^data:image\/(jpeg|png|webp);base64,/i.test(fotoInicial) ? fotoInicial : '';
+    return `<div class="campo selector-foto-campo" data-selector-foto="${esc(id)}">
+      <span class="etiqueta">${esc(etiqueta)}</span>
+      <input type="hidden" name="foto" id="${esc(id)}-valor" value="${esc(limpia)}">
+      <input type="file" id="${esc(id)}-archivo" accept="image/jpeg,image/png,image/webp" class="solo-lector" tabindex="-1">
+      <div class="selector-foto-caja">
+        <div class="selector-foto-previa" id="${esc(id)}-previa">
+          ${limpia
+            ? `<img src="${esc(limpia)}" alt="Vista previa de fotografía">`
+            : '<span class="selector-foto-icono" aria-hidden="true">📷</span>'}
+        </div>
+        <div class="selector-foto-controles">
+          <div class="selector-foto-botones">
+            <button type="button" class="btn btn-secundario btn-chico" data-foto-camara="${esc(id)}">📷 Usar cámara</button>
+            <button type="button" class="btn btn-contorno btn-chico" data-foto-subir="${esc(id)}">🖼 Subir foto</button>
+            <button type="button" class="btn btn-enlace btn-chico texto-rojo${limpia ? '' : ' oculto'}" data-foto-quitar="${esc(id)}">Quitar</button>
+          </div>
+          <span class="ayuda" style="margin:0">${esc(ayuda)}</span>
+        </div>
+      </div>
+    </div>`;
+  },
+
+  async recortarCuadrada(fuente) {
+    const bmp = fuente instanceof HTMLVideoElement ? fuente : await createImageBitmap(fuente);
+    const ancho = bmp.videoWidth || bmp.width;
+    const alto = bmp.videoHeight || bmp.height;
+    if (!ancho || !alto) throw new Error('No se pudo procesar la imagen seleccionada.');
+    const ladoOrigen = Math.min(ancho, alto);
+    const sx = Math.round((ancho - ladoOrigen) / 2);
+    const sy = Math.round((alto - ladoOrigen) / 2);
+    const canvas = document.createElement('canvas');
+    canvas.width = this.LADO;
+    canvas.height = this.LADO;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, this.LADO, this.LADO);
+    ctx.drawImage(bmp, sx, sy, ladoOrigen, ladoOrigen, 0, 0, this.LADO, this.LADO);
+    if (typeof bmp.close === 'function') {
+      try { bmp.close(); } catch (e) { }
+    }
+    return canvas.toDataURL('image/jpeg', this.CALIDAD);
+  },
+
+  abrirCamaraModal(modoInicial = 'user') {
+    return new Promise((resolver) => {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        resolver(null);
+        return;
+      }
+      let stream = null;
+      let facing = modoInicial;
+      let resuelto = false;
+
+      const detener = () => {
+        if (stream) {
+          stream.getTracks().forEach((t) => t.stop());
+          stream = null;
+        }
+      };
+
+      const contenedor = document.createElement('div');
+      contenedor.className = 'modal-fondo modal-camara-perfil-fondo';
+      contenedor.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Capturar fotografía">
+        <div class="modal-cabecera">
+          <h2>Capturar fotografía</h2>
+          <button type="button" class="btn btn-enlace" data-cerrar-cam aria-label="Cerrar">✕</button>
+        </div>
+        <div class="camara-perfil-marco">
+          <video id="video-camara-perfil" autoplay playsinline muted></video>
+          <div class="camara-perfil-guia" aria-hidden="true"></div>
+        </div>
+        <p class="pequeno suave" id="estado-camara-perfil" style="text-align:center;margin:8px 0">Centra el rostro dentro del círculo e ilumina bien el área.</p>
+        <div class="acciones" style="justify-content:space-between;flex-wrap:wrap">
+          <button type="button" class="btn btn-contorno btn-chico" id="btn-girar-camara-perfil">🔄 Cambiar cámara</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-secundario" data-cerrar-cam>Cancelar</button>
+            <button type="button" class="btn btn-primario" id="btn-disparar-camara-perfil">📷 Capturar</button>
+          </div>
+        </div>
+      </div>`;
+      document.body.appendChild(contenedor);
+
+      const video = contenedor.querySelector('#video-camara-perfil');
+      const estadoTxt = contenedor.querySelector('#estado-camara-perfil');
+      const btnCapturar = contenedor.querySelector('#btn-disparar-camara-perfil');
+
+      const cerrar = (resultado) => {
+        if (resuelto) return;
+        resuelto = true;
+        detener();
+        contenedor.remove();
+        resolver(resultado);
+      };
+
+      const iniciarStream = async () => {
+        detener();
+        btnCapturar.disabled = true;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 640 } },
+            audio: false,
+          });
+          video.srcObject = stream;
+          await video.play().catch(() => { });
+          btnCapturar.disabled = false;
+          estadoTxt.textContent = 'Centra el rostro dentro del círculo y pulsa «Capturar».';
+        } catch (e) {
+          cerrar(null);
+        }
+      };
+
+      contenedor.querySelectorAll('[data-cerrar-cam]').forEach((b) => b.addEventListener('click', () => cerrar(undefined)));
+      contenedor.querySelector('#btn-girar-camara-perfil').addEventListener('click', () => {
+        facing = facing === 'user' ? 'environment' : 'user';
+        iniciarStream();
+      });
+      btnCapturar.addEventListener('click', async () => {
+        try {
+          const dataUrl = await this.recortarCuadrada(video);
+          cerrar(dataUrl);
+        } catch (e) {
+          aviso(e.message || 'No se pudo capturar la foto.', 'error');
+        }
+      });
+
+      iniciarStream();
+    });
+  },
+
+  montar(raiz, id, opciones = {}) {
+    const caja = raiz.querySelector(`[data-selector-foto="${id}"]`);
+    if (!caja) return null;
+    const inputOculto = caja.querySelector(`#${id}-valor`);
+    const inputArchivo = caja.querySelector(`#${id}-archivo`);
+    const previa = caja.querySelector(`#${id}-previa`);
+    const btnCamara = caja.querySelector(`[data-foto-camara="${id}"]`);
+    const btnSubir = caja.querySelector(`[data-foto-subir="${id}"]`);
+    const btnQuitar = caja.querySelector(`[data-foto-quitar="${id}"]`);
+
+    const actualizarValor = (dataUrl) => {
+      const limpio = dataUrl || '';
+      inputOculto.value = limpio;
+      previa.innerHTML = limpio
+        ? `<img src="${esc(limpio)}" alt="Vista previa de fotografía">`
+        : '<span class="selector-foto-icono" aria-hidden="true">📷</span>';
+      btnQuitar.classList.toggle('oculto', !limpio);
+      if (typeof opciones.alCambiar === 'function') opciones.alCambiar(limpio);
+    };
+
+    btnSubir.addEventListener('click', () => {
+      inputArchivo.value = '';
+      inputArchivo.click();
+    });
+
+    btnCamara.addEventListener('click', async () => {
+      const capturada = await this.abrirCamaraModal(opciones.camaraTrasera ? 'environment' : 'user');
+      if (capturada === null) {
+        inputArchivo.setAttribute('capture', opciones.camaraTrasera ? 'environment' : 'user');
+        inputArchivo.value = '';
+        inputArchivo.click();
+        setTimeout(() => inputArchivo.removeAttribute('capture'), 1000);
+      } else if (typeof capturada === 'string' && capturada) {
+        actualizarValor(capturada);
+      }
+    });
+
+    inputArchivo.addEventListener('change', async () => {
+      const archivo = inputArchivo.files && inputArchivo.files[0];
+      if (!archivo) return;
+      if (!/^image\/(jpeg|png|webp)$/i.test(archivo.type)) {
+        aviso('Elige una fotografía en formato JPG, PNG o WEBP.', 'error');
+        return;
+      }
+      try {
+        const comprimida = await this.recortarCuadrada(archivo);
+        actualizarValor(comprimida);
+      } catch (e) {
+        aviso(e.message || 'No se pudo cargar la fotografía.', 'error');
+      }
+    });
+
+    btnQuitar.addEventListener('click', () => actualizarValor(''));
+
+    return {
+      obtener: () => inputOculto.value,
+      establecer: actualizarValor,
+    };
+  },
+};
 
 const chip = (texto, color) => `<span class="chip chip-${color}">${esc(texto)}</span>`;
 const chipRol = (rol) => chip(rol, { Gerente: 'morado', Supervisor: 'azul', Empleado: 'gris' }[rol] || 'gris');

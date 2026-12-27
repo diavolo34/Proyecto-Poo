@@ -43,7 +43,7 @@ public class ControladorRegistro implements ControladorWeb {
     }
 
     private Respuesta registrar(Peticion p) {
-        Cuenta cuenta = registro.registrar(p.cuerpo());
+        Cuenta cuenta = registro.registrar(p.cuerpo(Peticion.TAMANO_MAXIMO_FOTO_PERFIL));
         Ingreso ingreso = new Ingreso(cuenta, cuenta.getUsuario());
         return Respuesta.creado(JsonMapper.sesion(sesiones.iniciarSesion(ingreso), ingreso));
     }

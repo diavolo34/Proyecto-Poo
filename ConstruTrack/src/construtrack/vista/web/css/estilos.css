@@ -1745,3 +1745,232 @@ tbody tr {
   font-size: 13px;
   animation: entrar .22s ease-out;
 }
+
+/* Avatares con fotografía real, selector de cámara de perfil y acceso con huella (v3.0.6) */
+.avatar-con-foto {
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1.5px solid rgba(224, 122, 31, .45);
+  background: var(--marino);
+}
+.avatar-con-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}
+.avatar[data-ver-foto-perfil] {
+  cursor: zoom-in;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.avatar[data-ver-foto-perfil]:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px var(--acento-suave);
+}
+.avatar-tabla {
+  width: 38px;
+  height: 38px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.avatar-chico {
+  width: 30px;
+  height: 30px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.avatar-ficha-historial {
+  width: 60px;
+  height: 60px;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+.persona-celda-foto {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ficha-historial-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radio);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+}
+.perfil-empresa-avatar-columna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.perfil-foto-acciones .btn {
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.selector-foto-caja {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 1px dashed var(--borde-fuerte, #CBD5E1);
+  border-radius: var(--radio);
+  background: var(--fondo);
+}
+.selector-foto-previa {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--acento-suave);
+  border: 2px solid var(--acento);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.selector-foto-previa img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.selector-foto-icono {
+  font-size: 24px;
+}
+.selector-foto-controles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.selector-foto-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.modal-camara-perfil-fondo {
+  z-index: 120;
+}
+.camara-perfil-marco {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0F172A;
+}
+.camara-perfil-marco video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.camara-perfil-guia {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 2.5px dashed rgba(255, 255, 255, .85);
+  box-shadow: 0 0 0 999px rgba(15, 23, 42, .38);
+  pointer-events: none;
+}
+
+.bienvenida-btn-huella {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.bio-acceso-rapido {
+  margin: 6px 0 4px;
+}
+.bio-btn-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 14px;
+  text-align: left;
+}
+.bio-btn-login > span:first-child {
+  font-size: 22px;
+  line-height: 1;
+}
+.bio-btn-login small {
+  display: block;
+  font-weight: 400;
+  font-size: 11.5px;
+  opacity: .88;
+}
+.bio-modal-cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.bio-modal-icono {
+  width: 68px;
+  height: 68px;
+  margin: 2px auto;
+}
+.bio-modal-icono .huella-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bio-modal-titulo {
+  margin: 2px 0 0;
+  font-size: 17px;
+}
+.bio-modal-texto {
+  margin: 0;
+  max-width: 38ch;
+  line-height: 1.45;
+}
+.bio-modal-puntos {
+  list-style: none;
+  padding: 10px 14px;
+  margin: 2px 0;
+  width: 100%;
+  text-align: left;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  display: grid;
+  gap: 6px;
+}
+.bio-modal-puntos li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.bio-modal-puntos li span {
+  color: var(--verde);
+  font-weight: 800;
+}
+.bio-modal-acciones {
+  width: 100%;
+  justify-content: stretch;
+}
+.bio-modal-acciones .btn {
+  flex: 1;
+}
+@media (max-width: 480px) {
+  .selector-foto-caja {
+    flex-direction: column;
+    text-align: center;
+  }
+  .selector-foto-botones {
+    justify-content: center;
+  }
+}

@@ -16,6 +16,7 @@ public class Cuenta {
     private String nombre;
     private String apellido;
     private String telefono;
+    private String foto;
     private final List<Usuario> usuarios = new ArrayList<>();
 
     private Cuenta(String correo, String nombre, String apellido, String documento, String telefono,
@@ -187,6 +188,18 @@ public class Cuenta {
 
     public void setTelefono(String telefono) {
         this.telefono = validarTelefono(telefono);
+    }
+
+    public String getFoto() {
+        return foto;
+    }
+
+    public void setFoto(String foto) {
+        this.foto = FotoPerfil.normalizar(foto);
+    }
+
+    public void restaurarFoto(String foto) {
+        this.foto = FotoPerfil.restaurarSegura(foto);
     }
 
     public LocalDateTime getRegistrada() {

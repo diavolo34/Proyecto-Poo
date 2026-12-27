@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     obra_codigo VARCHAR(64),
     supervisor_cedula VARCHAR(32),
     cuenta_correo VARCHAR(200),
+    foto TEXT,
     orden INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (empresa_id, cedula),
     FOREIGN KEY (empresa_id, obra_codigo) REFERENCES obras(empresa_id, codigo) ON DELETE SET NULL
@@ -241,8 +242,12 @@ CREATE TABLE IF NOT EXISTS cuentas (
     registrada TIMESTAMP NOT NULL,
     usuario_cedula VARCHAR(32),
     verificada BOOLEAN NOT NULL DEFAULT TRUE,
+    foto TEXT,
     orden INTEGER NOT NULL DEFAULT 0
 );
+
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS foto TEXT;
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS foto TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_usuarios_empresa ON usuarios(empresa_id);
 CREATE INDEX IF NOT EXISTS idx_asistencia_usuario_fecha ON registros_asistencia(empresa_id, usuario_cedula, fecha);

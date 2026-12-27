@@ -86,6 +86,7 @@ public class Invitacion {
                 horario);
         nuevo.setFechaIngreso(ahora.toLocalDate());
         nuevo.setPuesto(puesto);
+        nuevo.restaurarFoto(cuenta.getFoto());
         if (nuevo instanceof Empleado empleado && supervisor != null && supervisor.estaActivo()) {
             empleado.setSupervisor(supervisor);
         }

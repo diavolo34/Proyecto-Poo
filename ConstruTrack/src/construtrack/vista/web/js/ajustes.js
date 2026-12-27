@@ -508,6 +508,9 @@ const Ajustes = (() => {
     const escalaActual = ESCALAS[borrador.escalaTexto] || ESCALAS.normal;
     const bordeActual = BORDES[borrador.estiloBordes] || BORDES.suave;
     const diffs = calcularDiferencias();
+    const bioDisponible = typeof Biometria !== 'undefined' ? await Biometria.disponible() : false;
+    const bioConfigurada = typeof Biometria !== 'undefined' && Biometria.estaConfigurada();
+    if (!zona.isConnected) return;
 
     const switchHtml = (id, activo, label) => `
       <button type="button" role="switch" aria-checked="${activo}" aria-label="${esc(label)}"
@@ -519,7 +522,12 @@ const Ajustes = (() => {
       <p class="suave" style="margin-top:-8px">${esc(t.subtitulo)}</p>
 
       <section class="tarjeta perfil-empresa-hero" aria-label="Ficha del usuario en la empresa">
-        <div class="perfil-empresa-avatar">${esc(iniciales(u.nombre))}</div>
+        <div class="perfil-empresa-avatar-columna">
+          ${avatarHtml(u, 'perfil-empresa-avatar', true)}
+          <div class="perfil-foto-acciones">
+            <button type="button" class="btn btn-enlace btn-chico" id="btn-cambiar-foto-perfil">📷 ${u.foto ? 'Cambiar foto' : 'Agregar foto'}</button>
+          </div>
+        </div>
         <div class="perfil-empresa-datos">
           <div class="perfil-empresa-linea1">
             <h2>${esc(u.nombre)}</h2>
@@ -672,6 +680,13 @@ const Ajustes = (() => {
               </div>
               <a href="#seguridad" class="btn btn-contorno btn-chico">${esc(t.irSeguridad)}</a>
             </div>` : ''}
+            ${(!Api.esDemo() && (bioDisponible || bioConfigurada)) ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
+              <div class="ajuste-texto">
+                <strong>👆 Inicio de sesión con huella</strong>
+                <p class="suave pequeno">${bioConfigurada ? 'Huella activa en este dispositivo para entrar en un toque.' : 'Activa tu huella dactilar para iniciar sesión sin escribir tu clave.'}</p>
+              </div>
+              <button type="button" class="btn ${bioConfigurada ? 'btn-contorno' : 'btn-secundario'} btn-chico" id="btn-ajustes-huella">${bioConfigurada ? 'Desactivar' : 'Activar huella'}</button>
+            </div>` : ''}
             <div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
               <div class="ajuste-texto">
                 <strong>🎓 Tutorial interactivo</strong>
@@ -798,6 +813,59 @@ const Ajustes = (() => {
     const btnTutAjustes = zona.querySelector('#btn-ajustes-tutorial');
     if (btnTutAjustes && typeof Tutorial !== 'undefined') {
       btnTutAjustes.addEventListener('click', () => Tutorial.abrirGuiaPanel(u));
+    }
+
+    const btnHuellaAjustes = zona.querySelector('#btn-ajustes-huella');
+    if (btnHuellaAjustes && typeof Biometria !== 'undefined') {
+      btnHuellaAjustes.addEventListener('click', () => {
+        if (Biometria.estaConfigurada()) {
+          Biometria.desactivar();
+          aviso('Inicio de sesión con huella desactivado en este dispositivo.');
+          vista(true);
+        } else {
+          Biometria.abrirModalActivarManual(u, () => vista(true));
+        }
+      });
+    }
+
+    const btnFotoPerfil = zona.querySelector('#btn-cambiar-foto-perfil');
+    if (btnFotoPerfil && typeof SelectorFotoPerfil !== 'undefined') {
+      btnFotoPerfil.addEventListener('click', () => {
+        const modalFoto = Modal.abrir('Mi fotografía en ConstruTrack', `
+          <form id="form-actualizar-mi-foto" novalidate>
+            <p class="suave pequeno">Esta fotografía te identifica en tu perfil y en el registro de personal de las empresas a las que perteneces.</p>
+            ${SelectorFotoPerfil.html('mi-foto', u.foto || '', 'Fotografía de perfil', 'Toma una foto con la cámara o sube una imagen cuadrada.')}
+            <div class="mensaje mensaje-error oculto" role="alert"></div>
+            <div class="acciones">
+              <button type="button" class="btn btn-contorno" data-cerrar>Cancelar</button>
+              <button type="submit" class="btn btn-primario">Guardar fotografía</button>
+            </div>
+          </form>
+        `);
+        const formFoto = modalFoto.querySelector('#form-actualizar-mi-foto');
+        const controlFoto = SelectorFotoPerfil.montar(formFoto, 'mi-foto');
+        formFoto.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          const btnG = formFoto.querySelector('button[type=submit]');
+          btnG.disabled = true;
+          btnG.textContent = 'Guardando…';
+          try {
+            const resp = await Api.actualizarFotoPerfil(controlFoto.obtener());
+            if (resp.usuario) estado.usuario = resp.usuario;
+            else if (estado.usuario) estado.usuario.foto = resp.foto || null;
+            if (resp.cuenta) estado.cuenta = resp.cuenta;
+            Modal.cerrar();
+            aviso(resp.mensaje || 'Fotografía actualizada.');
+            enrutar();
+          } catch (e) {
+            btnG.disabled = false;
+            btnG.textContent = 'Guardar fotografía';
+            const err = formFoto.querySelector('.mensaje-error');
+            err.textContent = e.message;
+            err.classList.remove('oculto');
+          }
+        });
+      });
     }
 
     const btnLegalAjustes = zona.querySelector('#btn-ajustes-legal');

@@ -11,7 +11,7 @@ async function vistaTalento() {
       <div class="titulo-vista" style="margin:0 0 8px"><h2 id="t-activos" style="margin:0">Personal activo</h2>
         <input id="buscar-talento" placeholder="Buscar persona…" value="${esc(estado.filtroTalento || '')}" style="width:220px" aria-label="Buscar persona"></div>
       <div class="tabla-contenedor"><table><thead><tr><th>Persona</th><th>Rol</th><th>Puesto y área</th><th>Ingreso</th><th><span class="solo-lector">Acciones</span></th></tr></thead>
-        <tbody>${activos.map((u) => `<tr><td><strong>${esc(u.nombre)}</strong><br><span class="pequeno suave">${esc(u.cedula)}</span></td>
+        <tbody>${activos.map((u) => `<tr><td><div class="persona-celda-foto">${avatarHtml(u, 'avatar-tabla', true)}<div><strong>${esc(u.nombre)}</strong><br><span class="pequeno suave">${esc(u.cedula)}</span></div></div></td>
           <td>${chipRol(u.rol)}</td><td>${esc(u.puesto || '—')}<br><span class="pequeno suave">${esc(u.area || 'Sin área')}</span></td>
           <td>${u.fechaIngreso ? fecha(u.fechaIngreso) : '—'}</td>
           <td><button class="btn btn-secundario btn-chico" data-egreso="${esc(u.cedula)}">Registrar egreso</button></td></tr>`).join('')

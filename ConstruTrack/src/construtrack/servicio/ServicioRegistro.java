@@ -3,6 +3,7 @@ package construtrack.servicio;
 import construtrack.modelo.Plataforma;
 import construtrack.modelo.CodigoInvitacion;
 import construtrack.modelo.Cuenta;
+import construtrack.modelo.FotoPerfil;
 import construtrack.modelo.Invitacion;
 import construtrack.modelo.Gerente;
 import construtrack.modelo.Usuario;
@@ -51,6 +52,7 @@ public class ServicioRegistro extends ServicioBase {
         }
         Usuario.validarClaveNueva(clave);
         Usuario.validarCedulaNueva(datos.get("documento"));
+        String fotoValidada = FotoPerfil.normalizar(datos.get("foto"));
         boolean esGerente = "gerente".equals(datos.get("tipo"));
         Cuenta registrada = modificar(() -> {
             if (esGerente) {
@@ -62,6 +64,7 @@ public class ServicioRegistro extends ServicioBase {
             }
             Cuenta cuenta = new Cuenta(datos.get("correo"), clave, datos.get("nombre"), datos.get("apellido"),
                     datos.get("documento"), datos.get("telefono"), LocalDateTime.now(reloj));
+            cuenta.restaurarFoto(fotoValidada);
             plataforma.agregarCuenta(cuenta);
             return cuenta;
         });

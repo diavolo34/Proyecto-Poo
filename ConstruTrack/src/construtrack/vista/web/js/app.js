@@ -399,7 +399,7 @@ function dibujarApp(vista) {
         </button>
         <a class="usuario-barra-btn" href="#mi-perfil" title="Abrir mi perfil y ajustes en esta empresa">
           <span class="ocultar-movil">${esc(u.nombre)}</span><span class="ocultar-movil">${chipRol(u.rol)}</span>
-          <span class="avatar" aria-hidden="true">${esc(iniciales(u.nombre))}</span>
+          ${avatarHtml(u)}
         </a>
         <button class="btn btn-secundario btn-chico" id="cerrar-sesion" aria-label="Cerrar sesión">Salir</button>
       </header>
@@ -407,7 +407,7 @@ function dibujarApp(vista) {
       <nav class="lateral" id="menu-lateral-app" aria-label="Menú principal">
         <div class="lateral-cabecera-movil">
           <div class="lateral-usuario-movil">
-            <span class="avatar" aria-hidden="true">${esc(iniciales(u.nombre))}</span>
+            ${avatarHtml(u)}
             <div class="lateral-usuario-datos">
               <strong>${esc(u.nombre)}</strong>
               <span>${esc(u.empresa || 'ConstruTrack')} · ${esc(u.rol)}</span>
@@ -422,7 +422,7 @@ function dibujarApp(vista) {
         <div class="lateral-acciones-movil">
           <button type="button" class="btn btn-contorno btn-chico btn-bloque" id="abrir-guia-lateral">🎓 Ver tutorial de uso</button>
         </div>
-        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.5')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
+        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.6')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;

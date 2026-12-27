@@ -14,6 +14,7 @@ import java.util.Map;
 
 public class Peticion {
     public static final int TAMANO_MAXIMO = 64 * 1024;
+    public static final int TAMANO_MAXIMO_FOTO_PERFIL = 512 * 1024;
 
     private final HttpExchange exchange;
     private final GestorSesiones sesiones;
@@ -72,8 +73,11 @@ public class Peticion {
             try (InputStream entrada = exchange.getRequestBody()) {
                 byte[] bytes = entrada.readNBytes(limite + 1);
                 if (bytes.length > limite) {
-                    throw new DatoInvalidoException(limite > TAMANO_MAXIMO
-                            ? "El archivo es demasiado grande: el máximo es 5 MB." : "La petición es demasiado grande.");
+                    throw new DatoInvalidoException(limite == TAMANO_MAXIMO_FOTO_PERFIL
+                            ? "La foto de perfil supera el tamaño máximo permitido (350 KB)."
+                            : limite > TAMANO_MAXIMO
+                                    ? "El archivo es demasiado grande: el máximo es 5 MB."
+                                    : "La petición es demasiado grande.");
                 }
                 String texto = new String(bytes, StandardCharsets.UTF_8);
                 cuerpo = texto.isBlank() ? new HashMap<>() : Json.leerObjeto(texto);
@@ -95,6 +99,19 @@ public class Peticion {
             throw new SesionRequeridaException();
         }
         return cuenta;
+    }
+
+    public construtrack.modelo.Cuenta cuentaOpcional() {
+        return sesiones.obtenerCuenta(token());
+    }
+
+    public Usuario usuarioOpcional() {
+        Usuario usuario = sesiones.obtenerUsuario(token());
+        if (usuario != null && !usuario.estaActivo()) {
+            sesiones.cerrarSesion(token());
+            throw new SesionRequeridaException();
+        }
+        return usuario;
     }
 
     public Usuario usuario() {

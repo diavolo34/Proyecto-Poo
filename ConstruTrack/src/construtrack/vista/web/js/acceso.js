@@ -34,7 +34,7 @@ function marcoAcceso(contenido, opciones = {}) {
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-legal>Términos y privacidad</button>
           </div>
-          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.5')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.6')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
         </div>
       </main>
       <div class="acceso-indicadores" aria-hidden="true">
@@ -156,13 +156,46 @@ function pantallaOnboardingInicial() {
   dibujarPaso();
 }
 
+async function iniciarSesionConHuellaEnPantalla(boton, contenedorError) {
+  if (typeof Biometria === 'undefined' || !Biometria.estaConfigurada()) return;
+  const textoOriginal = boton.innerHTML;
+  boton.disabled = true;
+  boton.textContent = 'Verificando huella…';
+  if (contenedorError) contenedorError.classList.add('oculto');
+  try {
+    const cred = await Biometria.obtenerCredencialesConHuella();
+    const sesion = await Api.iniciarSesion(cred.identificador, cred.clave);
+    if (sesion.dosPasos) {
+      pantallaDosPasos(sesion.desafio, { identificador: cred.identificador, clave: cred.clave });
+      return;
+    }
+    estado.usuario = sesion.usuario;
+    estado.cuenta = sesion.cuenta;
+    const pendienteInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
+    location.hash = sesion.pendiente ? 'unirse' : (pendienteInv ? 'unirse' : 'asistencia');
+    enrutar();
+  } catch (e) {
+    boton.disabled = false;
+    boton.innerHTML = textoOriginal;
+    if (e && (e.cancelado || e.name === 'NotAllowedError')) return;
+    const mensaje = (e && e.message) || 'No se pudo iniciar sesión con huella. Usa tu clave.';
+    if (contenedorError) {
+      contenedorError.textContent = mensaje;
+      contenedorError.classList.remove('oculto');
+    } else {
+      aviso(mensaje, 'error');
+    }
+  }
+}
+
 function pantallaBienvenida() {
   const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
   const iconoArqui = typeof AVATAR_ARQUI_SVG !== 'undefined' ? AVATAR_ARQUI_SVG : '';
+  const bioInfo = typeof Biometria !== 'undefined' && Biometria.estaConfigurada() ? Biometria.infoGuardada() : null;
   marcoAcceso(`
     <div class="bienvenida-hero">
       <div class="bienvenida-top-acciones">
-        <span class="bienvenida-badge">v${esc(CONFIG.version || '3.0.3')} · Corporativo</span>
+        <span class="bienvenida-badge">v${esc(CONFIG.version || '3.0.6')} · Corporativo</span>
         <button type="button" class="bienvenida-btn-guia" id="btn-bienvenida-tutorial">🎓 Cómo funciona</button>
       </div>
       <div class="bienvenida-emblema">${LOGO}</div>
@@ -175,8 +208,11 @@ function pantallaBienvenida() {
     </div>` : ''}
 
     <div class="bienvenida-acciones">
-      <a class="btn btn-primario btn-bloque btn-grande bienvenida-btn-principal" href="#login">
-        Iniciar sesión
+      ${bioInfo ? `<button class="btn btn-primario btn-bloque btn-grande bienvenida-btn-huella" type="button" id="btn-bienvenida-huella">
+        <span aria-hidden="true">👆</span> Iniciar sesión con huella${bioInfo.nombre ? ' · ' + esc(bioInfo.nombre.split(' ')[0]) : ''}
+      </button>` : ''}
+      <a class="btn ${bioInfo ? 'btn-contorno' : 'btn-primario btn-grande bienvenida-btn-principal'} btn-bloque" href="#login">
+        ${bioInfo ? 'Iniciar sesión con correo o clave' : 'Iniciar sesión'}
       </a>
       <a class="btn btn-secundario btn-bloque bienvenida-btn-empresa" href="#registro?tipo=gerente">
         Crear empresa
@@ -218,6 +254,10 @@ function pantallaBienvenida() {
   $('#btn-bienvenida-soporte').addEventListener('click', () => {
     if (typeof Soporte !== 'undefined') Soporte.abrir();
   });
+  const btnHuellaBienvenida = $('#btn-bienvenida-huella');
+  if (btnHuellaBienvenida) {
+    btnHuellaBienvenida.addEventListener('click', () => iniciarSesionConHuellaEnPantalla(btnHuellaBienvenida, null));
+  }
   $('#btn-bienvenida-tutorial').addEventListener('click', () => {
     if (typeof Tutorial !== 'undefined') Tutorial.abrirModalBienvenida();
   });
@@ -239,14 +279,22 @@ function pantallaBienvenida() {
 
 function pantallaLogin() {
   const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
+  const bioInfo = typeof Biometria !== 'undefined' && Biometria.estaConfigurada() ? Biometria.infoGuardada() : null;
   marcoAcceso(`
     <div class="acceso-volver-fila"><a class="acceso-volver" href="#inicio">← Volver al inicio</a></div>
     <h1>Inicia sesión para continuar</h1>
-    <p class="bajada">Usa tu correo o tu cédula y tu clave.</p>
+    <p class="bajada">Usa tu correo o tu cédula y tu clave${bioInfo ? ', o entra en un toque con tu huella.' : '.'}</p>
     ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">Código <strong>${esc(codigoInv)}</strong> listo para canjear. Inicia sesión para sumarte a la nueva empresa.</div>` : ''}
+    ${bioInfo ? `<div class="bio-acceso-rapido">
+      <button type="button" class="btn btn-secundario btn-bloque bio-btn-login" id="btn-login-huella">
+        <span aria-hidden="true">👆</span>
+        <span><strong>Iniciar sesión con huella</strong>${bioInfo.nombre ? `<small>Cuenta vinculada: ${esc(bioInfo.nombre)}</small>` : ''}</span>
+      </button>
+    </div>
+    <div class="separador">o ingresa con tu clave</div>` : ''}
     <form id="form-login" novalidate>
       <div class="campo"><label for="identificador">Correo o cédula *</label>
-        <input id="identificador" name="identificador" autocomplete="username" required placeholder="tu@correo.com o 30000001"></div>
+        <input id="identificador" name="identificador" autocomplete="username" required placeholder="tu@correo.com o 30000001" value="${esc(bioInfo ? bioInfo.identificador : '')}"></div>
       <div class="campo"><label for="clave">Clave *</label>
         <input id="clave" name="clave" type="password" autocomplete="current-password" required></div>
       <p class="enlace-olvido"><a href="#recuperar">¿Olvidaste tu clave?</a></p>
@@ -262,6 +310,10 @@ function pantallaLogin() {
       <button class="btn btn-enlace" data-demo="rosa.gutierrez@correo.com|rosa1234">Sin empresa</button>
     </div>` : ''}`);
   const formulario = $('#form-login');
+  const btnLoginHuella = $('#btn-login-huella');
+  if (btnLoginHuella) {
+    btnLoginHuella.addEventListener('click', () => iniciarSesionConHuellaEnPantalla(btnLoginHuella, formulario.querySelector('.mensaje-error')));
+  }
   document.querySelectorAll('[data-demo]').forEach((boton) => boton.addEventListener('click', () => {
     const [id, clave] = boton.dataset.demo.split('|');
     $('#identificador').value = id;
@@ -281,11 +333,17 @@ function pantallaLogin() {
     try {
       const sesion = await Api.iniciarSesion(identificador, clave);
       if (sesion.dosPasos) {
-        pantallaDosPasos(sesion.desafio);
+        pantallaDosPasos(sesion.desafio, { identificador, clave });
         return;
       }
       estado.usuario = sesion.usuario;
       estado.cuenta = sesion.cuenta;
+      if (typeof Biometria !== 'undefined') {
+        const nombreBio = (sesion.usuario && sesion.usuario.nombre)
+          || (sesion.cuenta && `${sesion.cuenta.nombre || ''} ${sesion.cuenta.apellido || ''}`.trim())
+          || identificador;
+        await Biometria.ofrecerPrimeraVez({ identificador, clave, nombre: nombreBio });
+      }
       const pendienteInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
       location.hash = sesion.pendiente ? 'unirse' : (pendienteInv ? 'unirse' : 'asistencia');
       enrutar();
@@ -338,7 +396,7 @@ function iniciarEnfriamientoBoton(boton, textoNormal, segundos = 30) {
   }, 1000);
 }
 
-function pantallaDosPasos(desafio) {
+function pantallaDosPasos(desafio, credBio = null) {
   marcoAcceso(`
     <h1>Verificación en dos pasos</h1>
     <p class="bajada">Abre tu aplicación de autenticación (Google Authenticator, Microsoft Authenticator…) y escribe
@@ -366,6 +424,16 @@ function pantallaDosPasos(desafio) {
       const sesion = await Api.completarDosPasos(desafio, codigo);
       estado.usuario = sesion.usuario;
       estado.cuenta = sesion.cuenta;
+      if (credBio && typeof Biometria !== 'undefined') {
+        const nombreBio = (sesion.usuario && sesion.usuario.nombre)
+          || (sesion.cuenta && `${sesion.cuenta.nombre || ''} ${sesion.cuenta.apellido || ''}`.trim())
+          || credBio.identificador;
+        await Biometria.ofrecerPrimeraVez({
+          identificador: credBio.identificador,
+          clave: credBio.clave,
+          nombre: nombreBio,
+        });
+      }
       const pendienteInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
       location.hash = sesion.pendiente ? 'unirse' : (pendienteInv ? 'unirse' : 'asistencia');
       enrutar();
@@ -560,6 +628,12 @@ function pantallaRegistro(parametros) {
           <span class="ayuda">Mínimo 8 caracteres, con letras y números.</span></div>
         <div class="campo"><label for="confirmacion">Repite la clave *</label><input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password" required></div>
       </div>
+      ${typeof SelectorFotoPerfil !== 'undefined' ? SelectorFotoPerfil.html(
+        'reg-foto',
+        '',
+        'Fotografía de usuario (para tu ficha en las empresas)',
+        'Opcional · Toma una selfie o sube tu foto para identificarte en el registro de personal de cada empresa.'
+      ) : ''}
       <label class="consentimiento-legal" for="acepto-terminos">
         <input id="acepto-terminos" type="checkbox" required>
         <span>He leído y acepto los <button type="button" class="btn-texto-pie" data-ver-terminos>Términos de Uso y la Política de Privacidad</button>, incluyendo el uso puntual de cámara y ubicación GPS al registrar asistencia laboral.</span>
@@ -570,6 +644,9 @@ function pantallaRegistro(parametros) {
     <div class="separador">¿Ya tienes cuenta?</div>
     <a class="btn btn-contorno btn-bloque" href="#login">Iniciar sesión</a>`);
   const formulario = $('#form-registro');
+  if (typeof SelectorFotoPerfil !== 'undefined') {
+    SelectorFotoPerfil.montar(formulario, 'reg-foto');
+  }
   const btnVerTerminos = formulario.querySelector('[data-ver-terminos]');
   if (btnVerTerminos) {
     btnVerTerminos.addEventListener('click', (e) => {
@@ -608,9 +685,17 @@ function pantallaRegistro(parametros) {
     const boton = formulario.querySelector('button[type=submit]');
     boton.disabled = true;
     try {
-      const sesion = await Api.registrar(datosFormulario(formulario));
+      const datosReg = datosFormulario(formulario);
+      const sesion = await Api.registrar(datosReg);
       estado.cuenta = sesion.cuenta;
       estado.usuario = sesion.usuario;
+      if (typeof Biometria !== 'undefined') {
+        await Biometria.ofrecerPrimeraVez({
+          identificador: datosReg.correo,
+          clave: datosReg.clave,
+          nombre: `${datosReg.nombre || ''} ${datosReg.apellido || ''}`.trim() || datosReg.correo,
+        });
+      }
       if (sesion.pendiente) {
         aviso(sesion.cuenta && sesion.cuenta.verificada === false
           ? 'Cuenta creada. Te enviamos un código a tu correo para confirmarlo.'

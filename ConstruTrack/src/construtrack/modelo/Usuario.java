@@ -32,6 +32,7 @@ public abstract class Usuario {
     private LocalDate fechaEgreso;
     private String puesto;
     private String area;
+    private String foto;
 
     protected Usuario(String cedula, String nombre, Horario horario) {
         setCedula(cedula);
@@ -347,6 +348,22 @@ public abstract class Usuario {
         this.area = area == null || area.isBlank() ? null : area.trim();
     }
 
+    public String getFoto() {
+        return foto;
+    }
+
+    public String getFotoEfectiva() {
+        return foto != null ? foto : (cuenta != null ? cuenta.getFoto() : null);
+    }
+
+    public void setFoto(String foto) {
+        this.foto = FotoPerfil.normalizar(foto);
+    }
+
+    public void restaurarFoto(String foto) {
+        this.foto = FotoPerfil.restaurarSegura(foto);
+    }
+
     public Empresa getEmpresa() {
         return empresa;
     }
@@ -376,6 +393,7 @@ public abstract class Usuario {
         obra = otro.obra;
         puesto = otro.puesto;
         area = otro.area;
+        foto = otro.foto;
         claveResumen = otro.claveResumen;
         if (otro.cuenta != null) {
             Cuenta c = otro.cuenta;
@@ -390,6 +408,9 @@ public abstract class Usuario {
         }
         this.cuenta = cuenta;
         this.claveResumen = cuenta.getClaveResumen();
+        if (this.foto == null && cuenta.getFoto() != null) {
+            this.foto = cuenta.getFoto();
+        }
         cuenta.vincular(this);
     }
 

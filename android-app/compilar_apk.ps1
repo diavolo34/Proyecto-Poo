@@ -1,5 +1,5 @@
 ﻿# =============================================================================
-# ConstruTrack Android v3.0.4 · Compilador oficial APK + Google Play AAB (SDK 35)
+# ConstruTrack Android v3.0.6 · Compilador oficial APK + Google Play AAB (SDK 35)
 # Creado por AteStackDev (atestackdev@gmail.com)
 # =============================================================================
 $ErrorActionPreference = 'Stop'

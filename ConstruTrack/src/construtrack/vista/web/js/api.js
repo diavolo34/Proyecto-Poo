@@ -350,6 +350,7 @@ const Api = {
   verUsuario: (cedula) => Api.pedir('GET', '/api/usuarios/' + encodeURIComponent(cedula)),
   registrarUsuario: (datos) => Api.pedir('POST', '/api/usuarios', datos),
   modificarUsuario: (cedula, datos) => Api.pedir('PUT', '/api/usuarios/' + encodeURIComponent(cedula), datos),
+  actualizarFotoPerfil: (foto) => Api.pedir('PUT', '/api/perfil/foto', { foto: foto || '' }),
   opcionesPersonal: () => Api.pedir('GET', '/api/personal/opciones'),
   ubicaciones: (fecha) => Api.pedir('GET', '/api/asistencia/ubicaciones?fecha=' + encodeURIComponent(fecha || '')),
 

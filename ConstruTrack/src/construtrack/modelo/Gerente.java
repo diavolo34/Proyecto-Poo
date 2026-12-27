@@ -38,9 +38,11 @@ public class Gerente extends Usuario implements RevisorNovedades {
         Horario horario = Horario.desdeTexto(datos.get("dias"), datos.get("horaEntrada"), datos.get("horaSalida"));
         String puesto = getEmpresa().getCatalogo().puestoValido(datos.get("puesto"));
         String area = areaValida(datos.get("area"));
+        String fotoNormalizada = datos.containsKey("foto") ? FotoPerfil.normalizar(datos.get("foto")) : null;
         Usuario nuevo = Usuario.crear(rol, datos.get("cedula"), datos.get("nombre"), datos.get("clave"), horario);
         nuevo.setFechaIngreso(LocalDate.now(reloj));
         nuevo.setPuesto(puesto);
+        nuevo.restaurarFoto(fotoNormalizada);
         getEmpresa().agregarUsuario(nuevo);
         if (area != null) {
             getEmpresa().incluirEnArea(nuevo, area);
@@ -65,6 +67,8 @@ public class Gerente extends Usuario implements RevisorNovedades {
         if (clave != null && !clave.isEmpty()) {
             Usuario.validarClaveNueva(clave);
         }
+        boolean cambiaFoto = datos.containsKey("foto");
+        String fotoNueva = cambiaFoto ? FotoPerfil.normalizar(datos.get("foto")) : usuario.getFoto();
         Horario actual = usuario.getHorario();
         Horario horario = Horario.desdeTexto(
                 datos.getOrDefault("dias", actual.getDias()),
@@ -78,6 +82,9 @@ public class Gerente extends Usuario implements RevisorNovedades {
         }
         usuario.setHorario(horario);
         usuario.setPuesto(puesto);
+        if (cambiaFoto) {
+            usuario.restaurarFoto(fotoNueva);
+        }
         boolean cambiaRol = !rol.equals(usuario.getRol());
         if (cambiaRol) {
             usuario = cambiarRol(usuario, rol);
