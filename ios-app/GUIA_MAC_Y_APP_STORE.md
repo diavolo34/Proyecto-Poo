@@ -22,8 +22,8 @@ No necesitas pagar todavía los **$99 USD/año** de *Apple Developer* para insta
 1. Enciende tu Mac e instala **Xcode** desde la *Mac App Store* (y abre Xcode una vez para que instale los componentes de iOS).
 2. Descarga o clona tu repositorio en la Mac:
    ```bash
-   git clone https://github.com/francisco200422/construtrack-web.git
-   cd construtrack-web/ios-app
+   git clone https://github.com/diavolo34/Proyecto-Poo.git
+   cd Proyecto-Poo/ios-app
    open ConstruTrack.xcodeproj
    ```
 3. En Xcode, haz clic sobre **ConstruTrack** (icono azul arriba a la izquierda en el panel de archivos) → pestaña **Signing & Capabilities**:
