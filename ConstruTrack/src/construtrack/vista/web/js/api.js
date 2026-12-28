@@ -39,8 +39,9 @@ const Api = {
       if (enSesion) return enSesion;
       const enLocal = localStorage.getItem(CLAVE_TOKEN_PERSISTENTE);
       if (enLocal) return enLocal;
-      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.obtenerSesionNativa === 'function') {
-        const nativo = String(window.ConstruTrackAndroid.obtenerSesionNativa() || '').trim();
+      const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+      if (pNat && typeof pNat.obtenerSesionNativa === 'function') {
+        const nativo = String(pNat.obtenerSesionNativa() || '').trim();
         if (nativo) {
           localStorage.setItem(CLAVE_TOKEN_PERSISTENTE, nativo);
           return nativo;
@@ -86,16 +87,18 @@ const Api = {
         sessionStorage.setItem('construtrack-token', token);
         if (!this.esDemo()) {
           localStorage.setItem(CLAVE_TOKEN_PERSISTENTE, token);
-          if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarSesionNativa === 'function') {
-            window.ConstruTrackAndroid.guardarSesionNativa(token);
+          const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+          if (pNat && typeof pNat.guardarSesionNativa === 'function') {
+            pNat.guardarSesionNativa(token);
           }
         }
       } else {
         sessionStorage.removeItem('construtrack-token');
         sessionStorage.removeItem('construtrack-demo');
         localStorage.removeItem(CLAVE_TOKEN_PERSISTENTE);
-        if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarSesionNativa === 'function') {
-          window.ConstruTrackAndroid.guardarSesionNativa('');
+        const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+        if (pNat && typeof pNat.guardarSesionNativa === 'function') {
+          pNat.guardarSesionNativa('');
         }
       }
     } catch (e) { }
@@ -104,8 +107,9 @@ const Api = {
   leerColaOffline() {
     try {
       let crudo = localStorage.getItem(CLAVE_COLA_OFFLINE);
-      if (!crudo && window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.leerColaOffline === 'function') {
-        crudo = window.ConstruTrackAndroid.leerColaOffline();
+      const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+      if (!crudo && pNat && typeof pNat.leerColaOffline === 'function') {
+        crudo = pNat.leerColaOffline();
       }
       const lista = crudo ? JSON.parse(crudo) : [];
       return Array.isArray(lista) ? lista : [];
@@ -118,8 +122,9 @@ const Api = {
     const json = JSON.stringify(lista || []);
     try { localStorage.setItem(CLAVE_COLA_OFFLINE, json); } catch (e) { }
     try {
-      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarColaOffline === 'function') {
-        window.ConstruTrackAndroid.guardarColaOffline(json);
+      const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+      if (pNat && typeof pNat.guardarColaOffline === 'function') {
+        pNat.guardarColaOffline(json);
       }
     } catch (e) { }
   },
@@ -135,8 +140,9 @@ const Api = {
       horaLocal: hhmm,
     });
     this.guardarColaOffline(cola);
-    if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.mostrarNotificacion === 'function') {
-      window.ConstruTrackAndroid.mostrarNotificacion(
+    const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+    if (pNat && typeof pNat.mostrarNotificacion === 'function') {
+      pNat.mostrarNotificacion(
         'Asistencia guardada sin conexión',
         `Tu ${tipo} (${hhmm}) se enviará automáticamente al recuperar señal.`
       );
@@ -175,8 +181,9 @@ const Api = {
         if (typeof aviso === 'function') {
           aviso(`Se sincronizaron ${enviados} marca(s) de asistencia guardadas sin conexión.`);
         }
-        if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.mostrarNotificacion === 'function') {
-          window.ConstruTrackAndroid.mostrarNotificacion(
+        const pNatSync = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+        if (pNatSync && typeof pNatSync.mostrarNotificacion === 'function') {
+          pNatSync.mostrarNotificacion(
             'Asistencia sincronizada',
             `Se enviaron ${enviados} registro(s) guardados sin conexión.`
           );
@@ -259,15 +266,27 @@ const Api = {
     const disposicion = respuesta.headers.get('Content-Disposition') || '';
     const nombre = (disposicion.match(/filename="([^"]+)"/) || [])[1] || 'reporte.txt';
     const blob = await respuesta.blob();
-    if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarArchivo === 'function') {
+    const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+    if (pNat && typeof pNat.guardarArchivo === 'function') {
       const dataUrl = await new Promise((res, rej) => {
         const fr = new FileReader();
         fr.onload = () => res(String(fr.result));
-        fr.onerror = () => rej(new Error('No se pudo preparar el archivo en Android.'));
+        fr.onerror = () => rej(new Error('No se pudo preparar el archivo en el dispositivo.'));
         fr.readAsDataURL(blob);
       });
-      window.ConstruTrackAndroid.guardarArchivo(nombre, blob.type || respuesta.headers.get('Content-Type') || 'application/octet-stream', dataUrl);
+      pNat.guardarArchivo(nombre, blob.type || respuesta.headers.get('Content-Type') || 'application/octet-stream', dataUrl);
       return nombre;
+    }
+    if (typeof esDispositivoIOS === 'function' && esDispositivoIOS() && navigator.canShare && typeof File === 'function') {
+      try {
+        const arch = new File([blob], nombre, { type: blob.type || respuesta.headers.get('Content-Type') || 'application/octet-stream' });
+        if (navigator.canShare({ files: [arch] })) {
+          await navigator.share({ files: [arch], title: nombre });
+          return nombre;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return nombre;
+      }
     }
     const enlace = document.createElement('a');
     enlace.href = URL.createObjectURL(blob);

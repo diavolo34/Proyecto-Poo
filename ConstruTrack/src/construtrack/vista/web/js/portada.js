@@ -267,3 +267,7 @@ if (btnArqui) {
   hero.addEventListener('mouseleave', programar);
   programar();
 }());
+
+if (typeof registrarServiceWorkerSeguro === 'function') {
+  registrarServiceWorkerSeguro();
+}

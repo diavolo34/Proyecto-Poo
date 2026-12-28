@@ -1,0 +1,58 @@
+name: Build ConstruTrack iOS (Xcode)
+
+on:
+  push:
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+jobs:
+  compilar-ios:
+    name: Compilar App Nativa iOS (Swift 5 / Xcode)
+    runs-on: macos-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Mostrar version de Xcode
+        run: xcodebuild -version
+
+      - name: Compilar ConstruTrack para Simulador iPhone (Debug)
+        run: |
+          xcodebuild \
+            -project ios-app/ConstruTrack.xcodeproj \
+            -scheme ConstruTrack \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -derivedDataPath build_ios_sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Compilar ConstruTrack para Dispositivo iPhone arm64 (Release sin firma)
+        run: |
+          xcodebuild \
+            -project ios-app/ConstruTrack.xcodeproj \
+            -scheme ConstruTrack \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build_ios_device \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empaquetar artefactos compilados (.app)
+        run: |
+          mkdir -p artifacts_ios/Payload
+          cp -R build_ios_device/Build/Products/Release-iphoneos/ConstruTrack.app artifacts_ios/Payload/
+          cd artifacts_ios && zip -qry ConstruTrack-iOS-Unsigned.ipa Payload
+          cd .. && cd build_ios_sim/Build/Products/Debug-iphonesimulator && zip -qry ../../../../artifacts_ios/ConstruTrack-iPhoneSimulator.app.zip ConstruTrack.app
+
+      - name: Subir artefactos iOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: ConstruTrack-iOS-v3.0.8
+          path: |
+            artifacts_ios/ConstruTrack-iOS-Unsigned.ipa
+            artifacts_ios/ConstruTrack-iPhoneSimulator.app.zip

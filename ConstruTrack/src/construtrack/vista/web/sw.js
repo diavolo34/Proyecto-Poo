@@ -1,0 +1,51 @@
+const CACHE_NOMBRE = 'construtrack-estatico-v3.0.8';
+const RECURSOS_BASE = [
+  '/app.html',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/css/estilos.css?v=3.0.8',
+  '/img/logo.svg',
+  '/img/apple-touch-icon.png',
+  '/img/icon-192.png',
+  '/img/icon-512.png',
+];
+
+self.addEventListener('install', (evento) => {
+  evento.waitUntil(
+    caches.open(CACHE_NOMBRE)
+      .then((cache) => cache.addAll(RECURSOS_BASE).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (evento) => {
+  evento.waitUntil(
+    caches.keys()
+      .then((claves) => Promise.all(
+        claves.filter((k) => k.startsWith('construtrack-') && k !== CACHE_NOMBRE).map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (evento) => {
+  const req = evento.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.endsWith('/version.json') || url.pathname.endsWith('.apk')) {
+    return;
+  }
+
+  evento.respondWith(
+    fetch(req)
+      .then((respuesta) => {
+        if (respuesta && respuesta.ok && respuesta.type === 'basic') {
+          const copia = respuesta.clone();
+          caches.open(CACHE_NOMBRE).then((cache) => cache.put(req, copia)).catch(() => {});
+        }
+        return respuesta;
+      })
+      .catch(() => caches.match(req).then((enCache) => enCache || caches.match('/app.html')))
+  );
+});

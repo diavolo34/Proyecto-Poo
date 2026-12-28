@@ -14,13 +14,14 @@ const Biometria = (() => {
     <path d="M15.2 29.2c-.6 2.1-1.6 4-2.8 5.6" fill="none" stroke="#1E4E79" stroke-width="2.2" stroke-linecap="round"/>
   </svg>`;
 
+  function obtenerPuenteNativoBio() {
+    if (typeof window === 'undefined') return null;
+    const p = (typeof puenteNativo === 'function') ? puenteNativo() : (window.ConstruTrackIOS || window.ConstruTrackAndroid || null);
+    return (p && typeof p.tieneBiometria === 'function' && typeof p.guardarLoginHuella === 'function') ? p : null;
+  }
+
   function esNativoConHuella() {
-    return Boolean(
-      typeof window !== 'undefined'
-      && window.ConstruTrackAndroid
-      && typeof window.ConstruTrackAndroid.tieneBiometria === 'function'
-      && typeof window.ConstruTrackAndroid.guardarLoginHuella === 'function'
-    );
+    return Boolean(obtenerPuenteNativoBio());
   }
 
   function bytesABase64(bytes) {
@@ -38,9 +39,10 @@ const Biometria = (() => {
   }
 
   async function disponible() {
-    if (esNativoConHuella()) {
+    const nativo = obtenerPuenteNativoBio();
+    if (nativo) {
       try {
-        return Boolean(window.ConstruTrackAndroid.tieneBiometria());
+        return Boolean(nativo.tieneBiometria());
       } catch (e) {
         return false;
       }
@@ -75,9 +77,10 @@ const Biometria = (() => {
   }
 
   function estaConfigurada() {
-    if (esNativoConHuella()) {
+    const nativo = obtenerPuenteNativoBio();
+    if (nativo) {
       try {
-        return Boolean(window.ConstruTrackAndroid.tieneLoginHuellaGuardado());
+        return Boolean(nativo.tieneLoginHuellaGuardado());
       } catch (e) {
         return false;
       }
@@ -86,12 +89,13 @@ const Biometria = (() => {
   }
 
   function infoGuardada() {
-    if (esNativoConHuella()) {
+    const nativo = obtenerPuenteNativoBio();
+    if (nativo) {
       try {
-        if (!window.ConstruTrackAndroid.tieneLoginHuellaGuardado()) return null;
+        if (!nativo.tieneLoginHuellaGuardado()) return null;
         return {
-          nombre: String(window.ConstruTrackAndroid.nombreLoginHuella() || '').trim(),
-          identificador: String(window.ConstruTrackAndroid.identificadorLoginHuella() || '').trim(),
+          nombre: String(nativo.nombreLoginHuella() || '').trim(),
+          identificador: String(nativo.identificadorLoginHuella() || '').trim(),
         };
       } catch (e) {
         return null;
@@ -128,9 +132,10 @@ const Biometria = (() => {
   }
 
   function desactivar() {
-    if (esNativoConHuella()) {
+    const nativo = obtenerPuenteNativoBio();
+    if (nativo) {
       try {
-        window.ConstruTrackAndroid.borrarLoginHuella();
+        nativo.borrarLoginHuella();
       } catch (e) { }
     }
     try {
@@ -166,10 +171,11 @@ const Biometria = (() => {
     if (!idLimpio || !clave) {
       throw new Error('Ingresa tu correo o cédula y tu clave para activar la huella.');
     }
-    if (esNativoConHuella()) {
+    const nativo = obtenerPuenteNativoBio();
+    if (nativo) {
       return new Promise((resolver, rechazar) => {
         promesaPendienteNativa = { tipo: 'guardar', resolver, rechazar };
-        window.ConstruTrackAndroid.guardarLoginHuella(idLimpio, clave, nombreLimpio);
+        nativo.guardarLoginHuella(idLimpio, clave, nombreLimpio);
       });
     }
     if (!(await disponible())) {
@@ -220,10 +226,11 @@ const Biometria = (() => {
   }
 
   async function obtenerCredencialesConHuella() {
-    if (esNativoConHuella()) {
+    const nativo = obtenerPuenteNativoBio();
+    if (nativo) {
       return new Promise((resolver, rechazar) => {
         promesaPendienteNativa = { tipo: 'login', resolver, rechazar };
-        window.ConstruTrackAndroid.solicitarLoginHuella();
+        nativo.solicitarLoginHuella();
       });
     }
     const boveda = leerBovedaWeb();

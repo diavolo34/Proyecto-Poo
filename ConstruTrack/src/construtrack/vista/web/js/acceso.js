@@ -27,14 +27,15 @@ function marcoAcceso(contenido, opciones = {}) {
         ${contenido}
         <div class="acceso-pie">
           <div class="acceso-pie-enlaces">
-            ${typeof window !== 'undefined' && window.ConstruTrackAndroid ? '' : '<a href="index.html">Sitio web</a><span aria-hidden="true">·</span>'}
+            ${(typeof esAppNativa === 'function' ? esAppNativa() : Boolean(typeof window !== 'undefined' && window.ConstruTrackAndroid)) ? '' : '<a href="index.html">Sitio web</a><span aria-hidden="true">·</span>'}
+            ${(typeof esDispositivoIOS === 'function' && esDispositivoIOS() && typeof esPwaStandalone === 'function' && !esPwaStandalone()) ? '<button type="button" class="btn-texto-pie" data-instalar-ios>🍏 Instalar en iPhone</button><span aria-hidden="true">·</span>' : ''}
             <button type="button" class="btn-texto-pie" data-abrir-tutorial>Tutorial</button>
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-soporte>Soporte</button>
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-legal>Términos y privacidad</button>
           </div>
-          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.7')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.8')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
         </div>
       </main>
       <div class="acceso-indicadores" aria-hidden="true">

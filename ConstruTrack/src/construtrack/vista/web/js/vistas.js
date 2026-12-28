@@ -41,8 +41,9 @@ async function vistaSeguridad() {
   ]);
   if (!zona.isConnected) return;
   const u = estado.usuario;
-  const soportaBio = Boolean(window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.tieneBiometria === 'function' && window.ConstruTrackAndroid.tieneBiometria());
-  const bioActiva = soportaBio && typeof window.ConstruTrackAndroid.biometriaActiva === 'function' && Boolean(window.ConstruTrackAndroid.biometriaActiva());
+  const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+  const soportaBio = Boolean(pNat && typeof pNat.tieneBiometria === 'function' && pNat.tieneBiometria());
+  const bioActiva = soportaBio && typeof pNat.biometriaActiva === 'function' && Boolean(pNat.biometriaActiva());
   const huellaLoginActiva = typeof Biometria !== 'undefined' && Biometria.estaConfigurada();
   const huellaInfo = huellaLoginActiva ? Biometria.infoGuardada() : null;
   zona.innerHTML = encabezado('', 'Seguridad') + `
@@ -89,15 +90,15 @@ async function vistaSeguridad() {
     });
   }
   const btnBiometria = zona.querySelector('#btn-alternar-biometria');
-  if (btnBiometria) {
+  if (btnBiometria && pNat) {
     btnBiometria.addEventListener('click', () => {
       const siguiente = !bioActiva;
-      const ok = window.ConstruTrackAndroid.activarBiometria(siguiente);
+      const ok = pNat.activarBiometria(siguiente);
       if (ok) {
         aviso(siguiente ? 'Desbloqueo biométrico activado en este teléfono.' : 'Desbloqueo biométrico desactivado.');
         vistaSeguridad();
       } else {
-        aviso('Configura primero una huella dactilar o bloqueo de pantalla en tu Android.', 'error');
+        aviso('Configura primero Face ID, huella dactilar o bloqueo de pantalla en tu teléfono.', 'error');
       }
     });
   }

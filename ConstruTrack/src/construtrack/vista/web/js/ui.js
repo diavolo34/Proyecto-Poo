@@ -3,6 +3,47 @@ const esc = (texto) => String(texto ?? '').replace(/[&<>"']/g,
 
 const $ = (selector, raiz = document) => raiz.querySelector(selector);
 
+function puenteNativo() {
+  if (typeof window === 'undefined') return null;
+  return window.ConstruTrackIOS || window.ConstruTrackAndroid || window.ConstruTrackNativo || null;
+}
+
+function esAppIOS() {
+  return Boolean(typeof window !== 'undefined' && window.ConstruTrackIOS);
+}
+
+function esAppAndroid() {
+  return Boolean(typeof window !== 'undefined' && window.ConstruTrackAndroid);
+}
+
+function esAppNativa() {
+  return esAppIOS() || esAppAndroid();
+}
+
+function esDispositivoIOS() {
+  if (typeof navigator === 'undefined') return false;
+  if (esAppIOS()) return true;
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function esPwaStandalone() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    esAppNativa()
+    || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || window.navigator.standalone === true
+  );
+}
+
+function registrarServiceWorkerSeguro() {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js?v=3.0.8').catch(() => {});
+  });
+}
+
 const DIAS = { LU: 'lunes', MA: 'martes', MI: 'miércoles', JU: 'jueves', VI: 'viernes', SA: 'sábado', DO: 'domingo' };
 
 function textoDias(dias) {
@@ -411,10 +452,22 @@ const Adjuntos = {
   },
 
   async descargarBlob(blob, nombre, tipoMime) {
-    if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.guardarArchivo === 'function') {
+    const nativo = puenteNativo();
+    if (nativo && typeof nativo.guardarArchivo === 'function') {
       const b64 = await this.aBase64(blob);
-      window.ConstruTrackAndroid.guardarArchivo(nombre, tipoMime || blob.type || 'application/octet-stream', b64);
+      nativo.guardarArchivo(nombre, tipoMime || blob.type || 'application/octet-stream', b64);
       return;
+    }
+    if (esDispositivoIOS() && navigator.canShare && typeof File === 'function') {
+      try {
+        const arch = new File([blob], nombre, { type: tipoMime || blob.type || 'application/octet-stream' });
+        if (navigator.canShare({ files: [arch] })) {
+          await navigator.share({ files: [arch], title: nombre });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
     }
     const url = URL.createObjectURL(blob);
     const enlace = document.createElement('a');
@@ -560,4 +613,67 @@ function confirmar(titulo, mensaje, textoBoton, peligro) {
       Modal.cerrar();
     });
   });
+}
+
+const InstalarIOS = {
+  abrirGuia() {
+    if (esAppIOS()) {
+      aviso('¡Ya estás usando la aplicación nativa de ConstruTrack para iOS!');
+      return;
+    }
+    if (esDispositivoIOS() && esPwaStandalone()) {
+      aviso('¡ConstruTrack ya está instalada en la pantalla de inicio de tu iPhone!');
+      return;
+    }
+    const enIOS = esDispositivoIOS();
+    const iconoCompartirSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E4E79" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
+    const iconoMasSvg = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E07A1F" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>`;
+
+    Modal.abrir('Instalar ConstruTrack en iPhone o iPad', `
+      <div class="ios-guia-cuerpo">
+        <div class="ios-guia-cabecera">
+          <img src="img/apple-touch-icon.png" width="56" height="56" alt="ConstruTrack iOS" class="ios-guia-icono">
+          <div>
+            <span class="chip chip-azul">Compatible con iPhone y iPad · iOS 15+</span>
+            <h3 style="margin:4px 0 2px">ConstruTrack para iOS</h3>
+            <p class="pequeno suave" style="margin:0">Cámara GPS en vivo, Face ID / Touch ID y pantalla completa sin barras.</p>
+          </div>
+        </div>
+        ${enIOS ? '' : `<div class="mensaje mensaje-info pequeno" style="margin:0">
+          Abre <strong>${esc(location.origin)}</strong> desde el navegador <strong>Safari</strong> de tu iPhone o iPad y sigue estos 2 pasos:
+        </div>`}
+        <ol class="ios-guia-pasos">
+          <li>
+            <span class="ios-guia-icono-paso">${iconoCompartirSvg}</span>
+            <div>
+              <strong>1. Toca el botón «Compartir» en Safari</strong>
+              <p class="pequeno suave" style="margin:2px 0 0">Está en la barra inferior de tu iPhone (o arriba a la derecha en iPad).</p>
+            </div>
+          </li>
+          <li>
+            <span class="ios-guia-icono-paso">${iconoMasSvg}</span>
+            <div>
+              <strong>2. Elige «Agregar a pantalla de inicio» y pulsa «Agregar»</strong>
+              <p class="pequeno suave" style="margin:2px 0 0">El ícono oficial de ConstruTrack aparecerá junto a tus demás aplicaciones con acceso directo y Face ID.</p>
+            </div>
+          </li>
+        </ol>
+        <div class="acciones">
+          <button type="button" class="btn btn-primario" data-cerrar>Entendido</button>
+        </div>
+      </div>
+    `);
+  },
+};
+
+document.addEventListener('click', (ev) => {
+  const btnIos = ev.target.closest && ev.target.closest('[data-instalar-ios]');
+  if (btnIos) {
+    ev.preventDefault();
+    InstalarIOS.abrirGuia();
+  }
+});
+
+if (typeof document !== 'undefined' && esAppIOS()) {
+  document.documentElement.classList.add('es-app-ios');
 }

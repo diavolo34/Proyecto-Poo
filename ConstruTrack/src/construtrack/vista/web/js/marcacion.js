@@ -6,8 +6,9 @@ const Marcacion = (() => {
 
   function verificarSimulacionNativa() {
     try {
-      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.esUbicacionSimulada === 'function') {
-        return Boolean(window.ConstruTrackAndroid.esUbicacionSimulada());
+      const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+      if (pNat && typeof pNat.esUbicacionSimulada === 'function') {
+        return Boolean(pNat.esUbicacionSimulada());
       }
     } catch (e) { }
     return false;
@@ -15,8 +16,9 @@ const Marcacion = (() => {
 
   function leerGpsNativoRespaldo() {
     try {
-      if (window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.obtenerUbicacionNativa === 'function') {
-        const crudo = window.ConstruTrackAndroid.obtenerUbicacionNativa();
+      const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+      if (pNat && typeof pNat.obtenerUbicacionNativa === 'function') {
+        const crudo = pNat.obtenerUbicacionNativa();
         if (crudo) {
           const d = JSON.parse(crudo);
           if (typeof d.latitud === 'number' && typeof d.longitud === 'number') return d;
@@ -416,7 +418,7 @@ const Marcacion = (() => {
       const modal = Modal.abrir('Cámara GPS verificada · Entrada', `
         <div class="sello-gps-modal">
           <div class="sello-gps-visor" id="ct-cam-visor">
-            <video id="ct-cam-video" playsinline autoplay muted poster="${POSTER_VACIO}"></video>
+            <video id="ct-cam-video" playsinline webkit-playsinline autoplay muted poster="${POSTER_VACIO}"></video>
             <img id="ct-cam-captura" class="oculto" alt="Vista previa de foto sellada">
             <div class="sello-gps-controles-top">
               <span class="sello-gps-badge-verificado">✔ Hora y GPS verificados</span>

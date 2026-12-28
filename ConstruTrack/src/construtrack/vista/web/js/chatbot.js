@@ -198,14 +198,30 @@ class Chatbot {
       );
     }
 
-    // App Android APK
-    if (tiene('apk', 'android', 'descargar app', 'instalar app', 'celular', 'telefono movil')) {
-      if (typeof window !== 'undefined' && window.ConstruTrackAndroid) {
-        return respuestaArqui('¡Ya estás usando la aplicación nativa oficial ConstruTrack v3.0 para Android con cámara GPS y descargas directas habilitadas!');
+    // App iPhone (iOS) y Android (APK)
+    if (tiene('iphone', 'ios', 'ipad', 'apple', 'safari', 'app store', 'face id', 'touch id')) {
+      if (typeof esAppIOS === 'function' && esAppIOS()) {
+        return respuestaArqui('¡Ya estás usando la aplicación nativa oficial de ConstruTrack para iOS con Face ID / Touch ID, cámara GPS y exportación directa habilitadas!');
       }
       return respuestaArqui(
-        'ConstruTrack cuenta con su aplicación nativa oficial para Android (Android 8.0 en adelante) con cámara GPS, lector QR y guardado directo de reportes Excel en Descargas.',
-        [{ etiqueta: '📱 Descargar ConstruTrack.apk', accion: 'apk' }]
+        'ConstruTrack es 100 % compatible con iPhone y iPad (iOS 15 en adelante), incluyendo cámara GPS en vivo, Face ID / Touch ID y modo a pantalla completa. Puedes instalarla ahora mismo en la pantalla de inicio desde Safari.',
+        [{ etiqueta: '🍏 Cómo instalar en iPhone / iOS', accion: 'ios' }]
+      );
+    }
+
+    if (tiene('apk', 'android', 'descargar app', 'instalar app', 'celular', 'telefono movil')) {
+      if (typeof esAppIOS === 'function' && esAppIOS()) {
+        return respuestaArqui('¡Ya tienes instalada la aplicación oficial de ConstruTrack en tu iPhone!');
+      }
+      if (typeof window !== 'undefined' && window.ConstruTrackAndroid) {
+        return respuestaArqui('¡Ya estás usando la aplicación nativa oficial ConstruTrack para Android con cámara GPS y descargas directas habilitadas!');
+      }
+      return respuestaArqui(
+        'ConstruTrack está disponible para teléfonos iPhone (iOS 15+) y Android (Android 8.0+) con cámara GPS verificada, biometría (Face ID / huella) y exportación de reportes Excel.',
+        [
+          { etiqueta: '🍏 Instalar en iPhone / iOS', accion: 'ios' },
+          { etiqueta: '📱 Descargar ConstruTrack.apk', accion: 'apk' },
+        ]
       );
     }
 
@@ -643,7 +659,13 @@ const ChatUI = {
       }
       return;
     }
+    if (codigo === 'ios') {
+      this.cerrar();
+      if (typeof InstalarIOS !== 'undefined') InstalarIOS.abrirGuia();
+      return;
+    }
     if (codigo === 'apk') {
+      if (typeof esAppIOS === 'function' && esAppIOS()) return;
       const a = document.createElement('a');
       a.href = 'descargas/ConstruTrack.apk';
       a.download = 'ConstruTrack.apk';

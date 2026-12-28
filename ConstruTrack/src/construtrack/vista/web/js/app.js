@@ -55,10 +55,12 @@ async function verificarActualizacionOta(silencioso = true) {
     const resp = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
     if (!resp.ok) return null;
     const info = await resp.json();
-    const versionLocal = (typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3';
-    const apkNativa = (typeof window !== 'undefined' && window.ConstruTrackAndroid && typeof window.ConstruTrackAndroid.versionApp === 'function')
-      ? String(window.ConstruTrackAndroid.versionApp())
+    const versionLocal = (typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.8';
+    const pNat = (typeof puenteNativo === 'function') ? puenteNativo() : window.ConstruTrackAndroid;
+    const baseNativa = (pNat && typeof pNat.versionApp === 'function')
+      ? String(pNat.versionApp())
       : null;
+    const enIosNativo = typeof esAppIOS === 'function' && esAppIOS();
 
     if (info.versionWeb && compararSemver(info.versionWeb, versionLocal) > 0) {
       if (!silencioso) {
@@ -81,13 +83,14 @@ async function verificarActualizacionOta(silencioso = true) {
       return info;
     }
 
-    if (apkNativa && info.versionApkMinima && compararSemver(info.versionApkMinima, apkNativa) > 0 && !silencioso) {
-      aviso(`Tu base Android es v${apkNativa}. Descarga la actualización nativa v${info.versionApkActual} desde el botón de Android.`, 'aviso');
+    if (!enIosNativo && baseNativa && info.versionApkMinima && compararSemver(info.versionApkMinima, baseNativa) > 0 && !silencioso) {
+      aviso(`Tu base Android es v${baseNativa}. Descarga la actualización nativa v${info.versionApkActual} desde el botón de Android.`, 'aviso');
       return info;
     }
 
     if (!silencioso) {
-      aviso(`Ya tienes la última versión activa (v${versionLocal}${apkNativa ? ' · APK v' + apkNativa : ''}).`);
+      const etiquetaNativa = baseNativa ? (` · ${enIosNativo ? 'iOS' : 'APK'} v${baseNativa}`) : '';
+      aviso(`Ya tienes la última versión activa (v${versionLocal}${etiquetaNativa}).`);
     }
     return info;
   } catch (e) {
@@ -525,4 +528,8 @@ async function cerrarSesion() {
   estado.cuenta = null;
   location.hash = 'inicio';
   enrutar();
+}
+
+if (typeof registrarServiceWorkerSeguro === 'function') {
+  registrarServiceWorkerSeguro();
 }

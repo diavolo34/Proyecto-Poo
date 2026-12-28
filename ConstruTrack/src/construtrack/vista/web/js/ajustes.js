@@ -701,22 +701,29 @@ const Ajustes = (() => {
               </div>
               <button type="button" class="btn btn-contorno btn-chico" id="btn-ajustes-legal">Ver aviso legal</button>
             </div>
-            ${window.ConstruTrackAndroid ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
+            ${(typeof esAppIOS === 'function' && esAppIOS()) ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
               <div class="ajuste-texto">
-                <strong>📱 ConstruTrack Android · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3')}</strong>
-                <p class="suave pequeno">Base APK instalada: v${esc(typeof window.ConstruTrackAndroid.versionApp === 'function' ? window.ConstruTrackAndroid.versionApp() : '3.0')} · Las mejoras visuales y funciones se actualizan solas por internet.</p>
+                <strong>🍏 ConstruTrack iOS · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.8')}</strong>
+                <p class="suave pequeno">Base iOS instalada: v${esc(typeof window.ConstruTrackIOS.versionApp === 'function' ? window.ConstruTrackIOS.versionApp() : '3.0.8')} · Face ID / Touch ID y actualizaciones automáticas activas.</p>
+              </div>
+              <button type="button" class="btn btn-secundario btn-chico" id="btn-buscar-ota">🔄 Buscar actualización</button>
+            </div>` : (window.ConstruTrackAndroid ? `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
+              <div class="ajuste-texto">
+                <strong>📱 ConstruTrack Android · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.8')}</strong>
+                <p class="suave pequeno">Base APK instalada: v${esc(typeof window.ConstruTrackAndroid.versionApp === 'function' ? window.ConstruTrackAndroid.versionApp() : '3.0.8')} · Las mejoras visuales y funciones se actualizan solas por internet.</p>
               </div>
               <button type="button" class="btn btn-secundario btn-chico" id="btn-buscar-ota">🔄 Buscar actualización</button>
             </div>` : `<div class="ajuste-fila-control" style="padding-top:10px;margin-top:10px;border-top:1px solid var(--borde)">
               <div class="ajuste-texto">
-                <strong>📱 App Android y versión · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3')}</strong>
-                <p class="suave pequeno">Instala el APK oficial (v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.3')}) con actualización automática en línea.</p>
+                <strong>📱 Aplicación móvil (iPhone y Android) · Sistema v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.8')}</strong>
+                <p class="suave pequeno">Instala ConstruTrack en tu iPhone/iPad o descarga el APK oficial para Android (v${esc((typeof CONFIG !== 'undefined' && CONFIG.version) || '3.0.8')}).</p>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap">
                 <button type="button" class="btn btn-contorno btn-chico" id="btn-buscar-ota">🔄 Actualizar web</button>
-                <a href="descargas/ConstruTrack.apk" download="ConstruTrack.apk" class="btn btn-secundario btn-chico">Descargar APK</a>
+                <button type="button" class="btn btn-secundario btn-chico" data-instalar-ios>🍏 iPhone / iOS</button>
+                <a href="descargas/ConstruTrack.apk" data-descargar-apk download="ConstruTrack.apk" class="btn btn-secundario btn-chico">Descargar APK</a>
               </div>
-            </div>`}
+            </div>`)}
           </section>
         </div>
       </div>

@@ -1,7 +1,9 @@
 {
-  "versionWeb": "3.0.7",
+  "versionWeb": "3.0.8",
   "versionApkMinima": "3.0.6",
-  "versionApkActual": "3.0.7",
+  "versionApkActual": "3.0.8",
+  "versionIosMinima": "3.0.8",
+  "versionIosActual": "3.0.8",
   "apkUrl": "descargas/ConstruTrack.apk",
-  "notas": "v3.0.7: Auditoría integral de derechos de autor y marcas (0 referencias ni activos de terceros), atribución ODbL OpenStreetMap reforzada en todos los visores y cámara en vivo, cláusula nominativa de marcas de terceros e inicio con huella + fotos de personal."
+  "notas": "v3.0.8: Compatibilidad integral para iPhone y iPad (iOS) con proyecto nativo Swift/Xcode (Face ID, Touch ID, Keychain AES-GCM, exportación nativa de Excel y modo offline) + instalación directa PWA en Safari con iconos PNG oficiales y Service Worker."
 }

@@ -184,18 +184,18 @@ class VerificacionIntegralModulosTest {
     }
 
     @Test
-    @DisplayName("Recorrido integral por todos los módulos de ConstruTrack v3.0.6 sin fallos")
+    @DisplayName("Recorrido integral por todos los módulos de ConstruTrack v3.0.8 sin fallos")
     void verificacionIntegralDeTodosLosModulos() throws Exception {
-        // Recursos estáticos v3.0.6, biometría y ausencia de handlers inline prohibidos por CSP
+        // Recursos estáticos v3.0.8, biometría y ausencia de handlers inline prohibidos por CSP
         HttpResponse<String> appHtml = get("/app.html", null);
         assertEquals(200, appHtml.statusCode());
-        assertTrue(appHtml.body().contains("js/biometria.js?v=3.0.7"));
+        assertTrue(appHtml.body().contains("js/biometria.js?v=3.0.8"));
         HttpResponse<String> bioJs = get("/js/biometria.js", null);
         assertEquals(200, bioJs.statusCode());
         assertTrue(bioJs.body().contains("ofrecerPrimeraVez"));
         HttpResponse<String> verJson = get("/version.json", null);
         assertEquals(200, verJson.statusCode());
-        assertTrue(verJson.body().contains("\"3.0.7\""));
+        assertTrue(verJson.body().contains("\"3.0.8\""));
 
         Path dirJs = Path.of("ConstruTrack/src/construtrack/vista/web/js");
         if (Files.isDirectory(dirJs)) {
@@ -378,5 +378,13 @@ class VerificacionIntegralModulosTest {
         assertTrue(legalJs.contains("Open Database License (ODbL 1.0)"));
         assertTrue(legalJs.contains("BSD-2-Clause License"));
         assertTrue(legalJs.contains("Uso Nominativo de Marcas de Terceros"));
+        assertTrue(legalJs.contains("Apple®"));
+
+        // Verificación de activos PWA iOS y proyecto nativo Swift / Xcode
+        assertEquals(200, get("/sw.js", null).statusCode());
+        assertEquals(200, get("/manifest.webmanifest", null).statusCode());
+        assertEquals(200, get("/img/apple-touch-icon.png", null).statusCode());
+        assertEquals(200, get("/img/icon-192.png", null).statusCode());
+        assertEquals(200, get("/img/icon-512.png", null).statusCode());
     }
 }
