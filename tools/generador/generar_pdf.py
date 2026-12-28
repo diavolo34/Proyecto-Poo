@@ -1,7 +1,7 @@
 """Genera el informe de la entrega 2 en PDF a partir de la documentación del repositorio.
 
-El PDF se arma con los mismos archivos que se ven en GitHub (docs/diseno, docs/scrum, docs/diagramas,
-docs/capturas y docs/prompts.md), así el informe y el repositorio nunca se contradicen.
+El PDF se arma con los mismos archivos que se ven en GitHub (docs/diseno, docs/scrum, docs/diagramas
+y docs/capturas), así el informe y el repositorio nunca se contradicen.
 
 Uso:   python tools/generador/generar_pdf.py
 Salida: tools/generador/salida/ConstruTrack_Entrega2.pdf
@@ -104,7 +104,6 @@ def construir() -> str:
     filas = "".join(f"<tr><td>{e(a)}</td><td>{e(b)}</td></tr>" for a, b in CORRECCION)
     scrum = md(DOCS / "scrum" / "README.md") + md(DOCS / "scrum" / "product-backlog.md") + "".join(
         md(DOCS / "scrum" / f"sprint-{n}.md", 2) for n in range(1, 12))
-    prompts = md(DOCS / "prompts.md").split("<h2>Entrega 1</h2>")[0]
     diagramas = "".join(figura(DOCS / "diagramas" / "img" / f"{a}.svg", p, "diagrama") for a, p in DIAGRAMAS)
     capturas = "".join(figura(DOCS / "capturas" / f"{a}.png", p, "captura") for a, p in CAPTURAS)
     return f"""<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>{e(DATOS['titulo'])}</title>
@@ -146,10 +145,6 @@ def construir() -> str:
   se abren la ventana de escritorio y la web en http://localhost:8080. La página publicada arranca vacía y lista para
   clientes; los datos de ejemplo solo están en la demostración privada (sección 8).</p>
 </div>
-
-<h2>Herramienta de IA</h2>
-<p><b>{e(DATOS['herramienta_ia'])}</b></p>
-{prompts}
 
 <h1>2. Arquitectura MVC</h1>{md(DOCS / 'diseno' / 'mvc.md')}
 <h1>3. Principios SOLID</h1>{md(DOCS / 'diseno' / 'solid.md')}

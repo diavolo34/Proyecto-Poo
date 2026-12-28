@@ -10,7 +10,7 @@ revisión y retrospectiva por sprint.
 |-----|-------|----------------------------------|
 | **Product Owner** | Profesora de la materia (cliente) | Define y prioriza los requisitos: corrección de la entrega 1, MVC, SOLID, UX/UI, Swing y la refactorización pedida por el cliente (sprints 10 y 11). |
 | **Scrum Master** | Francisco Manzano | Cuida el proceso: sprints cortos, revisión con capturas y CI, y quitar impedimentos (despliegue, firma de commits). |
-| **Development Team** | Francisco Manzano, con asistencia de IA (Claude Code; prompts en `docs/prompts.md`) | Diseña, programa, prueba y documenta cada incremento. |
+| **Development Team** | Francisco Manzano (AteStackDev) | Diseña, programa, prueba y documenta cada incremento. |
 
 ## Artefactos
 

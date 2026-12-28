@@ -40,8 +40,7 @@ venv/
 Thumbs.db
 desktop.ini
 
-# Copias de trabajo temporales de Claude Code
-/.claude/
+# ── Archivos temporales y entregables locales ────
 adjuntos_construtrack/
 .neon
 node_modules/
@@ -49,4 +48,15 @@ node_modules/
 *.keystore
 *.idsig
 *.aab
+ConstruTrack.apk
+construtrack_web_netlify.zip
+*.pdf
+*.pptx
+*.docx
+*.mp4
+ConstruTrack_Final_*.zip
+Construtrack_Final_*.zip
+PENDIENTE_PLANES_Y_SUSCRIPCION_STANDBY.md
 android-app/build_apk/
+ios-app/build*/
+ios-app/DerivedData/

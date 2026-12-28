@@ -4,7 +4,7 @@ Scripts en Python + [Playwright](https://playwright.dev/python/) que producen el
 
 | Script | Qué hace | Salida |
 |--------|----------|--------|
-| `generar_pdf.py` | Arma el informe (portada, prompts, requerimientos, diagramas, capturas) a partir de `datos.json`, `docs/diagramas`, `docs/capturas` y `docs/prompts.md` | `tools/generador/salida/` |
+| `generar_pdf.py` | Arma el informe técnico (portada, requerimientos, arquitectura, diagramas y capturas) a partir de `datos.json`, `docs/diagramas` y `docs/capturas` | `tools/generador/salida/` |
 | `capturas.py [URL]` | Captura cada panel con el servidor Java corriendo (por defecto `http://localhost:8080/`) | `docs/capturas/` |
 | `capturas_demo.py` | Levanta un servidor HTTP local y captura la página en modo demostración | `docs/capturas/demo_publicada.png` |
 

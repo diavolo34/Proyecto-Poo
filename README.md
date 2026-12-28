@@ -1,11 +1,14 @@
 # ConstruTrack · Gestión de personal por proyecto
 
 [![CI](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ci.yml/badge.svg)](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ci.yml)
+[![iOS Build](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ios-build.yml/badge.svg)](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ios-build.yml)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-v3.0.8-E07A1F)
 ![Java](https://img.shields.io/badge/Java-17%2B-orange?logo=openjdk)
-![Pruebas](https://img.shields.io/badge/JUnit%205-112%20pruebas-brightgreen)
-![Arquitectura](https://img.shields.io/badge/arquitectura-MVC%20%2B%20SOLID-blue)
-![Dependencias](https://img.shields.io/badge/dependencias-0-brightgreen)
-[![Demo en vivo](https://img.shields.io/badge/demo-en%20vivo-0052CC?logo=netlify)](https://construtrackfm.netlify.app)
+![Swift](https://img.shields.io/badge/iOS-Swift%205-F05138?logo=swift)
+![Android](https://img.shields.io/badge/Android-SDK%2035-3DDC84?logo=android)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Cloud%20SQL-336791?logo=postgresql)
+![Pruebas](https://img.shields.io/badge/JUnit%205-134%20pruebas-brightgreen)
+[![Producción en vivo](https://img.shields.io/badge/producci%C3%B3n-en%20vivo-0052CC?logo=netlify)](https://construtrackfm.netlify.app)
 
 > **Pruébalo en línea:** https://construtrackfm.netlify.app. La versión publicada está **lista para clientes**: arranca
 > vacía y cada constructora crea su empresa al registrarse como gerente. Para verla con datos de ejemplo, usa el
@@ -18,8 +21,7 @@ y los egresos (talento humano), y apoya al
 supervisor y al gerente con alertas automáticas, estadísticas y reportes**.
 Tiene **dos vistas sobre el mismo modelo**: una aplicación de escritorio (Swing) y una aplicación web.
 
-Proyecto de **Programación Orientada a Objetos** (UCAB). Backend en **Java puro, sin librerías externas**, diseñado con
-herencia, polimorfismo, interfaces, composición y los principios **SOLID**, en una arquitectura **MVC por capas**.
+Plataforma empresarial multiplataforma (**Web + iOS Swift Nativo + Android SDK 35 Nativo + Escritorio Swing**) desarrollada por **Francisco Javier Manzano Valero** (**AteStackDev**). Backend en **Java 17+ con arquitectura MVC por capas y principios SOLID**, persistencia relacional en **PostgreSQL** (con respaldo local transaccional), evidencia fotográfica de asistencia verificada por GPS, generación nativa de planillas **OpenXML Excel (`.xlsx`) con fotos incrustadas**, cuentas **multiempresa**, autenticación biométrica (**Face ID / Touch ID / Android Keystore / WebAuthn**) y **2FA TOTP (RFC 6238)**.
 
 ![Portada web](docs/capturas/web_01_portada.png)
 
@@ -181,8 +183,9 @@ Más capturas en [docs/capturas](docs/capturas).
 | Diagramas UML (casos de uso, clases, paquetes, secuencia) | [docs/diagramas](docs/diagramas) |
 | Scrum: backlog y sprints | [docs/scrum](docs/scrum) |
 | Despliegue (Render + Netlify) | [docs/despliegue.md](docs/despliegue.md) |
-| Seguridad: medidas, cookies, lista de verificación e ideas de asistencia comprobable | [docs/seguridad.md](docs/seguridad.md) |
-| Herramienta de IA y prompts | [docs/prompts.md](docs/prompts.md) |
+| Seguridad y criptografía | [docs/seguridad.md](docs/seguridad.md) |
+| Guía iOS (Xcode / App Store) | [ios-app/GUIA_MAC_Y_APP_STORE.md](ios-app/GUIA_MAC_Y_APP_STORE.md) |
+| Propiedad intelectual y licencias | [AVISO_LEGAL_Y_LICENCIAS.md](AVISO_LEGAL_Y_LICENCIAS.md) |
 
 ## API REST
 
@@ -219,29 +222,31 @@ con códigos 400, 401, 403, 404, 409 o 429 (demasiados intentos).
 
 ## Calidad
 
-- **CI en GitHub Actions:** compila con `-Xlint:all -Werror`, ejecuta las **112 pruebas JUnit 5** y pruebas de humo de la API (incluidos permisos, inventario, talento humano, catálogo, áreas y proyectos) en modo demostración, en modo producción y de la demo privada (incluye cabeceras de seguridad, recuperación de clave y bloqueo por intentos).
+- **CI en GitHub Actions:** compila con JDK 17+, valida la aplicación nativa iOS en macOS con `xcodebuild`, ejecuta las **134 pruebas JUnit 5** (incluyendo auditoría de ciberseguridad de 14 vectores OWASP, verificación integral de módulos y cumplimiento ODbL) y pruebas de extremo a extremo de la API REST.
 - **Pruebas** del modelo, la persistencia y los servicios con reloj fijo; se comprobó que detectan errores introducidos a propósito.
 - Verificado en la interfaz real: recorridos de la web con Playwright, de Swing en pantalla virtual, y despliegue con Docker y CORS.
 
 ## Estructura del repositorio
 
 ```
-ConstruTrack/                 Proyecto NetBeans (Ant)
+ConstruTrack/                 Backend Java 17+, Escritorio Swing y Frontend Web / PWA
   src/construtrack/
-    App.java                  Punto de entrada (composición de dependencias)
-    modelo/                   Dominio: usuarios, historial, novedades, talento, inventario, alertas, reportes
-    servicio/                 Casos de uso
-    persistencia/             Repositorios y datos de prueba
-    controlador/swing|web/    Controladores de cada vista
-    vista/swing/              Ventanas y paneles Swing
-    vista/web/                Portada, aplicación web, CSS y JavaScript
-  test/construtrack/          Pruebas JUnit 5
-docs/                         Diseño, UML, Scrum, capturas, despliegue
-tools/generador/              Genera las capturas y el PDF de entrega
-tools/correo-gmail/           Google Apps Script: correos desde Gmail y documentos en Drive
+    App.java                  Punto de entrada y composición de dependencias
+    modelo/                   Dominio: cuentas multiempresa, proyectos, asistencia GPS, talento, inventario, Excel .xlsx
+    servicio/                 Casos de uso, criptografía PBKDF2/TOTP y notificaciones
+    persistencia/             Repositorio PostgreSQL (JDBC) y repositorio local transaccional
+    controlador/swing|web/    Controladores de escritorio y API REST HTTP/JSON
+    vista/swing/              Interfaz gráfica de escritorio (Java Swing)
+    vista/web/                Portada corporativa, aplicación web progresiva (PWA), CSS3 y JavaScript ES6+
+  test/construtrack/          Suite de 134 pruebas automatizadas en JUnit 5
+android-app/                  Aplicación nativa Android (Java · SDK 35 · BiometricPrompt + AndroidKeyStore · APK/AAB)
+ios-app/                      Aplicación nativa iOS (Swift 5 · Xcode · Face ID / Touch ID + Keychain AES-GCM)
+docs/                         Documentación de arquitectura MVC, SOLID, UX/UI, UML y Scrum
 Dockerfile · render.yaml · netlify.toml
 ```
 
-## Autor
+## Autor y Créditos
 
-**Francisco Manzano** · [@diavolo34](https://github.com/diavolo34) · Universidad Católica Andrés Bello · Programación Orientada a Objetos
+- **Francisco Javier Manzano Valero** — [@diavolo34](https://github.com/diavolo34)  
+  *Arquitectura de software, desarrollo Full-Stack (Java / PostgreSQL / Web), aplicaciones móviles nativas (iOS Swift & Android SDK 35) y seguridad.*  
+- **Marca de software:** **AteStackDev** · `atestackdev@gmail.com`
