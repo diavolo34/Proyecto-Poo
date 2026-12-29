@@ -5,9 +5,11 @@ import UserNotifications
 
 final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     static let versionNativa = "3.0.9"
-    static let hostWeb = "construtrackfm.netlify.app"
+    static let hostWeb = "diavolo34.github.io"
+    static let hostNetlify = "construtrackfm.netlify.app"
     static let hostApi = "construtrack-api.onrender.com"
-    static let appUrlBase = "https://construtrackfm.netlify.app/app.html"
+    static let appUrlBase = "https://diavolo34.github.io/Proyecto-Poo/app.html"
+    static let appUrlRespaldo = "https://construtrack-api.onrender.com/app.html"
 
     private let colorMarino = UIColor(red: 15.0 / 255.0, green: 23.0 / 255.0, blue: 42.0 / 255.0, alpha: 1.0)
     private let colorAzul = UIColor(red: 30.0 / 255.0, green: 78.0 / 255.0, blue: 121.0 / 255.0, alpha: 1.0)
@@ -473,7 +475,9 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
         }
         if let host = url.host?.lowercased() {
             let permitido = host == Self.hostWeb
+                || host == Self.hostNetlify
                 || host.hasSuffix(".netlify.app")
+                || host.hasSuffix(".pages.dev")
                 || host == Self.hostApi
                 || host == "localhost"
                 || host == "127.0.0.1"
@@ -521,7 +525,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDele
         decisionHandler: @escaping (WKPermissionDecision) -> Void
     ) {
         let host = origin.host.lowercased()
-        if host == Self.hostWeb || host.hasSuffix(".netlify.app") || host == "localhost" {
+        if host == Self.hostWeb || host == Self.hostNetlify || host.hasSuffix(".netlify.app") || host.hasSuffix(".pages.dev") || host == Self.hostApi || host == "localhost" {
             decisionHandler(.grant)
         } else {
             decisionHandler(.prompt)

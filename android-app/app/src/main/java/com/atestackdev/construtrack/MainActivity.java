@@ -78,8 +78,10 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     static final String HOST_WEB = "construtrackfm.netlify.app";
+    static final String HOST_GH_PAGES = "diavolo34.github.io";
     static final String HOST_API = "construtrack-api.onrender.com";
-    static final String APP_URL = "https://construtrackfm.netlify.app/app.html";
+    static final String APP_URL = "https://diavolo34.github.io/Proyecto-Poo/app.html";
+    static final String APP_URL_RESPALDO = "https://construtrack-api.onrender.com/app.html";
     static final int REQ_PERMISOS_APP = 1001;
     static final int REQ_FILE_CHOOSER = 1003;
     static final int REQ_INITIAL_PERMS = 1004;
@@ -800,7 +802,7 @@ public class MainActivity extends Activity {
         Uri data = intent.getData();
         if (data == null) return null;
         String host = data.getHost() == null ? "" : data.getHost().toLowerCase(Locale.ROOT);
-        if (!HOST_WEB.equals(host)) return null;
+        if (!esHostPermitido(host)) return null;
         String query = data.getEncodedQuery();
         String frag = data.getEncodedFragment();
         StringBuilder destino = new StringBuilder(APP_URL);
@@ -907,12 +909,12 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.7");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.9");
 
         SharedPreferences prefs = preferencias();
-        if (prefs.getInt("apk_build", 0) < 307) {
+        if (prefs.getInt("apk_build", 0) < 309) {
             webView.clearCache(true);
-            prefs.edit().putInt("apk_build", 307).apply();
+            prefs.edit().putInt("apk_build", 309).apply();
         }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
@@ -924,8 +926,10 @@ public class MainActivity extends Activity {
     static boolean esHostPermitido(String host) {
         if (host == null) return false;
         String h = host.toLowerCase(Locale.ROOT);
-        return HOST_WEB.equals(h)
+        return HOST_GH_PAGES.equals(h)
+                || HOST_WEB.equals(h)
                 || HOST_API.equals(h)
+                || h.endsWith(".pages.dev")
                 || "localhost".equals(h)
                 || "127.0.0.1".equals(h);
     }
@@ -998,6 +1002,17 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
             act.ocultarSplashSuave();
+        }
+
+        @Override
+        public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
+            super.onReceivedHttpError(view, request, errorResponse);
+            if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() == 404) {
+                Uri u = request.getUrl();
+                if (u != null && HOST_GH_PAGES.equalsIgnoreCase(u.getHost())) {
+                    act.cargarAppPrincipal(APP_URL_RESPALDO);
+                }
+            }
         }
 
         @Override
