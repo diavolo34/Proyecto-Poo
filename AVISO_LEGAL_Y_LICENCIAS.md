@@ -1,6 +1,6 @@
 # Aviso Legal, Propiedad Intelectual y Licencias de Terceros
 
-**Producto:** ConstruTrack por **AteStackDev** (`v3.0.8`)  
+**Producto:** ConstruTrack por **AteStackDev** (`v3.0.9`)  
 **Titular de Derechos de Autor:** © 2026 AteStackDev (`atestackdev@gmail.com`). Todos los derechos reservados.
 
 ---

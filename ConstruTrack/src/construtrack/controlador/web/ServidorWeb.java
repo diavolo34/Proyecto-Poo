@@ -36,6 +36,7 @@ public class ServidorWeb {
                 new ControladorRecuperacion(servicios.recuperacion(), servicios.autenticacion(), sesiones),
                 new ControladorInvitaciones(servicios.invitaciones()),
                 new ControladorObras(servicios.obras()),
+                new ControladorSuscripcion(servicios.suscripcion()),
                 new ControladorPublico(servicios.personal(), modoDemo));
         servidor = HttpServer.create(new InetSocketAddress(puerto), 0);
         this.puerto = servidor.getAddress().getPort();
@@ -57,6 +58,7 @@ public class ServidorWeb {
                     new ControladorReportes(demo.supervision()),
                     new ControladorInvitaciones(demo.invitaciones()),
                     new ControladorObras(demo.obras()),
+                    new ControladorSuscripcion(demo.suscripcion()),
                     new ControladorPublico(demo.personal(), true));
             servidor.createContext("/demo/api/", new ManejadorApi(sesionesDemo, controladoresDemo, origenPermitido, "/demo"));
         }

@@ -33,6 +33,7 @@ public class Servicios {
     private final ServicioInventario inventario;
     private final ServicioArchivos archivos;
     private final ServicioAreas areas;
+    private final ServicioSuscripcion suscripcion;
 
     public Servicios(Empresa empresa, EscritorDatos escritor, Clock reloj, int siguienteIdNovedad) {
         this(empresa.getPlataforma(), escritor, reloj, siguienteIdNovedad, new NotificadorConsola());
@@ -71,6 +72,12 @@ public class Servicios {
         this.talento = new ServicioTalento(plataforma, escritor, reloj);
         this.inventario = new ServicioInventario(plataforma, escritor, reloj);
         this.areas = new ServicioAreas(plataforma, escritor, reloj);
+        this.suscripcion = new ServicioSuscripcion(plataforma, escritor, reloj, this.archivos);
+        plataforma.sincronizarExencionesAdministradores(java.time.LocalDate.now(reloj));
+    }
+
+    public ServicioSuscripcion suscripcion() {
+        return suscripcion;
     }
 
     public ServicioAreas areas() {

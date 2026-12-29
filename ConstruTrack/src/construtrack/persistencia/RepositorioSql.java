@@ -2,6 +2,7 @@ package construtrack.persistencia;
 
 import construtrack.modelo.ArchivoAdjunto;
 import construtrack.modelo.Area;
+import construtrack.modelo.CicloFacturacion;
 import construtrack.modelo.CodigoInvitacion;
 import construtrack.modelo.Cuenta;
 import construtrack.modelo.Empleado;
@@ -9,16 +10,20 @@ import construtrack.modelo.Empresa;
 import construtrack.modelo.EstadoHorasExtra;
 import construtrack.modelo.EstadoInvitacion;
 import construtrack.modelo.EstadoObra;
+import construtrack.modelo.EstadoSuscripcion;
 import construtrack.modelo.EstadoVerificacion;
 import construtrack.modelo.Firma;
 import construtrack.modelo.Gerente;
 import construtrack.modelo.Horario;
 import construtrack.modelo.Invitacion;
 import construtrack.modelo.Obra;
+import construtrack.modelo.PlanComercial;
 import construtrack.modelo.Plataforma;
 import construtrack.modelo.RegistroAsistencia;
 import construtrack.modelo.RetrasoObra;
+import construtrack.modelo.SolicitudPagoSuscripcion;
 import construtrack.modelo.Supervisor;
+import construtrack.modelo.SuscripcionEmpresa;
 import construtrack.modelo.Usuario;
 import construtrack.modelo.inventario.Articulo;
 import construtrack.modelo.inventario.Asignacion;
@@ -107,6 +112,7 @@ public class RepositorioSql implements RepositorioDatos {
                     cargarInventario(conn, empId, empresa.getInventario());
                     cargarEgresos(conn, empId, empresa);
                     cargarArchivosMetadatos(conn, empId, empresa);
+                    cargarSuscripcion(conn, empId, empresa);
                 }
 
                 cargarCuentas(conn, plataforma, correosUsuarios);
@@ -114,6 +120,7 @@ public class RepositorioSql implements RepositorioDatos {
                     cargarInvitaciones(conn, entry.getKey(), entry.getValue());
                 }
                 plataforma.listarEmpresas().forEach(Empresa::depurarAreas);
+                plataforma.sincronizarExencionesAdministradores(LocalDate.now());
                 return plataforma;
             });
         } catch (SQLException e) {
@@ -540,6 +547,7 @@ public class RepositorioSql implements RepositorioDatos {
                         guardarEgresos(conn, empId, empresa);
                         guardarArchivosMetadatos(conn, empId, empresa);
                         guardarInvitaciones(conn, empId, empresa);
+                        guardarSuscripcion(conn, empId, empresa);
                     }
                     guardarCuentas(conn, plataforma);
                     conn.commit();
@@ -564,6 +572,7 @@ public class RepositorioSql implements RepositorioDatos {
 
     private void limpiarTablasTransaccionales(Connection conn) throws SQLException {
         String[] tablas = {
+            "pagos_suscripcion", "suscripciones_empresa",
             "cuentas", "invitaciones", "archivos_metadatos", "egresos_talento",
             "asignaciones_inventario", "articulos_inventario", "novedades",
             "registros_asistencia", "retrasos_obra", "areas", "usuarios",
@@ -982,6 +991,115 @@ public class RepositorioSql implements RepositorioDatos {
             ps.setDouble(idxBase, u.latitud());
             ps.setDouble(idxBase + 1, u.longitud());
             ponerDouble(ps, idxBase + 2, u.precision());
+        }
+    }
+
+    private void cargarSuscripcion(Connection conn, int empId, Empresa empresa) throws SQLException {
+        SuscripcionEmpresa sub = empresa.getSuscripcion();
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT plan, estado, ciclo, fecha_inicio, fecha_vencimiento, cupos_extra, prueba_gratis_usada, "
+                        + "codigo_referido_propio, referido_por_codigo, bono_referido_otorgado, meses_bono_referidos, "
+                        + "aprobada_por, nota_admin FROM suscripciones_empresa WHERE empresa_id = ?")) {
+            ps.setInt(1, empId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    sub.restaurar(
+                            PlanComercial.valueOf(rs.getString("plan")),
+                            EstadoSuscripcion.valueOf(rs.getString("estado")),
+                            CicloFacturacion.valueOf(rs.getString("ciclo")),
+                            leerFecha(rs, "fecha_inicio"),
+                            leerFecha(rs, "fecha_vencimiento"),
+                            rs.getInt("cupos_extra"),
+                            rs.getBoolean("prueba_gratis_usada"),
+                            rs.getString("codigo_referido_propio"),
+                            rs.getString("referido_por_codigo"),
+                            rs.getBoolean("bono_referido_otorgado"),
+                            rs.getInt("meses_bono_referidos"),
+                            rs.getString("aprobada_por"),
+                            rs.getString("nota_admin"));
+                }
+            }
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT id, plan, ciclo, cupos_extra, monto_usd, metodo_pago, referencia, archivo_comprobante_id, "
+                        + "nota_cliente, codigo_referido_usado, fecha_solicitud, estado, revisado_por, nota_revision, "
+                        + "fecha_revision FROM pagos_suscripcion WHERE empresa_id = ? ORDER BY id")) {
+            ps.setInt(1, empId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    SolicitudPagoSuscripcion pago = new SolicitudPagoSuscripcion(
+                            rs.getInt("id"),
+                            PlanComercial.valueOf(rs.getString("plan")),
+                            CicloFacturacion.valueOf(rs.getString("ciclo")),
+                            rs.getInt("cupos_extra"),
+                            rs.getDouble("monto_usd"),
+                            rs.getString("metodo_pago"),
+                            rs.getString("referencia"),
+                            rs.getString("archivo_comprobante_id"),
+                            rs.getString("nota_cliente"),
+                            rs.getString("codigo_referido_usado"),
+                            leerMomento(rs, "fecha_solicitud"));
+                    pago.restaurarRevision(
+                            SolicitudPagoSuscripcion.EstadoPago.valueOf(rs.getString("estado")),
+                            rs.getString("revisado_por"),
+                            rs.getString("nota_revision"),
+                            leerMomento(rs, "fecha_revision"));
+                    sub.restaurarPago(pago);
+                }
+            }
+        }
+    }
+
+    private void guardarSuscripcion(Connection conn, int empId, Empresa empresa) throws SQLException {
+        SuscripcionEmpresa sub = empresa.getSuscripcion();
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO suscripciones_empresa (empresa_id, plan, estado, ciclo, fecha_inicio, fecha_vencimiento, "
+                        + "cupos_extra, prueba_gratis_usada, codigo_referido_propio, referido_por_codigo, "
+                        + "bono_referido_otorgado, meses_bono_referidos, aprobada_por, nota_admin) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+            ps.setInt(1, empId);
+            ps.setString(2, sub.getPlan().name());
+            ps.setString(3, sub.getEstado().name());
+            ps.setString(4, sub.getCiclo().name());
+            ponerFecha(ps, 5, sub.getFechaInicio());
+            ponerFecha(ps, 6, sub.getFechaVencimiento());
+            ps.setInt(7, sub.getCuposExtra());
+            ps.setBoolean(8, sub.isPruebaGratisUsada());
+            ps.setString(9, sub.getCodigoReferidoPropio());
+            ps.setString(10, sub.getReferidoPorCodigo());
+            ps.setBoolean(11, sub.isBonoReferidoOtorgado());
+            ps.setInt(12, sub.getMesesBonoReferidos());
+            ps.setString(13, sub.getAprobadaPor());
+            ps.setString(14, sub.getNotaAdmin());
+            ps.executeUpdate();
+        }
+        if (!sub.getPagos().isEmpty()) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO pagos_suscripcion (empresa_id, id, plan, ciclo, cupos_extra, monto_usd, metodo_pago, "
+                            + "referencia, archivo_comprobante_id, nota_cliente, codigo_referido_usado, fecha_solicitud, "
+                            + "estado, revisado_por, nota_revision, fecha_revision) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                for (SolicitudPagoSuscripcion p : sub.getPagos()) {
+                    ps.setInt(1, empId);
+                    ps.setInt(2, p.getId());
+                    ps.setString(3, p.getPlan().name());
+                    ps.setString(4, p.getCiclo().name());
+                    ps.setInt(5, p.getCuposExtra());
+                    ps.setDouble(6, p.getMontoUsd());
+                    ps.setString(7, p.getMetodoPago());
+                    ps.setString(8, p.getReferencia());
+                    ps.setString(9, p.getArchivoComprobanteId());
+                    ps.setString(10, p.getNotaCliente());
+                    ps.setString(11, p.getCodigoReferidoUsado());
+                    ponerMomento(ps, 12, p.getFechaSolicitud());
+                    ps.setString(13, p.getEstado().name());
+                    ps.setString(14, p.getRevisadoPor());
+                    ps.setString(15, p.getNotaRevision());
+                    ponerMomento(ps, 16, p.getFechaRevision());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
         }
     }
 }

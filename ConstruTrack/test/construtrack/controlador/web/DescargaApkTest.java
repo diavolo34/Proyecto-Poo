@@ -82,7 +82,7 @@ class DescargaApkTest {
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/version.json")).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, verJson.statusCode());
-            assertTrue(verJson.body().contains("\"3.0.8\""));
+            assertTrue(verJson.body().contains("\"3.0.9\""));
 
             HttpResponse<String> assetLinks = cliente.send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/.well-known/assetlinks.json")).GET().build(),
@@ -91,7 +91,7 @@ class DescargaApkTest {
             assertTrue(assetLinks.body().contains("com.atestackdev.construtrack"));
 
             HttpResponse<String> i18nJs = cliente.send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/i18n.js?v=3.0.8")).GET().build(),
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/js/i18n.js?v=3.0.9")).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, i18nJs.statusCode());
             assertTrue(i18nJs.body().contains("Idioma"));

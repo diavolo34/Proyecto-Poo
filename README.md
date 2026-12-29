@@ -2,12 +2,12 @@
 
 [![CI](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ci.yml/badge.svg)](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ci.yml)
 [![iOS Build](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ios-build.yml/badge.svg)](https://github.com/diavolo34/Proyecto-Poo/actions/workflows/ios-build.yml)
-![Versión](https://img.shields.io/badge/versi%C3%B3n-v3.0.8-E07A1F)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-v3.0.9-E07A1F)
 ![Java](https://img.shields.io/badge/Java-17%2B-orange?logo=openjdk)
 ![Swift](https://img.shields.io/badge/iOS-Swift%205-F05138?logo=swift)
 ![Android](https://img.shields.io/badge/Android-SDK%2035-3DDC84?logo=android)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Cloud%20SQL-336791?logo=postgresql)
-![Pruebas](https://img.shields.io/badge/JUnit%205-134%20pruebas-brightgreen)
+![Pruebas](https://img.shields.io/badge/JUnit%205-140%20pruebas-brightgreen)
 [![Producción en vivo](https://img.shields.io/badge/producci%C3%B3n-en%20vivo-0052CC?logo=netlify)](https://construtrackfm.netlify.app)
 
 > **Pruébalo en línea:** https://construtrackfm.netlify.app. La versión publicada está **lista para clientes**: arranca

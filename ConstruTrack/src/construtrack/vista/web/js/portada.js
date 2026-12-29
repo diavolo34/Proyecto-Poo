@@ -271,3 +271,26 @@ if (btnArqui) {
 if (typeof registrarServiceWorkerSeguro === 'function') {
   registrarServiceWorkerSeguro();
 }
+
+(function iniciarSelectorPlanesPortada() {
+  const toggle = $('#lp-planes-toggle');
+  if (!toggle) return;
+  const botones = [...toggle.querySelectorAll('[data-lp-ciclo]')];
+  const tarjetas = [...document.querySelectorAll('.lp-plan-card[data-plan-mes]')];
+  botones.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const esAnual = btn.dataset.lpCiclo === 'anual';
+      botones.forEach((b) => b.classList.toggle('activo', b === btn));
+      tarjetas.forEach((card) => {
+        const monto = card.querySelector('.lp-js-monto');
+        const unidad = card.querySelector('.lp-js-unidad');
+        const sub = card.querySelector('.lp-js-sub');
+        const pers = card.querySelector('.lp-js-pers');
+        if (monto) monto.textContent = esAnual ? card.dataset.planAnual : card.dataset.planMes;
+        if (unidad) unidad.textContent = esAnual ? 'USD / año' : 'USD / mes';
+        if (sub) sub.textContent = esAnual ? ('Equivale a ' + (card.dataset.planEq.split('(')[1] || '').replace(')', '')) : card.dataset.planEq;
+        if (pers) pers.textContent = esAnual ? card.dataset.planPersAnual : card.dataset.planPersMes;
+      });
+    });
+  });
+}());

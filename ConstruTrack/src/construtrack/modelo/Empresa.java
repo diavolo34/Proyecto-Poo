@@ -21,6 +21,7 @@ public final class Empresa {
     private final Inventario inventario = new Inventario();
     private final List<Egreso> egresos = new ArrayList<>();
     private final Map<String, ArchivoAdjunto> archivos = new LinkedHashMap<>();
+    private final SuscripcionEmpresa suscripcion;
 
     public static final int DIAS_CONSERVAR_INVITACIONES_USADAS = 7;
 
@@ -31,7 +32,55 @@ public final class Empresa {
     Empresa(String nombre, Plataforma plataforma) {
         this.nombre = Plataforma.validarNombreEmpresa(nombre);
         this.plataforma = plataforma;
+        this.suscripcion = new SuscripcionEmpresa(this.nombre);
         plataforma.registrar(this);
+    }
+
+    public SuscripcionEmpresa getSuscripcion() {
+        return suscripcion;
+    }
+
+    public void verificarCupoPersonalNuevo() {
+        asegurarExencionSiAdmin(java.time.LocalDate.now());
+        int maximo = suscripcion.cupoMaximoPersonal();
+        if (maximo > 0 && listarUsuarios().size() >= maximo) {
+            throw new OperacionInvalidaException("Has alcanzado el cupo máximo de " + maximo
+                    + " personas activas incluidas en tu " + suscripcion.getPlan().getNombre()
+                    + ". Amplía tu plan o añade cupos en «Mi suscripción».");
+        }
+    }
+
+    public void verificarCupoProyectoNuevo() {
+        asegurarExencionSiAdmin(java.time.LocalDate.now());
+        int maximo = suscripcion.cupoMaximoProyectos();
+        if (maximo > 0 && listarObras().size() >= maximo) {
+            throw new OperacionInvalidaException("Has alcanzado el límite de " + maximo
+                    + " proyecto(s) de tu " + suscripcion.getPlan().getNombre()
+                    + ". Actualiza a Constructora Pro o Corporativo para proyectos ilimitados.");
+        }
+    }
+
+    public void asegurarExencionSiAdmin(java.time.LocalDate hoy) {
+        if (suscripcion.esExenta()) {
+            return;
+        }
+        for (Usuario u : usuarios.values()) {
+            if (u instanceof Gerente && u.estaActivo() && AdministradoresPlataforma.esAdmin(u)) {
+                String correoAdmin = u.getCuenta() != null ? u.getCuenta().getCorreo() : "atestackdev@gmail.com";
+                suscripcion.marcarExentaAdministrador(hoy, correoAdmin,
+                        "Empresa de administrador autorizado · Exenta de cobro");
+                return;
+            }
+        }
+    }
+
+    public Gerente gerentePrincipal() {
+        for (Usuario u : usuarios.values()) {
+            if (u instanceof Gerente g && g.estaActivo()) {
+                return g;
+            }
+        }
+        return null;
     }
 
     public Plataforma getPlataforma() {

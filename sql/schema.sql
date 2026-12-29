@@ -241,7 +241,48 @@ CREATE TABLE IF NOT EXISTS cuentas (
     registrada TIMESTAMP NOT NULL,
     usuario_cedula VARCHAR(32),
     verificada BOOLEAN NOT NULL DEFAULT TRUE,
+    foto TEXT,
     orden INTEGER NOT NULL DEFAULT 0
+);
+
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS foto TEXT;
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS foto TEXT;
+
+CREATE TABLE IF NOT EXISTS suscripciones_empresa (
+    empresa_id INTEGER PRIMARY KEY REFERENCES empresas(id) ON DELETE CASCADE,
+    plan VARCHAR(40) NOT NULL,
+    estado VARCHAR(40) NOT NULL,
+    ciclo VARCHAR(32) NOT NULL,
+    fecha_inicio DATE,
+    fecha_vencimiento DATE,
+    cupos_extra INTEGER NOT NULL DEFAULT 0,
+    prueba_gratis_usada BOOLEAN NOT NULL DEFAULT FALSE,
+    codigo_referido_propio VARCHAR(64) NOT NULL,
+    referido_por_codigo VARCHAR(64) NOT NULL DEFAULT '',
+    bono_referido_otorgado BOOLEAN NOT NULL DEFAULT FALSE,
+    meses_bono_referidos INTEGER NOT NULL DEFAULT 0,
+    aprobada_por VARCHAR(200) NOT NULL DEFAULT '',
+    nota_admin TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS pagos_suscripcion (
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    id INTEGER NOT NULL,
+    plan VARCHAR(40) NOT NULL,
+    ciclo VARCHAR(32) NOT NULL,
+    cupos_extra INTEGER NOT NULL DEFAULT 0,
+    monto_usd DOUBLE PRECISION NOT NULL DEFAULT 0,
+    metodo_pago VARCHAR(120) NOT NULL,
+    referencia VARCHAR(160) NOT NULL,
+    archivo_comprobante_id VARCHAR(128),
+    nota_cliente TEXT NOT NULL DEFAULT '',
+    codigo_referido_usado VARCHAR(64) NOT NULL DEFAULT '',
+    fecha_solicitud TIMESTAMP NOT NULL,
+    estado VARCHAR(32) NOT NULL,
+    revisado_por VARCHAR(200) NOT NULL DEFAULT '',
+    nota_revision TEXT NOT NULL DEFAULT '',
+    fecha_revision TIMESTAMP,
+    PRIMARY KEY (empresa_id, id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_usuarios_empresa ON usuarios(empresa_id);

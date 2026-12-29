@@ -28,6 +28,8 @@ const VISTAS = [
   { id: 'inventario', titulo: 'Inventario', grupo: GRUPO_ADMIN, icono: '⚒', disponible: esGerente, dibujar: vistaInventario },
   { id: 'catalogo', titulo: 'Puestos', grupo: GRUPO_ADMIN, icono: '☷', disponible: esGerente, dibujar: vistaCatalogo },
   { id: 'registro-personal', titulo: 'Registro de personal', grupo: GRUPO_ADMIN, icono: '✉', disponible: esGerente, dibujar: vistaInvitaciones },
+  { id: 'mi-suscripcion', titulo: 'Mi suscripción', grupo: GRUPO_ADMIN, icono: '💳', disponible: () => Boolean(esGerente() && !Api.esDemo()), dibujar: () => Suscripcion.vistaGerente() },
+  { id: 'admin-licencias', titulo: 'Panel Maestro', grupo: GRUPO_ADMIN, icono: '👑', disponible: () => Boolean(estado.usuario && estado.usuario.esSuperAdmin && !Api.esDemo()), dibujar: () => Suscripcion.vistaPanelMaestro() },
   { id: 'codigo-proyecto', titulo: 'Código de asistencia', grupo: GRUPO_OBRAS, icono: '▣', oculta: true, disponible: esRevisor, dibujar: vistaCodigoObra },
   { id: 'mi-perfil', titulo: 'Mi perfil y ajustes', grupo: GRUPO_ADMIN, icono: '⚙', disponible: () => true, dibujar: () => Ajustes.vista() },
   { id: 'seguridad', titulo: 'Seguridad', grupo: GRUPO_ADMIN, icono: '🔒', disponible: () => Boolean(estado.usuario && estado.usuario.admiteDosPasos), dibujar: vistaSeguridad },

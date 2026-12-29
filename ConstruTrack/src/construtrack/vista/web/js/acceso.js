@@ -35,7 +35,7 @@ function marcoAcceso(contenido, opciones = {}) {
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-legal>Términos y privacidad</button>
           </div>
-          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.8')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.9')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
         </div>
       </main>
       <div class="acceso-indicadores" aria-hidden="true">
@@ -592,10 +592,15 @@ function pantallaRegistro(parametros) {
     guardarInvitacionPendiente(parametros.get('codigo'));
   }
   const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
+  const refUrl = (parametros.get('ref') || '').trim().toUpperCase();
+  const planUrl = (parametros.get('plan') || '').trim().toUpperCase();
   marcoAcceso(`
     <div class="acceso-volver-fila"><a class="acceso-volver" href="#inicio">← Volver al inicio</a></div>
     <h1>Crea tu cuenta</h1>
     <p class="bajada">Elige cómo vas a usar ConstruTrack.</p>
+    ${planUrl ? `<div class="mensaje mensaje-info pequeno" role="status">
+      Plan seleccionado: <strong>${esc(planUrl === 'PRUEBA_GUIADA' ? 'Prueba Guiada · 1 mes gratuito (sujeta a aprobación de AteStackDev)' : planUrl.replace('_', ' '))}</strong>. Completa tus datos para registrar tu empresa.
+    </div>` : ''}
     ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">
       Código de invitación detectado: <strong>${esc(codigoInv)}</strong>.<br>
       ¿Ya tienes cuenta en ConstruTrack con otra empresa? <a href="#login"><strong>Inicia sesión aquí</strong></a> para unirte directamente con tu misma cuenta.
@@ -610,7 +615,12 @@ function pantallaRegistro(parametros) {
       </fieldset>
       <div class="campo oculto" id="campo-empresa"><label for="r-empresa">Nombre de la empresa *</label>
         <input id="r-empresa" name="empresa" autocomplete="organization" maxlength="60" placeholder="Ej.: Constructora Los Andes">
-        <span class="ayuda">Serás su Gerente: podrás crear proyectos y registrar a supervisores y empleados.</span></div>
+        <span class="ayuda">Serás su Gerente: podrás solicitar tu mes gratuito o activar un plan comercial.</span>
+        <div style="margin-top:8px">
+          <label for="r-referido" class="pequeno suave">Código de referido (opcional)</label>
+          <input id="r-referido" name="codigoReferido" maxlength="40" value="${esc(refUrl)}" placeholder="Ej.: REF-OBRAS-9K2M">
+        </div>
+      </div>
       <div class="campo"><label for="correo">Correo electrónico *</label>
         <input id="correo" name="correo" type="email" autocomplete="email" required>
         <span class="ayuda">Lo usarás para iniciar sesión.</span></div>
@@ -703,8 +713,11 @@ function pantallaRegistro(parametros) {
           : 'Cuenta creada. Ingresa el código de invitación de tu empresa para continuar.');
         location.hash = 'unirse';
       } else {
-        aviso(`Tu empresa «${sesion.usuario.empresa}» está lista. Ahora invita a tu personal.`);
-        location.hash = 'registro-personal';
+        const pendAprob = sesion.usuario && sesion.usuario.suscripcion && !sesion.usuario.suscripcion.permiteOperar;
+        aviso(pendAprob
+          ? `Empresa «${sesion.usuario.empresa}» creada. Solicitud de prueba enviada a AteStackDev.`
+          : `Tu empresa «${sesion.usuario.empresa}» está lista.`);
+        location.hash = pendAprob ? 'mi-suscripcion' : 'registro-personal';
       }
       enrutar();
     } catch (e) {
@@ -747,7 +760,10 @@ function pantallaVerificarCorreo() {
       aviso(respuesta.mensaje);
       if (respuesta.usuario) {
         estado.usuario = respuesta.usuario;
-        location.hash = respuesta.usuario.rol === 'Gerente' ? 'registro-personal' : 'asistencia';
+        const pendAprob = respuesta.usuario.suscripcion && !respuesta.usuario.suscripcion.permiteOperar;
+        location.hash = respuesta.usuario.rol === 'Gerente'
+          ? (pendAprob ? 'mi-suscripcion' : 'registro-personal')
+          : 'asistencia';
       }
       enrutar();
     } catch (e) {
@@ -775,10 +791,12 @@ function pantallaVerificarCorreo() {
 
 function pantallaUnirse() {
   const codigoPrevio = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
+  const esAdminGlobal = Boolean(estado.cuenta && estado.cuenta.esSuperAdmin);
   marcoAcceso(`
     <h1>¡Hola, ${esc(estado.cuenta.nombre)}! Únete a tu empresa</h1>
     <p class="bajada">Tu cuenta ya está activa. Escribe el código de registro que te envió tu gerente
       o crea una empresa nueva si eres gerente.</p>
+    ${esAdminGlobal ? `<button type="button" class="btn btn-primario btn-bloque" id="btn-unirse-panel-maestro" style="margin-bottom:12px">👑 Abrir Panel Maestro de Licencias</button>` : ''}
     <form id="form-unirse" novalidate>
       <div class="campo"><label for="codigo">Código de registro *</label>
         <input id="codigo" name="codigo" class="codigo-grande" autocomplete="off" placeholder="CT-XXXX-XXXX" value="${esc(codigoPrevio)}" required>
@@ -798,6 +816,10 @@ function pantallaUnirse() {
       </form>
     </details>
     <button class="btn btn-enlace btn-bloque" id="salir-unirse">Cerrar sesión</button>`);
+  const btnAdminUnirse = $('#btn-unirse-panel-maestro');
+  if (btnAdminUnirse && typeof Suscripcion !== 'undefined') {
+    btnAdminUnirse.addEventListener('click', () => Suscripcion.abrirModalPanelMaestro());
+  }
   const formEmpresa = $('#form-empresa');
   formEmpresa.addEventListener('submit', async (evento) => {
     evento.preventDefault();
@@ -805,7 +827,8 @@ function pantallaUnirse() {
       const respuesta = await Api.crearEmpresa($('#u-empresa').value);
       estado.usuario = respuesta.usuario;
       aviso(respuesta.mensaje);
-      location.hash = 'registro-personal';
+      const pendAprob = respuesta.usuario && respuesta.usuario.suscripcion && !respuesta.usuario.suscripcion.permiteOperar;
+      location.hash = pendAprob ? 'mi-suscripcion' : 'registro-personal';
       enrutar();
     } catch (e) {
       mostrarErrorFormulario(formEmpresa, e.message);

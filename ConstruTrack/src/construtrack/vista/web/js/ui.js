@@ -40,7 +40,7 @@ function registrarServiceWorkerSeguro() {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=3.0.8').catch(() => {});
+    navigator.serviceWorker.register('sw.js?v=3.0.9').catch(() => {});
   });
 }
 

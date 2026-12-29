@@ -29,6 +29,7 @@ public class ServicioRegistro extends ServicioBase {
     private final ServicioVerificacionCorreo verificacion;
     private final ServicioArchivos archivos;
     private final Map<String, String> empresasPorFundar = new ConcurrentHashMap<>();
+    private final Map<String, String> referidosPorFundar = new ConcurrentHashMap<>();
     private final LimiteIntentos fallosInvitacion;
     private final LimiteIntentos fallosEliminacion;
 
@@ -70,12 +71,17 @@ public class ServicioRegistro extends ServicioBase {
         });
         if (esGerente) {
             empresasPorFundar.put(registrada.getCorreo(), datos.get("empresa"));
+            String ref = datos.get("codigoReferido");
+            if (ref != null && !ref.isBlank()) {
+                referidosPorFundar.put(registrada.getCorreo(), ref.trim());
+            }
         }
         verificacion.enviarCodigo(registrada);
         if (registrada.estaVerificada() && esGerente) {
             String nombreEmpresa = empresasPorFundar.remove(registrada.getCorreo());
+            String ref = referidosPorFundar.remove(registrada.getCorreo());
             if (nombreEmpresa != null && !registrada.perteneceAEmpresa()) {
-                crearEmpresa(registrada, nombreEmpresa);
+                crearEmpresa(registrada, nombreEmpresa, ref);
             }
         }
         return registrada;
@@ -87,11 +93,12 @@ public class ServicioRegistro extends ServicioBase {
         }
         verificacion.verificar(cuenta, codigo);
         String empresa = empresasPorFundar.remove(cuenta.getCorreo());
+        String ref = referidosPorFundar.remove(cuenta.getCorreo());
         if (empresa == null || cuenta.perteneceAEmpresa()) {
             return cuenta.getUsuario();
         }
         try {
-            return crearEmpresa(cuenta, empresa);
+            return crearEmpresa(cuenta, empresa, ref);
         } catch (OperacionInvalidaException e) {
             LOG.info(() -> "No se pudo crear la empresa pendiente de " + cuenta.getCorreo() + ": " + e.getMessage());
             return null;
@@ -106,10 +113,14 @@ public class ServicioRegistro extends ServicioBase {
     }
 
     public Gerente crearEmpresa(Cuenta cuenta, String nombre) {
+        return crearEmpresa(cuenta, nombre, null);
+    }
+
+    public Gerente crearEmpresa(Cuenta cuenta, String nombre, String codigoReferido) {
         if (cuenta == null) {
             throw new PermisoDenegadoException("Inicia sesión para crear tu empresa.");
         }
-        return modificar(() -> plataforma.fundarEmpresa(nombre, cuenta, LocalDate.now(reloj)));
+        return modificar(() -> plataforma.fundarEmpresa(nombre, cuenta, LocalDate.now(reloj), codigoReferido));
     }
 
     public Usuario unirse(Cuenta cuenta, String textoCodigo) {
@@ -132,6 +143,9 @@ public class ServicioRegistro extends ServicioBase {
             if (invitacion == null) {
                 fallosInvitacion.registrar(llave);
                 throw new NoEncontradoException("No encontramos el código de registro " + codigo + ". Revisa el código o pide uno nuevo.");
+            }
+            if (invitacion.getCreadaPor() != null && invitacion.getCreadaPor().getEmpresa() != null) {
+                invitacion.getCreadaPor().getEmpresa().verificarCupoPersonalNuevo();
             }
             return invitacion.canjear(cuenta, LocalDateTime.now(reloj));
         });

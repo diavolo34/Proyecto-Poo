@@ -1,9 +1,9 @@
 {
-  "versionWeb": "3.0.8",
+  "versionWeb": "3.0.9",
   "versionApkMinima": "3.0.6",
-  "versionApkActual": "3.0.8",
+  "versionApkActual": "3.0.9",
   "versionIosMinima": "3.0.8",
-  "versionIosActual": "3.0.8",
+  "versionIosActual": "3.0.9",
   "apkUrl": "descargas/ConstruTrack.apk",
-  "notas": "v3.0.8: Compatibilidad integral para iPhone y iPad (iOS) con proyecto nativo Swift/Xcode (Face ID, Touch ID, Keychain AES-GCM, exportación nativa de Excel y modo offline) + instalación directa PWA en Safari con iconos PNG oficiales y Service Worker."
+  "notas": "v3.0.9: Planes comerciales (Prueba Guiada con aprobación manual, Cuadrilla, Constructora Pro y Corporativo), módulo Mi Suscripción y Referidos B2B, Panel Maestro de Licencias y exención permanente de cobro para las empresas de los administradores."
 }

@@ -198,6 +198,17 @@ class Chatbot {
       );
     }
 
+    // Planes de pago, precios, mes gratuito y referidos
+    if (tiene('plan', 'planes', 'precio', 'precios', 'costo', 'mensualidad', 'suscripcion', 'mes gratis', 'prueba gratis', 'referido', 'referidos', 'pagar')) {
+      const esGer = usuario && usuario.rol === 'Gerente';
+      return respuestaArqui(
+        'ConstruTrack ofrece planes flexibles por tamaño de empresa:\n• Prueba Guiada ($0 / 1 mes): hasta 15 personas, sujeta a aprobación de AteStackDev.\n• Plan Cuadrilla: $39/mes ($390/año) hasta 15 personas.\n• Constructora Pro: $99/mes ($990/año) hasta 40 personas, con Excel con fotos GPS e Inventario.\n• Plan Corporativo: $219/mes ($2.190/año) hasta 100 personas.\nAdemás, con tu código de referido ganas 1 mes adicional gratis por cada empresa colega invitada.',
+        esGer
+          ? [{ etiqueta: '💳 Abrir Mi suscripción', accion: 'ir:#mi-suscripcion' }]
+          : [{ etiqueta: 'Contactar a AteStackDev', accion: 'soporte' }]
+      );
+    }
+
     // App iPhone (iOS) y Android (APK)
     if (tiene('iphone', 'ios', 'ipad', 'apple', 'safari', 'app store', 'face id', 'touch id')) {
       if (typeof esAppIOS === 'function' && esAppIOS()) {

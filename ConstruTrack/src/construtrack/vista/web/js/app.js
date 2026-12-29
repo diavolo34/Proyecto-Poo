@@ -209,7 +209,8 @@ function renderSelectorEmpresa(u) {
       <div class="ct-switcher-lista">
         ${empresas.map((e) => {
           const esActual = Boolean(e.actual || e.nombre === u.empresa);
-          const sublinea = e.puesto ? `${e.puesto} · ${e.rol}` : e.rol;
+          const etiquetaLic = e.esExenta ? ' · ★ Exenta' : (e.licenciaEstado ? ` · ${e.licenciaEstado}` : '');
+          const sublinea = (e.puesto ? `${e.puesto} · ${e.rol}` : e.rol) + etiquetaLic;
           return `<button type="button" class="selector-empresa-opcion${esActual ? ' activa' : ''}"
             data-cambiar-empresa="${esc(e.nombre)}" role="menuitem">
             <span class="ct-empresa-avatar${esActual ? ' activa' : ''}" aria-hidden="true">${esc(inicialesEmpresa(e.nombre))}</span>
@@ -299,7 +300,8 @@ function abrirModalCrearEmpresa() {
       estado.usuario = respuesta.usuario;
       Modal.cerrar();
       aviso(respuesta.mensaje);
-      location.hash = 'registro-personal';
+      const pendAprob = respuesta.usuario && respuesta.usuario.suscripcion && !respuesta.usuario.suscripcion.permiteOperar;
+      location.hash = pendAprob ? 'mi-suscripcion' : 'registro-personal';
       enrutar();
     } catch (e) {
       mostrarErrorFormulario(formulario, e.message);
@@ -425,7 +427,7 @@ function dibujarApp(vista) {
         <div class="lateral-acciones-movil">
           <button type="button" class="btn btn-contorno btn-chico btn-bloque" id="abrir-guia-lateral">🎓 Ver tutorial de uso</button>
         </div>
-        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.7')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
+        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.9')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;
@@ -507,7 +509,13 @@ function dibujarApp(vista) {
   document.title = vista.titulo + ' · ConstruTrack';
   const principal = contenido();
   vista.dibujar().then(() => {
-    if (principal.isConnected) animarInformacionVista(principal);
+    if (principal.isConnected) {
+      if (typeof Suscripcion !== 'undefined' && vista.id !== 'mi-suscripcion' && vista.id !== 'admin-licencias') {
+        const banner = Suscripcion.bannerEstadoEnApp(u);
+        if (banner) principal.insertAdjacentHTML('afterbegin', banner);
+      }
+      animarInformacionVista(principal);
+    }
   }).catch((e) => {
     if (!principal.isConnected) return;
     if (e.codigo === 401) {

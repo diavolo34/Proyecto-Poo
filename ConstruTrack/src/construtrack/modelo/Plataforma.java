@@ -36,6 +36,10 @@ public class Plataforma {
     }
 
     public Gerente fundarEmpresa(String nombre, Cuenta cuenta, LocalDate hoy) {
+        return fundarEmpresa(nombre, cuenta, hoy, null);
+    }
+
+    public Gerente fundarEmpresa(String nombre, Cuenta cuenta, LocalDate hoy, String codigoReferido) {
         cuenta.exigirVerificada();
         verificarNombreDisponible(nombre);
         Empresa empresa = crearEmpresa(nombre);
@@ -45,7 +49,32 @@ public class Plataforma {
         gerente.restaurarFoto(cuenta.getFoto());
         empresa.agregarUsuario(gerente);
         gerente.vincularCuenta(cuenta);
+        if (AdministradoresPlataforma.esAdmin(cuenta)) {
+            empresa.getSuscripcion().marcarExentaAdministrador(hoy, cuenta.getCorreo(),
+                    "Empresa propia de administrador ConstruTrack · Exenta de cobro");
+        } else {
+            empresa.getSuscripcion().iniciarPendienteAprobacion(hoy, codigoReferido);
+        }
         return gerente;
+    }
+
+    public Empresa buscarEmpresaPorCodigoReferido(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
+            return null;
+        }
+        String limpio = codigo.trim();
+        for (Empresa e : empresas) {
+            if (limpio.equalsIgnoreCase(e.getSuscripcion().getCodigoReferidoPropio())) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    public void sincronizarExencionesAdministradores(LocalDate hoy) {
+        for (Empresa e : empresas) {
+            e.asegurarExencionSiAdmin(hoy);
+        }
     }
 
     public List<String> eliminarEmpresa(Empresa empresa) {

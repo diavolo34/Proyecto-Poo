@@ -1,9 +1,9 @@
-const CACHE_NOMBRE = 'construtrack-estatico-v3.0.8';
+const CACHE_NOMBRE = 'construtrack-estatico-v3.0.9';
 const RECURSOS_BASE = [
   '/app.html',
   '/index.html',
   '/manifest.webmanifest',
-  '/css/estilos.css?v=3.0.8',
+  '/css/estilos.css?v=3.0.9',
   '/img/logo.svg',
   '/img/apple-touch-icon.png',
   '/img/icon-192.png',

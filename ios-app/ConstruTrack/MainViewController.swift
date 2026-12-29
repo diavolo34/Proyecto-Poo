@@ -4,7 +4,7 @@ import Network
 import UserNotifications
 
 final class MainViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
-    static let versionNativa = "3.0.8"
+    static let versionNativa = "3.0.9"
     static let hostWeb = "construtrackfm.netlify.app"
     static let hostApi = "construtrack-api.onrender.com"
     static let appUrlBase = "https://construtrackfm.netlify.app/app.html"

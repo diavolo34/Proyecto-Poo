@@ -12,8 +12,8 @@
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/estilos.css?v=3.0.8">
-  <link rel="stylesheet" href="css/portada.css?v=3.0.8">
+  <link rel="stylesheet" href="css/estilos.css?v=3.0.9">
+  <link rel="stylesheet" href="css/portada.css?v=3.0.9">
 </head>
 <body class="lp">
   <a class="saltar" href="#principal">Saltar al contenido principal</a>
@@ -38,6 +38,7 @@
         <a href="#producto">El Producto</a>
         <a href="#soluciones">Soluciones</a>
         <a href="#tutorial">Cómo funciona</a>
+        <a href="#planes">Planes</a>
         <a href="#perfiles">Perfiles</a>
         <a href="#resultados">Resultados</a>
         <a href="#contacto">Contacto</a>
@@ -476,6 +477,109 @@
       </div>
     </section>
 
+    <!-- PLANES Y PRECIOS COMERCIALES -->
+    <section class="lp-seccion lp-seccion-suave" id="planes" aria-labelledby="t-planes">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-aparece">
+          <p class="lp-antetitulo">Licenciamiento Empresarial Transparente</p>
+          <h2 id="t-planes">Planes adaptados al tamaño de tus cuadrillas y proyectos</h2>
+          <p>Incluyen asistencia fotográfica verificada por GPS, control de proyectos, permisos laborales, soporte móvil en iPhone y Android y actualizaciones continuas.</p>
+          <div class="lp-planes-switch" id="lp-planes-toggle" role="group" aria-label="Modalidad de pago">
+            <button type="button" class="lp-switch-btn activo" data-lp-ciclo="mensual">Pago Mensual</button>
+            <button type="button" class="lp-switch-btn" data-lp-ciclo="anual">Pago Anual <span class="lp-switch-pill">2 meses gratis</span></button>
+          </div>
+        </header>
+
+        <div class="lp-planes-grid lp-aparece">
+          <article class="lp-plan-card lp-plan-prueba">
+            <div>
+              <span class="lp-plan-etiqueta lp-etiqueta-prueba">Sujeta a aprobación</span>
+              <h3>Prueba Guiada</h3>
+              <p class="lp-plan-cupo">Hasta 15 personas · 30 días</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong>$0</strong> <span>USD / 1 mes único</span></div>
+                <div class="lp-plan-submonto">Autorización directa por AteStackDev</div>
+              </div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>1 proyecto piloto real</strong> durante 30 días</li>
+                <li><span>✓</span> Cámara GPS en vivo, mapa y código QR dinámico</li>
+                <li><span>✓</span> Exportación de planilla Excel (.xlsx) con fotos</li>
+                <li><span>✓</span> Conserva tus datos al pasar a un plan comercial</li>
+              </ul>
+            </div>
+            <a class="btn btn-contorno lp-btn-borde-claro btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=PRUEBA_GUIADA">Solicitar 1 mes gratuito</a>
+          </article>
+
+          <article class="lp-plan-card" data-plan-mes="$39" data-plan-anual="$390" data-plan-eq="Anual: $390 / año ($32,50/mes)" data-plan-pers-mes="$2,60 / persona al mes" data-plan-pers-anual="$2,17 / persona al mes (plan anual)">
+            <div>
+              <span class="lp-plan-etiqueta">Contratistas y Cuadrillas</span>
+              <h3>Plan Cuadrilla</h3>
+              <p class="lp-plan-cupo">Incluye hasta 15 personas activas</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$39</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $390 / año ($32,50/mes)</div>
+              </div>
+              <div class="lp-plan-por-persona lp-js-pers">$2,60 / persona al mes</div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>1 empresa</strong> y hasta <strong>3 proyectos</strong> activos</li>
+                <li><span>✓</span> Asistencia con <strong>fotografía GPS</strong> y geocerca</li>
+                <li><span>✓</span> Horarios flexibles 24 h, áreas y puestos</li>
+                <li><span>✓</span> Permisos, reposos y reportes CSV / TXT</li>
+                <li><span>✓</span> Persona adicional: <strong>+$2,80 USD / mes</strong></li>
+              </ul>
+            </div>
+            <a class="btn btn-secundario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CUADRILLA">Elegir Plan Cuadrilla</a>
+          </article>
+
+          <article class="lp-plan-card lp-plan-destacado" data-plan-mes="$99" data-plan-anual="$990" data-plan-eq="Anual: $990 / año ($82,50/mes · ahorra $198)" data-plan-pers-mes="$2,48 / persona al mes" data-plan-pers-anual="$2,06 / persona al mes (plan anual)">
+            <div>
+              <span class="lp-plan-etiqueta lp-etiqueta-destacada">★ Más elegido · Recomendado</span>
+              <h3>Constructora Pro</h3>
+              <p class="lp-plan-cupo">Incluye hasta 40 personas activas</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $990 / año ($82,50/mes · ahorra $198)</div>
+              </div>
+              <div class="lp-plan-por-persona lp-js-pers">$2,48 / persona al mes</div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>Proyectos y áreas ilimitadas</strong> + QR cada 30 s</li>
+                <li><span>✓</span> <strong>Planilla Excel (.xlsx)</strong> con fotos GPS incrustadas</li>
+                <li><span>✓</span> <strong>Inventario de herramientas</strong> y Talento Humano</li>
+                <li><span>✓</span> App iPhone y Android con Face ID / huella y 2FA</li>
+                <li><span>✓</span> Persona adicional: <strong>+$2,40 USD / mes</strong></li>
+              </ul>
+            </div>
+            <a class="btn btn-primario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CONSTRUCTORA_PRO">Empezar con Constructora Pro</a>
+          </article>
+
+          <article class="lp-plan-card" data-plan-mes="$219" data-plan-anual="$2.190" data-plan-eq="Anual: $2.190 / año ($182,50/mes · ahorra $438)" data-plan-pers-mes="$2,19 / persona al mes" data-plan-pers-anual="$1,83 / persona al mes (plan anual)">
+            <div>
+              <span class="lp-plan-etiqueta">Grupos y Consorcios</span>
+              <h3>Plan Corporativo</h3>
+              <p class="lp-plan-cupo">Incluye hasta 100 personas activas</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$219</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $2.190 / año ($182,50/mes · ahorra $438)</div>
+              </div>
+              <div class="lp-plan-por-persona lp-js-pers">$2,19 / persona al mes</div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Todo lo incluido en Constructora Pro sin límites</li>
+                <li><span>✓</span> Gestión <strong>multiempresa</strong> para varias razones sociales</li>
+                <li><span>✓</span> Ficha fotográfica completa de todo el personal</li>
+                <li><span>✓</span> Atención prioritaria y acompañamiento inicial</li>
+                <li><span>✓</span> Persona adicional: <strong>+$1,90 USD / mes</strong></li>
+              </ul>
+            </div>
+            <a class="btn btn-secundario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CORPORATIVO">Elegir Plan Corporativo</a>
+          </article>
+        </div>
+
+        <p class="lp-planes-nota lp-aparece">
+          <strong>Programa de Referidos B2B:</strong> cada constructora activa recibe su propio código de invitación y obtiene <strong>1 mes adicional sin costo</strong> por cada empresa colega referida que contrate su plan.
+        </p>
+      </div>
+    </section>
+
     <!-- RESULTADOS E INDICADORES EN VIVO (SIN MENCIONES TÉCNICAS) -->
     <section class="lp-seccion" id="resultados" aria-labelledby="t-obras">
       <div class="lp-contenedor">
@@ -524,8 +628,8 @@
           <p>Activa el espacio privado de tu empresa en minutos o instala la aplicación en iPhone (iOS) y Android.</p>
           <a class="btn btn-primario btn-grande btn-bloque" href="app.html#registro?tipo=gerente">Registrar mi empresa</a>
           <a class="btn btn-secundario btn-grande btn-bloque" href="app.html#login">Iniciar sesión</a>
-          <button class="btn btn-contorno btn-bloque" type="button" data-instalar-ios>🍏 Instalar en iPhone / iPad (iOS v3.0.8)</button>
-          <a class="btn btn-contorno btn-bloque" data-descargar-apk href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK para Android (v3.0.8)</a>
+          <button class="btn btn-contorno btn-bloque" type="button" data-instalar-ios>🍏 Instalar en iPhone / iPad (iOS v3.0.9)</button>
+          <a class="btn btn-contorno btn-bloque" data-descargar-apk href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK para Android (v3.0.9)</a>
           <a class="btn btn-contorno btn-bloque" href="mailto:atestackdev@gmail.com?subject=Informaci%C3%B3n%20Comercial%20ConstruTrack">Escribir a AteStackDev</a>
         </div>
       </div>
@@ -545,6 +649,7 @@
           <li><a href="#producto">El Producto</a></li>
           <li><a href="#soluciones">Módulos operativos</a></li>
           <li><a href="#tutorial">Cómo funciona</a></li>
+          <li><a href="#planes">Planes y precios</a></li>
           <li><a href="#perfiles">Perfiles de uso</a></li>
         </ul>
       </nav>
@@ -568,17 +673,17 @@
       </div>
     </div>
     <div class="lp-contenedor lp-pie-final">
-      <span>© 2026 ConstruTrack v3.0.8 · Obra original creada por <strong>AteStackDev</strong>. Todos los derechos reservados. Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">OpenStreetMap contributors</a> (ODbL).</span>
+      <span>© 2026 ConstruTrack v3.0.9 · Obra original creada por <strong>AteStackDev</strong>. Todos los derechos reservados. Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">OpenStreetMap contributors</a> (ODbL).</span>
       <span><button type="button" class="lp-btn-legal lp-btn-legal-acento" data-abrir-legal="terminos">Términos, Privacidad y Licencias</button> · Contacto: <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></span>
     </div>
   </footer>
 
-  <script src="js/config.js?v=3.0.8"></script>
-  <script src="js/ui.js?v=3.0.8"></script>
-  <script src="js/api.js?v=3.0.8"></script>
-  <script src="js/tutorial.js?v=3.0.8"></script>
-  <script src="js/legal.js?v=3.0.8"></script>
-  <script src="js/chatbot.js?v=3.0.8"></script>
-  <script src="js/portada.js?v=3.0.8"></script>
+  <script src="js/config.js?v=3.0.9"></script>
+  <script src="js/ui.js?v=3.0.9"></script>
+  <script src="js/api.js?v=3.0.9"></script>
+  <script src="js/tutorial.js?v=3.0.9"></script>
+  <script src="js/legal.js?v=3.0.9"></script>
+  <script src="js/chatbot.js?v=3.0.9"></script>
+  <script src="js/portada.js?v=3.0.9"></script>
 </body>
 </html>

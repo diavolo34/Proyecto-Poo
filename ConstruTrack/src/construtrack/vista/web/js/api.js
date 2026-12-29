@@ -339,9 +339,20 @@ const Api = {
   estado: () => Api.pedir('GET', '/api/estado'),
   publico: () => Api.pedir('GET', '/api/publico'),
   yo: () => Api.pedir('GET', '/api/yo'),
-  crearEmpresa: (nombre) => Api.pedir('POST', '/api/empresas', { nombre }),
+  crearEmpresa: (nombre, codigoReferido = '') => Api.pedir('POST', '/api/empresas', { nombre, codigoReferido }),
   cambiarEmpresa: (empresa) => Api.pedir('POST', '/api/sesion/empresa', { empresa }),
   eliminarEmpresa: (datos) => Api.pedir('POST', '/api/empresas/eliminar', datos),
+
+  planesPublicos: () => Api.pedir('GET', '/api/planes'),
+  miSuscripcion: () => Api.pedir('GET', '/api/suscripcion'),
+  reportarPagoSuscripcion: (datos) => Api.pedir('POST', '/api/suscripcion/pagos', datos),
+  adminLicencias: () => Api.pedir('GET', '/api/admin/licencias'),
+  adminAprobarPrueba: (datos) => Api.pedir('POST', '/api/admin/licencias/aprobar-prueba', datos),
+  adminCambiarPlan: (datos) => Api.pedir('POST', '/api/admin/licencias/cambiar-plan', datos),
+  adminSuspenderEmpresa: (datos) => Api.pedir('POST', '/api/admin/licencias/suspender', datos),
+  adminRevisarPago: (datos) => Api.pedir('POST', '/api/admin/licencias/revisar-pago', datos),
+  adminComprobante: (empresa, archivoId) =>
+    Api.blob(`/api/admin/licencias/comprobante/${encodeURIComponent(archivoId)}?empresa=${encodeURIComponent(empresa || '')}`),
 
   async marcarEntrada(datos) {
     if (!navigator.onLine) return Api.encolarMarcaOffline('entrada', datos);

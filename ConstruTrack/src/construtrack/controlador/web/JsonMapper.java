@@ -42,6 +42,9 @@ public final class JsonMapper {
                 .logico("activo", u.estaActivo())
                 .texto("fechaEgreso", u.getFechaEgreso())
                 .texto("empresa", u.getEmpresa() == null ? null : u.getEmpresa().getNombre())
+                .logico("esSuperAdmin", construtrack.modelo.AdministradoresPlataforma.esAdmin(u))
+                .crudo("suscripcion", u.getEmpresa() == null ? "null"
+                        : ControladorSuscripcion.jsonResumenSuscripcion(u.getEmpresa(), fechaHoy))
                 .logico("presente", u.estaPresente())
                 .logico("trabajaHoy", u.trabajaEl(java.time.LocalDate.now()))
                 .crudo("horario", horario(u.getHorario()))
@@ -206,18 +209,29 @@ public final class JsonMapper {
                 .texto("foto", c.getFoto())
                 .logico("perteneceAEmpresa", c.perteneceAEmpresa())
                 .logico("verificada", c.estaVerificada())
+                .logico("esSuperAdmin", construtrack.modelo.AdministradoresPlataforma.esAdmin(c))
                 .crudo("empresas", empresasDeCuenta(c, null))
                 .toString();
     }
 
     public static String empresasDeCuenta(construtrack.modelo.Cuenta c, construtrack.modelo.Empresa actual) {
-        return Json.lista(c.getUsuarios(), m -> new JsonObjeto()
-                .texto("nombre", m.getEmpresa() == null ? null : m.getEmpresa().getNombre())
-                .texto("rol", m.getRol())
-                .texto("puesto", m.getPuesto())
-                .logico("activo", m.estaActivo())
-                .logico("actual", actual != null && m.getEmpresa() == actual)
-                .toString());
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        return Json.lista(c.getUsuarios(), m -> {
+            construtrack.modelo.Empresa emp = m.getEmpresa();
+            if (emp != null) {
+                emp.asegurarExencionSiAdmin(hoy);
+            }
+            return new JsonObjeto()
+                    .texto("nombre", emp == null ? null : emp.getNombre())
+                    .texto("rol", m.getRol())
+                    .texto("puesto", m.getPuesto())
+                    .logico("activo", m.estaActivo())
+                    .logico("actual", actual != null && emp == actual)
+                    .logico("esExenta", emp != null && emp.getSuscripcion().esExenta())
+                    .texto("licenciaEstado", emp == null ? null
+                            : (emp.getSuscripcion().estaVencida(hoy) ? "Vencida" : emp.getSuscripcion().getEstado().getEtiqueta()))
+                    .toString();
+        });
     }
 
     public static String invitacion(construtrack.modelo.Invitacion v, java.time.LocalDateTime ahora) {

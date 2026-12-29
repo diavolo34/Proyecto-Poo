@@ -68,10 +68,14 @@ public class ControladorRegistro implements ControladorWeb {
     }
 
     private Respuesta crearEmpresa(Peticion p) {
-        Usuario gerente = registro.crearEmpresa(exigirCuentaParaMultiempresa(p), p.cuerpo().get("nombre"));
+        java.util.Map<String, String> c = p.cuerpo();
+        Usuario gerente = registro.crearEmpresa(exigirCuentaParaMultiempresa(p), c.get("nombre"), c.get("codigoReferido"));
         sesiones.seleccionarEmpresa(p.token(), gerente.getEmpresa().getNombre());
-        return Respuesta.creado(JsonMapper.mensaje("Tu empresa «" + gerente.getEmpresa().getNombre()
-                + "» está lista. Ahora invita a tu equipo.", JsonMapper.usuario(gerente, true)));
+        boolean exenta = gerente.getEmpresa().getSuscripcion().esExenta();
+        String msg = exenta
+                ? ("Tu empresa «" + gerente.getEmpresa().getNombre() + "» está lista con licencia propia exenta de cobro.")
+                : ("Tu empresa «" + gerente.getEmpresa().getNombre() + "» fue registrada. AteStackDev revisará tu solicitud de mes gratuito o puedes activar un plan.");
+        return Respuesta.creado(JsonMapper.mensaje(msg, JsonMapper.usuario(gerente, true)));
     }
 
     private Respuesta eliminarEmpresa(Peticion p) {

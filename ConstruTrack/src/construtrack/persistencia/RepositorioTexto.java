@@ -2,6 +2,7 @@ package construtrack.persistencia;
 
 import construtrack.modelo.ArchivoAdjunto;
 import construtrack.modelo.Area;
+import construtrack.modelo.CicloFacturacion;
 import construtrack.modelo.CodigoInvitacion;
 import construtrack.modelo.Cuenta;
 import construtrack.modelo.Empleado;
@@ -9,16 +10,20 @@ import construtrack.modelo.Empresa;
 import construtrack.modelo.EstadoHorasExtra;
 import construtrack.modelo.EstadoInvitacion;
 import construtrack.modelo.EstadoObra;
+import construtrack.modelo.EstadoSuscripcion;
 import construtrack.modelo.EstadoVerificacion;
 import construtrack.modelo.Firma;
 import construtrack.modelo.Gerente;
 import construtrack.modelo.Horario;
 import construtrack.modelo.Invitacion;
 import construtrack.modelo.Obra;
+import construtrack.modelo.PlanComercial;
 import construtrack.modelo.Plataforma;
 import construtrack.modelo.RegistroAsistencia;
 import construtrack.modelo.RetrasoObra;
+import construtrack.modelo.SolicitudPagoSuscripcion;
 import construtrack.modelo.Supervisor;
+import construtrack.modelo.SuscripcionEmpresa;
 import construtrack.modelo.Usuario;
 import construtrack.modelo.inventario.Articulo;
 import construtrack.modelo.inventario.Asignacion;
@@ -115,6 +120,8 @@ public class RepositorioTexto implements RepositorioDatos {
                 case "G" -> leerEntrega(empresa.getInventario(), c);
                 case "E" -> leerEgreso(empresa, c);
                 case "F" -> leerArchivo(empresa, c);
+                case "SUB" -> leerSuscripcion(empresa, c);
+                case "PAGO" -> leerPagoSuscripcion(empresa, c);
                 case "C" -> cuentas.add(c);
                 case "V" -> invitaciones.put(c, empresa);
                 default -> {
@@ -124,6 +131,7 @@ public class RepositorioTexto implements RepositorioDatos {
         cuentas.forEach(c -> leerCuenta(plataforma, c, correosUsuarios));
         invitaciones.forEach((c, e) -> leerInvitacion(e, c));
         plataforma.listarEmpresas().forEach(Empresa::depurarAreas);
+        plataforma.sincronizarExencionesAdministradores(LocalDate.now());
         return plataforma;
     }
 
@@ -238,6 +246,65 @@ public class RepositorioTexto implements RepositorioDatos {
                     v.getVence(), v.getEstadoGuardado().name(), v.getUsadaPor() == null ? NULO : v.getUsadaPor().getCorreo(),
                     nulo(v.getUsada()), texto(v.getPuesto()), texto(v.getArea())));
         }
+        SuscripcionEmpresa sub = empresa.getSuscripcion();
+        if (sub.isPersonalizada()) {
+            lineas.add(unir("SUB", sub.getPlan().name(), sub.getEstado().name(), sub.getCiclo().name(),
+                    nulo(sub.getFechaInicio()), nulo(sub.getFechaVencimiento()), sub.getCuposExtra(),
+                    sub.isPruebaGratisUsada(), texto(sub.getCodigoReferidoPropio()), texto(sub.getReferidoPorCodigo()),
+                    sub.isBonoReferidoOtorgado(), sub.getMesesBonoReferidos(), texto(sub.getAprobadaPor()),
+                    texto(sub.getNotaAdmin())));
+            for (SolicitudPagoSuscripcion p : sub.getPagos()) {
+                lineas.add(unir("PAGO", p.getId(), p.getPlan().name(), p.getCiclo().name(), p.getCuposExtra(),
+                        p.getMontoUsd(), texto(p.getMetodoPago()), texto(p.getReferencia()),
+                        nulo(p.getArchivoComprobanteId()), texto(p.getNotaCliente()), texto(p.getCodigoReferidoUsado()),
+                        p.getFechaSolicitud(), p.getEstado().name(), texto(p.getRevisadoPor()),
+                        texto(p.getNotaRevision()), nulo(p.getFechaRevision())));
+            }
+        }
+    }
+
+    private void leerSuscripcion(Empresa empresa, String[] c) {
+        if (empresa == null || c.length < 14) {
+            return;
+        }
+        empresa.getSuscripcion().restaurar(
+                PlanComercial.valueOf(c[1]),
+                EstadoSuscripcion.valueOf(c[2]),
+                CicloFacturacion.valueOf(c[3]),
+                fecha(c, 4),
+                fecha(c, 5),
+                Integer.parseInt(c[6]),
+                Boolean.parseBoolean(c[7]),
+                leerTexto(c, 8),
+                leerTexto(c, 9),
+                Boolean.parseBoolean(c[10]),
+                Integer.parseInt(c[11]),
+                leerTexto(c, 12),
+                leerTexto(c, 13));
+    }
+
+    private void leerPagoSuscripcion(Empresa empresa, String[] c) {
+        if (empresa == null || c.length < 16) {
+            return;
+        }
+        SolicitudPagoSuscripcion p = new SolicitudPagoSuscripcion(
+                Integer.parseInt(c[1]),
+                PlanComercial.valueOf(c[2]),
+                CicloFacturacion.valueOf(c[3]),
+                Integer.parseInt(c[4]),
+                Double.parseDouble(c[5]),
+                leerTexto(c, 6),
+                leerTexto(c, 7),
+                NULO.equals(c[8]) ? null : c[8],
+                leerTexto(c, 9),
+                leerTexto(c, 10),
+                momento(c, 11));
+        p.restaurarRevision(
+                SolicitudPagoSuscripcion.EstadoPago.valueOf(c[12]),
+                leerTexto(c, 13),
+                leerTexto(c, 14),
+                momento(c, 15));
+        empresa.getSuscripcion().restaurarPago(p);
     }
 
     private static String nulo(Object valor) {

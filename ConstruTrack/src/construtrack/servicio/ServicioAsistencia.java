@@ -7,6 +7,7 @@ import construtrack.modelo.RegistroAsistencia;
 import construtrack.modelo.Usuario;
 import construtrack.persistencia.EscritorDatos;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public class ServicioAsistencia extends ServicioBase {
@@ -39,6 +40,7 @@ public class ServicioAsistencia extends ServicioBase {
             ServicioArchivos.validarFotoAsistencia(fotoEntrada);
         }
         return modificar(() -> {
+            verificarLicenciaOperativa(usuario);
             RegistroAsistencia registro = usuario.marcarEntrada(LocalDateTime.now(reloj),
                     new DatosMarca(codigo, latitud, longitud, precision, reloj.instant()));
             String fotoId = null;
@@ -54,7 +56,18 @@ public class ServicioAsistencia extends ServicioBase {
     }
 
     public RegistroAsistencia marcarSalida(Usuario usuario, String codigo, Double latitud, Double longitud, Double precision) {
-        return modificar(() -> usuario.marcarSalida(LocalDateTime.now(reloj),
-                new DatosMarca(codigo, latitud, longitud, precision, reloj.instant())));
+        return modificar(() -> {
+            verificarLicenciaOperativa(usuario);
+            return usuario.marcarSalida(LocalDateTime.now(reloj),
+                    new DatosMarca(codigo, latitud, longitud, precision, reloj.instant()));
+        });
+    }
+
+    private void verificarLicenciaOperativa(Usuario usuario) {
+        if (usuario != null && usuario.getEmpresa() != null) {
+            LocalDate hoy = LocalDate.now(reloj);
+            usuario.getEmpresa().asegurarExencionSiAdmin(hoy);
+            usuario.getEmpresa().getSuscripcion().exigirOperativa(hoy);
+        }
     }
 }

@@ -40,6 +40,7 @@ public class ServicioObras extends ServicioBase {
         verificarGestion(actual);
         Empresa empresa = empresaDe(actual);
         return modificar(() -> {
+            empresa.verificarCupoProyectoNuevo();
             Obra obra = new Obra(empresa.siguienteCodigoObra(), datos.get("nombre"), datos.get("ubicacion"),
                     fecha(datos.get("inicio"), "inicio"), fecha(datos.get("fin"), "fin estimado"));
             verificarNombreUnico(empresa, obra.getNombre(), null);

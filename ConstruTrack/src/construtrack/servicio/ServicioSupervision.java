@@ -103,6 +103,19 @@ public class ServicioSupervision extends ServicioBase {
             throw new DatoInvalidoException("Tipo de reporte no válido. Usa asistencia, puntualidad, permisos o reportes-obra (reportes de proyecto).");
         }
         LocalDate hoy = LocalDate.now(reloj);
+        leer(() -> {
+            Empresa emp = empresaDe(actual);
+            emp.asegurarExencionSiAdmin(hoy);
+            emp.getSuscripcion().exigirOperativa(hoy);
+            if ("xlsx".equalsIgnoreCase(nombreFormato)
+                    && emp.getSuscripcion().getPlan() == construtrack.modelo.PlanComercial.CUADRILLA
+                    && !emp.getSuscripcion().esExenta()) {
+                throw new construtrack.modelo.excepciones.OperacionInvalidaException(
+                        "La exportación de planillas Excel (.xlsx) con fotos incrustadas está disponible en Constructora Pro y Plan Corporativo. "
+                                + "En Plan Cuadrilla puedes exportar en CSV o TXT, o ampliar tu plan en «Mi suscripción».");
+            }
+            return null;
+        });
         if ("xlsx".equalsIgnoreCase(nombreFormato)) {
             byte[] excel = leer(() -> {
                 Empresa empresa = empresaDe(actual);

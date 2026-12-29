@@ -94,7 +94,10 @@ public class ServicioPersonal extends ServicioBase {
     }
 
     public Usuario registrar(Usuario actual, Map<String, String> datos) {
-        return modificar(() -> comoGerente(actual).registrarUsuario(datos));
+        return modificar(() -> {
+            empresaDe(actual).verificarCupoPersonalNuevo();
+            return comoGerente(actual).registrarUsuario(datos);
+        });
     }
 
     public Usuario actualizar(Usuario actual, String cedula, Map<String, String> datos) {
