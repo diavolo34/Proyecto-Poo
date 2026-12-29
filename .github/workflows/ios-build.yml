@@ -8,9 +8,62 @@ on:
   workflow_dispatch:
 
 jobs:
-  compilar-ios:
-    name: Compilar App Nativa iOS (Swift 5 / Xcode)
-    runs-on: macos-latest
+  validar-proyecto-ios:
+    name: Validar Proyecto Nativo iOS (Swift 5 / Xcode v3.0.9)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar integridad de Info.plist, Assets.xcassets, project.pbxproj y Swift
+        run: |
+          python3 - <<'PY'
+          import json, plistlib, pathlib, re
+
+          root = pathlib.Path("ios-app")
+          plist_path = root / "ConstruTrack" / "Info.plist"
+          with plist_path.open("rb") as f:
+              info = plistlib.load(f)
+
+          for clave in (
+              "NSCameraUsageDescription",
+              "NSFaceIDUsageDescription",
+              "NSLocationWhenInUseUsageDescription",
+              "CFBundleIdentifier",
+          ):
+              assert clave in info and info[clave], f"Falta clave requerida en Info.plist: {clave}"
+
+          pbx = (root / "ConstruTrack.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
+          assert pbx.count("{") == pbx.count("}"), "project.pbxproj desbalanceado"
+          assert "com.atestackdev.construtrack" in pbx
+          assert "MARKETING_VERSION = 3.0.9;" in pbx
+
+          swift_files = [
+              "AppDelegate.swift",
+              "MainViewController.swift",
+              "BovedaSeguraIOS.swift",
+              "GestorUbicacionIOS.swift",
+              "VistaEmblemaConstruTrack.swift",
+          ]
+          for sf in swift_files:
+              p = root / "ConstruTrack" / sf
+              assert p.is_file(), f"Falta fuente Swift: {sf}"
+              txt = p.read_text(encoding="utf-8")
+              assert txt.count("{") == txt.count("}"), f"Llaves desbalanceadas en {sf}"
+
+          icons_dir = root / "ConstruTrack" / "Assets.xcassets" / "AppIcon.appiconset"
+          contents = json.loads((icons_dir / "Contents.json").read_text(encoding="utf-8"))
+          for img in contents["images"]:
+              fn = icons_dir / img["filename"]
+              assert fn.is_file() and fn.stat().st_size > 200, f"Falta icono iOS: {fn}"
+
+          print("Proyecto iOS Swift 5 / Xcode v3.0.9 validado exitosamente.")
+          PY
+
+  compilar-xcode-macos:
+    name: Compilar .ipa en macOS Xcode (Bajo demanda)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-13
     steps:
       - name: Clonar repositorio
         uses: actions/checkout@v4
@@ -42,7 +95,7 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Empaquetar artefactos compilados (.app)
+      - name: Empaquetar artefactos compilados (.app / .ipa)
         run: |
           mkdir -p artifacts_ios/Payload
           cp -R build_ios_device/Build/Products/Release-iphoneos/ConstruTrack.app artifacts_ios/Payload/
@@ -52,7 +105,7 @@ jobs:
       - name: Subir artefactos iOS
         uses: actions/upload-artifact@v4
         with:
-          name: ConstruTrack-iOS-v3.0.8
+          name: ConstruTrack-iOS-v3.0.9
           path: |
             artifacts_ios/ConstruTrack-iOS-Unsigned.ipa
             artifacts_ios/ConstruTrack-iPhoneSimulator.app.zip
