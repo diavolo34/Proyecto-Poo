@@ -1,13 +1,13 @@
 const CACHE_NOMBRE = 'construtrack-estatico-v3.0.9';
 const RECURSOS_BASE = [
-  '/app.html',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/css/estilos.css?v=3.0.9',
-  '/img/logo.svg',
-  '/img/apple-touch-icon.png',
-  '/img/icon-192.png',
-  '/img/icon-512.png',
+  './app.html',
+  './index.html',
+  './manifest.webmanifest',
+  './css/estilos.css?v=3.0.9',
+  './img/logo.svg',
+  './img/apple-touch-icon.png',
+  './img/icon-192.png',
+  './img/icon-512.png',
 ];
 
 self.addEventListener('install', (evento) => {
@@ -33,10 +33,11 @@ self.addEventListener('fetch', (evento) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.endsWith('/version.json') || url.pathname.endsWith('.apk')) {
+  if (url.pathname.includes('/api/') || url.pathname.endsWith('/version.json') || url.pathname.endsWith('.apk')) {
     return;
   }
 
+  const appFallback = new URL('./app.html', self.registration.scope).href;
   evento.respondWith(
     fetch(req)
       .then((respuesta) => {
@@ -46,6 +47,6 @@ self.addEventListener('fetch', (evento) => {
         }
         return respuesta;
       })
-      .catch(() => caches.match(req).then((enCache) => enCache || caches.match('/app.html')))
+      .catch(() => caches.match(req).then((enCache) => enCache || caches.match(appFallback)))
   );
 });

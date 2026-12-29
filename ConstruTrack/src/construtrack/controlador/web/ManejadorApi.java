@@ -122,6 +122,11 @@ public class ManejadorApi implements HttpHandler {
                 return origen;
             }
         }
+        if (origen != null && origenPermitido.contains("construtrackfm.netlify.app")
+                && ("https://diavolo34.github.io".equals(origen)
+                        || origen.matches("^https://([a-z0-9-]+\\.)?construtrack[a-z0-9-]*\\.pages\\.dev$"))) {
+            return origen;
+        }
         return origenPermitido.split(",")[0].trim();
     }
 

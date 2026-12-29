@@ -1,31 +1,37 @@
-name: Publicar página (GitHub Pages)
+name: Deploy Web (GitHub Pages)
 
-# La página se publica en Netlify. Este workflow es opcional y se ejecuta a mano (pestaña Actions → «Run workflow»)
-# después de activar Pages en Settings → Pages → Source: GitHub Actions. Así no falla en cada push mientras
-# Pages esté desactivado.
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ConstruTrack/src/construtrack/vista/web/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  contents: write
 
 jobs:
-  deploy:
+  publicar-web:
+    name: Publicar ConstruTrack Web en rama gh-pages
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ConstruTrack/src/construtrack/vista/web
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Publicar carpeta web estatica en gh-pages
+        run: |
+          WEB_DIR="$(pwd)/ConstruTrack/src/construtrack/vista/web"
+          TMP_DIR="$(mktemp -d)"
+          cp -R "$WEB_DIR"/. "$TMP_DIR"/
+          touch "$TMP_DIR/.nojekyll"
+          cd "$TMP_DIR"
+          git init -b gh-pages
+          git config user.name "Francisco Manzano"
+          git config user.email "fjmanzano.21@est.ucab.edu.ve"
+          git add -A
+          git commit -m "deploy(web): actualizar ConstruTrack v3.0.9 en GitHub Pages"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages:gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

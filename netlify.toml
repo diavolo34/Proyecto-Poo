@@ -2,6 +2,7 @@
 [build]
   publish = "ConstruTrack/src/construtrack/vista/web"
   command = ""
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ConstruTrack/src/construtrack/vista/web/"
 
 [[headers]]
   for = "/*"

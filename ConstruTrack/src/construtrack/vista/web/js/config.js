@@ -2,7 +2,7 @@ const CONFIG = {
   version: '3.0.9',
   apiRemota: 'https://construtrack-api.onrender.com',
 
-  sitiosEstaticos: ['netlify.app', 'github.io'],
+  sitiosEstaticos: ['netlify.app', 'github.io', 'pages.dev'],
 };
 
 if (location.hostname.endsWith('netlify.app')) document.documentElement.classList.add('con-insignia-netlify');
