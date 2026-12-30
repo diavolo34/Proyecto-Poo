@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Clonar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Verificar integridad de Info.plist, Assets.xcassets, project.pbxproj y Swift
         run: |
@@ -66,7 +66,7 @@ jobs:
     runs-on: macos-13
     steps:
       - name: Clonar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Mostrar version de Xcode
         run: xcodebuild -version
