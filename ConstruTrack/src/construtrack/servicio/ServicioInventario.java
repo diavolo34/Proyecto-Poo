@@ -41,8 +41,11 @@ public class ServicioInventario extends ServicioBase {
 
     public Articulo crear(Usuario actual, Map<String, String> datos) {
         Inventario inventario = comoGerente(actual);
-        return modificar(() -> inventario.agregar(CategoriaArticulo.desdeTexto(datos.get("categoria")), datos.get("nombre"),
-                datos.get("marca"), datos.get("serie"), entero(datos.get("cantidad"), 1, "cantidad"), datos.get("nota")));
+        return modificar(() -> {
+            empresaDe(actual).verificarModuloInventario();
+            return inventario.agregar(CategoriaArticulo.desdeTexto(datos.get("categoria")), datos.get("nombre"),
+                    datos.get("marca"), datos.get("serie"), entero(datos.get("cantidad"), 1, "cantidad"), datos.get("nota"));
+        });
     }
 
     public Articulo editar(Usuario actual, String codigo, Map<String, String> datos) {
@@ -69,6 +72,7 @@ public class ServicioInventario extends ServicioBase {
     public Asignacion asignar(Usuario actual, String codigo, Map<String, String> datos) {
         Inventario inventario = comoGerente(actual);
         return modificar(() -> {
+            empresaDe(actual).verificarModuloInventario();
             Usuario persona = empresaDe(actual).buscarUsuario(datos.get("cedula"));
             if (persona == null || !persona.estaActivo()) {
                 throw new DatoInvalidoException("Elige a una persona activa de la empresa.");

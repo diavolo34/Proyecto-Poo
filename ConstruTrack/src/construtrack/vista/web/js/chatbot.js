@@ -202,10 +202,21 @@ class Chatbot {
     if (tiene('plan', 'planes', 'precio', 'precios', 'costo', 'mensualidad', 'suscripcion', 'mes gratis', 'prueba gratis', 'referido', 'referidos', 'pagar')) {
       const esGer = usuario && usuario.rol === 'Gerente';
       return respuestaArqui(
-        'ConstruTrack ofrece planes flexibles por tamaño de empresa:\n• Prueba Guiada ($0 / 1 mes): hasta 15 personas, sujeta a aprobación de AteStackDev.\n• Plan Cuadrilla: $39/mes ($390/año) hasta 15 personas.\n• Constructora Pro: $99/mes ($990/año) hasta 40 personas, con Excel con fotos GPS e Inventario.\n• Plan Corporativo: $219/mes ($2.190/año) hasta 100 personas.\nAdemás, con tu código de referido ganas 1 mes adicional gratis por cada empresa colega invitada.',
+        'ConstruTrack ofrece planes flexibles por tamaño de empresa:\n• Prueba Guiada ($0 / 1 mes): hasta 15 personas, sujeta a aprobación de AteStackDev.\n• Plan Básico: $4,99/mes ($49,99/año) hasta 5 personas.\n• Plan Cuadrilla: $14,99/mes ($149/año) hasta 15 personas.\n• Constructora Pro: $24,99/mes ($249/año) hasta 45 personas, con Excel con fotos GPS e Inventario.\n• Plan Corporativo: $39,99/mes ($390/año) con personal y obras ilimitados.\nAdemás, con tu código de referido ganas 1 mes adicional gratis por cada empresa colega invitada.',
         esGer
           ? [{ etiqueta: '💳 Abrir Mi suscripción', accion: 'ir:#mi-suscripcion' }]
           : [{ etiqueta: 'Contactar a AteStackDev', accion: 'soporte' }]
+      );
+    }
+
+    // App Escritorio Windows (.exe), Web App instalable (PWA), iPhone (iOS) y Android (APK)
+    if (tiene('windows', 'escritorio', 'computadora', 'laptop', 'pc', 'mac', 'macos', '.exe', 'ejecutable', 'pwa', 'app web')) {
+      return respuestaArqui(
+        'Puedes usar ConstruTrack como aplicación instalada en tu computadora de dos formas:\n• Windows PC (.exe · 32 KB): crea automáticamente tu ícono oficial en el Escritorio y Menú Inicio y abre en ventana propia.\n• Web App en 1 clic (PWA): se instala directo desde Chrome, Edge o Safari en Windows, Mac y Linux sin descargas pesadas.',
+        [
+          { etiqueta: '💻 Descargar para Windows (.exe)', accion: 'pc' },
+          { etiqueta: '🌐 Instalar Web App en 1 clic', accion: 'pwa' },
+        ]
       );
     }
 
@@ -228,10 +239,12 @@ class Chatbot {
         return respuestaArqui('¡Ya estás usando la aplicación nativa oficial ConstruTrack para Android con cámara GPS y descargas directas habilitadas!');
       }
       return respuestaArqui(
-        'ConstruTrack está disponible para teléfonos iPhone (iOS 15+) y Android (Android 8.0+) con cámara GPS verificada, biometría (Face ID / huella) y exportación de reportes Excel.',
+        'ConstruTrack está disponible para Windows PC (.exe), Web App en 1 clic (PWA para Windows/Mac), iPhone (iOS 15+) y Android (Android 8.0+).',
         [
-          { etiqueta: '🍏 Instalar en iPhone / iOS', accion: 'ios' },
-          { etiqueta: '📱 Descargar ConstruTrack.apk', accion: 'apk' },
+          { etiqueta: '💻 Windows PC (.exe)', accion: 'pc' },
+          { etiqueta: '🌐 Instalar Web App (PWA)', accion: 'pwa' },
+          { etiqueta: '📱 Descargar APK Android', accion: 'apk' },
+          { etiqueta: '🍏 Instalar en iPhone', accion: 'ios' },
         ]
       );
     }
@@ -307,6 +320,18 @@ class Chatbot {
     }
     if (tiene('seguridad', 'casco', 'epp', 'botas', 'chaleco')) {
       return respuestaArqui('En obra es obligatorio portar casco, botas de seguridad y chaleco reflectivo (EPP). El gerente puede registrar la entrega de dotación en «Inventario».');
+    }
+    if (tiene('precio', 'precios', 'planes', 'plan basico', 'plan cuadrilla', 'constructora pro', 'plan corporativo', 'cuanto cuesta', 'suscripcion', 'mensualidad', 'anualidad')) {
+      return respuestaArqui(
+        'ConstruTrack ofrece 4 planes comerciales adaptados al tamaño de tu operación:\n'
+          + '• Plan Básico ($4,99/mes o $49,99/año): hasta 5 usuarios fijos, 1 proyecto, asistencia GPS + foto + QR y CSV.\n'
+          + '• Plan Cuadrilla ($14,99/mes o $149/año): hasta 15 usuarios, 3 proyectos, permisos/reposos y reportes.\n'
+          + '• Constructora Pro ($24,99/mes o $249/año): hasta 45 usuarios, 12 proyectos, Excel (.xlsx) con fotos, Inventario y Talento Humano.\n'
+          + '• Plan Corporativo ($39,99/mes o $390/año): 100 % ilimitado en personal, proyectos, multiempresa y funciones.',
+        usuario && usuario.rol === 'Gerente'
+          ? [{ etiqueta: '💳 Ir a Mi suscripción', accion: 'ir:#mi-suscripcion' }]
+          : [{ etiqueta: 'Crear mi empresa', accion: 'ir:#registro?tipo=gerente' }]
+      );
     }
     if (tiene('terminos', 'privacidad', 'derechos de autor', 'copyright', 'legal', 'licencias')) {
       return respuestaArqui(
@@ -668,6 +693,21 @@ const ChatUI = {
       } catch (e) {
         aviso(e.message, 'error');
       }
+      return;
+    }
+    if (codigo === 'pwa') {
+      this.cerrar();
+      if (typeof InstalarWebApp !== 'undefined') InstalarWebApp.instalar();
+      return;
+    }
+    if (codigo === 'pc') {
+      if (typeof esAppNativa === 'function' && esAppNativa()) return;
+      const a = document.createElement('a');
+      a.href = 'descargas/ConstruTrack_PC.exe';
+      a.download = 'ConstruTrack_PC.exe';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       return;
     }
     if (codigo === 'ios') {

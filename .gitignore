@@ -48,7 +48,10 @@ node_modules/
 *.keystore
 *.idsig
 *.aab
-ConstruTrack.apk
+/ConstruTrack.apk
+/ConstruTrack_v*.apk
+/ConstruTrack_PC.exe
+/ConstruTrack_PC_v*.exe
 construtrack_web_netlify.zip
 *.pdf
 *.pptx

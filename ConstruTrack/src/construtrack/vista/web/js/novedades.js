@@ -48,6 +48,18 @@ async function vistaReportesObra() {
 async function vistaNovedades(categoria) {
   const zona = contenido();
   const textos = TEXTOS_CATEGORIA[categoria];
+  const vistaId = categoria === 'LICENCIA' ? 'permisos' : 'reportes-proyecto';
+  if (typeof Suscripcion !== 'undefined' && !Suscripcion.moduloPermitido(estado.usuario, vistaId)) {
+    zona.innerHTML = Suscripcion.vistaBloqueadaPorPlan(
+      textos.titulo,
+      categoria === 'LICENCIA'
+        ? 'Registra y aprueba permisos laborales y reposos médicos con soporte documental para justificar ausencias sin afectar la puntualidad.'
+        : 'Centraliza reportes de retardos, inasistencias e incidentes en obra con flujo de autorización gerencial.',
+      'CUADRILLA',
+      'Plan Cuadrilla ($14,99/mes)'
+    );
+    return;
+  }
   const [opciones, lista] = await Promise.all([Api.opcionesNovedades(categoria), Api.novedades(categoria)]);
   const filtro = estado['filtro' + categoria] || 'PENDIENTE';
   const visibles = lista.filter((n) => filtro === 'TODAS' || n.estado === filtro);

@@ -58,6 +58,7 @@ public class ServicioTalento extends ServicioBase {
                 datos.get("voucher"), datos.get("carta"), devolvio == null || devolvio.isBlank() ? null : Boolean.valueOf(devolvio),
                 datos.get("notaEquipos"));
         return modificar(() -> {
+            empresa.verificarModuloTalento();
             verificarArchivo(empresa, d.voucher(), "voucher de pago");
             verificarArchivo(empresa, d.carta(), "carta de renuncia");
             return ((Gerente) actual).registrarEgreso(cedula, d, LocalDateTime.now(reloj));

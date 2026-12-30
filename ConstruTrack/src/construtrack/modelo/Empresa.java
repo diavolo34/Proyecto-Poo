@@ -56,7 +56,39 @@ public final class Empresa {
         if (maximo > 0 && listarObras().size() >= maximo) {
             throw new OperacionInvalidaException("Has alcanzado el límite de " + maximo
                     + " proyecto(s) de tu " + suscripcion.getPlan().getNombre()
-                    + ". Actualiza a Constructora Pro o Corporativo para proyectos ilimitados.");
+                    + ". Amplía tu plan en «Mi suscripción» para gestionar más proyectos.");
+        }
+    }
+
+    public void verificarModuloNovedades() {
+        asegurarExencionSiAdmin(java.time.LocalDate.now());
+        if (!suscripcion.permiteNovedades()) {
+            throw new OperacionInvalidaException("El módulo de Permisos, reposos médicos y reportes de proyecto no está incluido en el "
+                    + suscripcion.getPlan().getNombre() + " ($4,99/mes). Actualiza a Plan Cuadrilla ($14,99/mes) o superior en «Mi suscripción».");
+        }
+    }
+
+    public void verificarModuloInventario() {
+        asegurarExencionSiAdmin(java.time.LocalDate.now());
+        if (!suscripcion.permiteInventario()) {
+            throw new OperacionInvalidaException("El módulo de Inventario y custodia de herramientas está disponible a partir de Constructora Pro ($24,99/mes) y Plan Corporativo ($39,99/mes). "
+                    + "Amplía tu plan en «Mi suscripción».");
+        }
+    }
+
+    public void verificarModuloTalento() {
+        asegurarExencionSiAdmin(java.time.LocalDate.now());
+        if (!suscripcion.permiteTalento()) {
+            throw new OperacionInvalidaException("El módulo de Talento Humano y expedientes de egreso está disponible a partir de Constructora Pro ($24,99/mes) y Plan Corporativo ($39,99/mes). "
+                    + "Amplía tu plan en «Mi suscripción».");
+        }
+    }
+
+    public void verificarExportacionExcel() {
+        asegurarExencionSiAdmin(java.time.LocalDate.now());
+        if (!suscripcion.permiteExcelFotos()) {
+            throw new OperacionInvalidaException("La exportación de planillas Excel (.xlsx) con fotos GPS incrustadas está disponible en Constructora Pro ($24,99/mes) y Plan Corporativo ($39,99/mes). "
+                    + "En tu plan actual puedes exportar en CSV o TXT, o mejorar tu plan en «Mi suscripción».");
         }
     }
 

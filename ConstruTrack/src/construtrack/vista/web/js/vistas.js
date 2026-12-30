@@ -490,7 +490,9 @@ async function vistaSupervision() {
           <option value="asistencia">Asistencia</option><option value="puntualidad">Puntualidad</option>
           <option value="permisos">Permisos y reposos</option><option value="reportes-obra">Reportes de proyecto</option></select></div>
         <div class="campo" style="margin:0"><label for="formato-reporte">Formato</label><select id="formato-reporte">
-          <option value="xlsx">Excel con fotos (.xlsx)</option><option value="csv">Excel ligero (CSV)</option><option value="txt">Texto</option></select></div>
+          ${(estado.usuario && estado.usuario.suscripcion && !Api.esDemo() && !estado.usuario.suscripcion.esExenta && estado.usuario.suscripcion.permiteExcelFotos === false)
+            ? '<option value="csv" selected>Excel ligero (CSV)</option><option value="txt">Texto</option><option value="xlsx">🔒 Excel con fotos (.xlsx · Plan Pro)</option>'
+            : '<option value="xlsx">Excel con fotos (.xlsx)</option><option value="csv">Excel ligero (CSV)</option><option value="txt">Texto</option>'}</select></div>
         <div class="campo" style="margin:0"><label for="periodo-reporte">Período</label><select id="periodo-reporte">
           <option value="${esc(periodo)}">El elegido arriba</option><option value="todo">Todo el historial</option></select></div>
         <button class="btn btn-primario" id="descargar-reporte">Descargar reporte</button>
@@ -516,8 +518,24 @@ async function vistaSupervision() {
     }
   }));
   $('#descargar-reporte').addEventListener('click', async () => {
+    const formatoSel = $('#formato-reporte').value;
+    const bloqueaXlsx = formatoSel === 'xlsx' && estado.usuario && estado.usuario.suscripcion
+      && !Api.esDemo() && !estado.usuario.suscripcion.esExenta && estado.usuario.suscripcion.permiteExcelFotos === false;
+    if (bloqueaXlsx) {
+      if (esGerente()) {
+        const ir = await confirmar(
+          'Planilla Excel (.xlsx) con fotos incrustadas',
+          'La exportación en formato <strong>.xlsx con fotografías GPS incrustadas</strong> está disponible a partir de <strong>Constructora Pro ($24,99/mes)</strong>. En tu plan actual puedes descargar reportes en <strong>Excel ligero (CSV)</strong> o <strong>Texto</strong> sin límite.',
+          'Mejorar a Constructora Pro'
+        );
+        if (ir) location.hash = 'mi-suscripcion?plan=CONSTRUCTORA_PRO';
+      } else {
+        aviso('Tu plan actual incluye exportación CSV y Texto. La planilla .xlsx con fotos requiere Constructora Pro.', 'aviso');
+      }
+      return;
+    }
     try {
-      const nombre = await Api.descargarReporte($('#tipo-reporte').value, $('#formato-reporte').value, $('#periodo-reporte').value);
+      const nombre = await Api.descargarReporte($('#tipo-reporte').value, formatoSel, $('#periodo-reporte').value);
       aviso('Reporte descargado: ' + nombre);
     } catch (e) {
       aviso(e.message, 'error');

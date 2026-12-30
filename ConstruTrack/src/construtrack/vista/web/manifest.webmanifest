@@ -1,4 +1,5 @@
 {
+  "id": "./app.html",
   "name": "ConstruTrack · Gestión de Obras y Asistencia",
   "short_name": "ConstruTrack",
   "description": "Control de asistencia con foto GPS verificada, supervisión de obras, permisos, inventario y talento humano · Creado por AteStackDev.",
@@ -6,9 +7,11 @@
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#0F172A",
   "theme_color": "#E07A1F",
+  "categories": ["business", "productivity"],
   "icons": [
     {
       "src": "img/icon-192.png",
@@ -29,10 +32,39 @@
       "purpose": "any"
     },
     {
+      "src": "favicon.ico",
+      "sizes": "16x16 32x32 48x48 256x256",
+      "type": "image/x-icon",
+      "purpose": "any"
+    },
+    {
       "src": "img/logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Marcar Asistencia",
+      "short_name": "Asistencia",
+      "description": "Registrar entrada o salida con foto GPS verificada",
+      "url": "./app.html#asistencia",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Panel de Supervisión",
+      "short_name": "Supervisión",
+      "description": "Revisar personal en obra y exportar reportes Excel",
+      "url": "./app.html#supervision",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Mi Suscripción",
+      "short_name": "Suscripción",
+      "description": "Gestionar plan comercial y código de referidos",
+      "url": "./app.html#suscripcion",
+      "icons": [{ "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

@@ -107,12 +107,8 @@ public class ServicioSupervision extends ServicioBase {
             Empresa emp = empresaDe(actual);
             emp.asegurarExencionSiAdmin(hoy);
             emp.getSuscripcion().exigirOperativa(hoy);
-            if ("xlsx".equalsIgnoreCase(nombreFormato)
-                    && emp.getSuscripcion().getPlan() == construtrack.modelo.PlanComercial.CUADRILLA
-                    && !emp.getSuscripcion().esExenta()) {
-                throw new construtrack.modelo.excepciones.OperacionInvalidaException(
-                        "La exportación de planillas Excel (.xlsx) con fotos incrustadas está disponible en Constructora Pro y Plan Corporativo. "
-                                + "En Plan Cuadrilla puedes exportar en CSV o TXT, o ampliar tu plan en «Mi suscripción».");
+            if ("xlsx".equalsIgnoreCase(nombreFormato)) {
+                emp.verificarExportacionExcel();
             }
             return null;
         });

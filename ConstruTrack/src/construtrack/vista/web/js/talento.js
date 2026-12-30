@@ -1,5 +1,14 @@
 async function vistaTalento() {
   const zona = contenido();
+  if (typeof Suscripcion !== 'undefined' && !Suscripcion.moduloPermitido(estado.usuario, 'talento')) {
+    zona.innerHTML = Suscripcion.vistaBloqueadaPorPlan(
+      'Talento humano',
+      'Gestiona egresos laborales (despidos y renuncias), vouchers de liquidación, paz y salvo de herramientas y expedientes históricos.',
+      'CONSTRUCTORA_PRO',
+      'Constructora Pro ($24,99/mes)'
+    );
+    return;
+  }
   const datos = await Api.talento();
   const filtro = (estado.filtroTalento || '').toLowerCase();
   const activos = datos.activos.filter((u) => !filtro || [u.nombre, u.cedula, u.puesto, u.area].join(' ').toLowerCase().includes(filtro));

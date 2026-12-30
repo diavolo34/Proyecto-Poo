@@ -126,6 +126,9 @@ public final class SuscripcionEmpresa {
             aprobarMesGratuito(hoy, diasPersonalizados == null ? 30 : diasPersonalizados, correoAdmin, nota, true);
             return;
         }
+        if (nuevoPlan == PlanComercial.BASICO && extras > 0) {
+            throw new DatoInvalidoException("El Plan Básico ($4,99/mes) incluye un tope fijo de 5 trabajadores y no admite cupos adicionales.");
+        }
         CicloFacturacion cicloEfectivo = (nuevoCiclo == CicloFacturacion.ANUAL) ? CicloFacturacion.ANUAL : CicloFacturacion.MENSUAL;
         int diasSumar = diasPersonalizados != null && diasPersonalizados > 0
                 ? diasPersonalizados
@@ -142,7 +145,7 @@ public final class SuscripcionEmpresa {
             this.fechaInicio = hoy;
         }
         this.fechaVencimiento = base.plusDays(diasSumar);
-        this.cuposExtra = Math.max(0, extras);
+        this.cuposExtra = nuevoPlan.permiteCuposExtra() ? Math.max(0, extras) : 0;
         this.aprobadaPor = correoAdmin == null ? "" : correoAdmin.trim();
         this.notaAdmin = nota == null ? "" : nota.trim();
         this.personalizada = true;
@@ -175,8 +178,12 @@ public final class SuscripcionEmpresa {
             int extras, String metodoPago, String referencia, String archivoId, String notaCliente,
             String codigoReferido, LocalDateTime ahora) {
         if (planSolicitado == null || planSolicitado == PlanComercial.PRUEBA_GUIADA || planSolicitado == PlanComercial.EXENTO_ADMIN) {
-            throw new DatoInvalidoException("Elige un plan comercial válido (Cuadrilla, Constructora Pro o Corporativo).");
+            throw new DatoInvalidoException("Elige un plan comercial válido (Básico, Cuadrilla, Constructora Pro o Corporativo).");
         }
+        if (planSolicitado == PlanComercial.BASICO && extras > 0) {
+            throw new DatoInvalidoException("El Plan Básico ($4,99/mes) incluye un tope fijo de 5 trabajadores. Elige Plan Cuadrilla ($14,99/mes) o superior para ampliar tu equipo.");
+        }
+        int extrasReales = planSolicitado.permiteCuposExtra() ? Math.max(0, extras) : 0;
         if (metodoPago == null || metodoPago.isBlank()) {
             throw new DatoInvalidoException("Indica el método de pago utilizado.");
         }
@@ -185,7 +192,7 @@ public final class SuscripcionEmpresa {
         }
         CicloFacturacion cicloReal = cicloSolicitado == CicloFacturacion.ANUAL ? CicloFacturacion.ANUAL : CicloFacturacion.MENSUAL;
         int id = pagos.stream().mapToInt(SolicitudPagoSuscripcion::getId).max().orElse(0) + 1;
-        double monto = planSolicitado.calcularMonto(cicloReal, extras);
+        double monto = planSolicitado.calcularMonto(cicloReal, extrasReales);
         String refUsado = (codigoReferido != null && !codigoReferido.isBlank())
                 ? codigoReferido.trim().toUpperCase(Locale.ROOT)
                 : this.referidoPorCodigo;
@@ -193,7 +200,7 @@ public final class SuscripcionEmpresa {
             this.referidoPorCodigo = refUsado;
         }
         SolicitudPagoSuscripcion solicitud = new SolicitudPagoSuscripcion(
-                id, planSolicitado, cicloReal, extras, monto, metodoPago, referencia, archivoId, notaCliente, this.referidoPorCodigo, ahora);
+                id, planSolicitado, cicloReal, extrasReales, monto, metodoPago, referencia, archivoId, notaCliente, this.referidoPorCodigo, ahora);
         pagos.add(solicitud);
         this.personalizada = true;
         return solicitud;
@@ -287,6 +294,22 @@ public final class SuscripcionEmpresa {
             return 0;
         }
         return plan.getProyectosMaximos();
+    }
+
+    public boolean permiteNovedades() {
+        return esExenta() || plan.permiteNovedades();
+    }
+
+    public boolean permiteExcelFotos() {
+        return esExenta() || plan.permiteExcelFotos();
+    }
+
+    public boolean permiteInventario() {
+        return esExenta() || plan.permiteInventario();
+    }
+
+    public boolean permiteTalento() {
+        return esExenta() || plan.permiteTalento();
     }
 
     public long diasRestantes(LocalDate hoy) {

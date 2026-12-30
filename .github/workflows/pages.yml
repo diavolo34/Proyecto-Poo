@@ -31,7 +31,7 @@ jobs:
           git config user.name "Francisco Manzano"
           git config user.email "fjmanzano.21@est.ucab.edu.ve"
           git add -A
-          git commit -m "deploy(web): actualizar ConstruTrack v3.0.9 en GitHub Pages"
+          git commit -m "deploy(web): actualizar ConstruTrack v3.1.0 en GitHub Pages"
           git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages:gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

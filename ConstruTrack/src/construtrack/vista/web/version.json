@@ -1,9 +1,11 @@
 {
-  "versionWeb": "3.0.9",
+  "versionWeb": "3.1.0",
   "versionApkMinima": "3.0.6",
-  "versionApkActual": "3.0.9",
+  "versionApkActual": "3.1.0",
   "versionIosMinima": "3.0.8",
-  "versionIosActual": "3.0.9",
+  "versionIosActual": "3.1.0",
+  "versionPcActual": "3.1.0",
   "apkUrl": "descargas/ConstruTrack.apk",
-  "notas": "v3.0.9: Planes comerciales (Prueba Guiada con aprobación manual, Cuadrilla, Constructora Pro y Corporativo), módulo Mi Suscripción y Referidos B2B, Panel Maestro de Licencias y exención permanente de cobro para las empresas de los administradores."
+  "pcUrl": "descargas/ConstruTrack_PC.exe",
+  "notas": "v3.1.0: Nueva escalera de 4 planes comerciales (Plan Básico $4,99/mes, Plan Cuadrilla $14,99/mes, Constructora Pro $24,99/mes y Plan Corporativo $39,99/mes 100% ilimitado), control inteligente de módulos por suscripción, aplicación nativa ConstruTrack_PC.exe para Windows e instalador Web App PWA multiplataforma."
 }

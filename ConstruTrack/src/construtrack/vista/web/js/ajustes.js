@@ -300,11 +300,14 @@ const Ajustes = (() => {
       const id = a.getAttribute('href').slice(1);
       if (!a.dataset.textoOriginal) {
         const iconoEl = a.querySelector('.lateral-icono, span[aria-hidden="true"]');
+        const candadoEl = a.querySelector('.lateral-candado');
+        const textoEl = a.querySelector('.lateral-texto');
         a.dataset.iconoOriginal = iconoEl ? iconoEl.outerHTML : '';
-        a.dataset.textoOriginal = a.textContent.replace(iconoEl ? iconoEl.textContent : '', '').trim();
+        a.dataset.candadoOriginal = candadoEl ? candadoEl.outerHTML : '';
+        a.dataset.textoOriginal = textoEl ? textoEl.textContent.trim() : a.textContent.replace(iconoEl ? iconoEl.textContent : '', '').trim();
       }
       const traducido = mapa[id] || a.dataset.textoOriginal;
-      a.innerHTML = `${a.dataset.iconoOriginal}<span class="lateral-texto" data-i18n-menu="1">${esc(traducido)}</span>`;
+      a.innerHTML = `${a.dataset.iconoOriginal}<span class="lateral-texto" data-i18n-menu="1">${esc(traducido)}</span>${a.dataset.candadoOriginal || ''}`;
     });
     document.querySelectorAll('.lateral .titulo-lateral').forEach((el) => {
       el.dataset.i18nMenu = '1';

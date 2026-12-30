@@ -28,14 +28,14 @@ function marcoAcceso(contenido, opciones = {}) {
         <div class="acceso-pie">
           <div class="acceso-pie-enlaces">
             ${(typeof esAppNativa === 'function' ? esAppNativa() : Boolean(typeof window !== 'undefined' && window.ConstruTrackAndroid)) ? '' : '<a href="index.html">Sitio web</a><span aria-hidden="true">·</span>'}
-            ${(typeof esDispositivoIOS === 'function' && esDispositivoIOS() && typeof esPwaStandalone === 'function' && !esPwaStandalone()) ? '<button type="button" class="btn-texto-pie" data-instalar-ios>🍏 Instalar en iPhone</button><span aria-hidden="true">·</span>' : ''}
+            ${(typeof esDispositivoIOS === 'function' && esDispositivoIOS() && typeof esPwaStandalone === 'function' && !esPwaStandalone()) ? '<button type="button" class="btn-texto-pie" data-instalar-ios>🍏 Instalar en iPhone</button><span aria-hidden="true">·</span>' : ((typeof esAppNativa === 'function' && !esAppNativa() && typeof esPwaStandalone === 'function' && !esPwaStandalone()) ? '<button type="button" class="btn-texto-pie" data-instalar-pwa>💻 Instalar App</button><span aria-hidden="true">·</span>' : '')}
             <button type="button" class="btn-texto-pie" data-abrir-tutorial>Tutorial</button>
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-soporte>Soporte</button>
             <span aria-hidden="true">·</span>
             <button type="button" class="btn-texto-pie" data-abrir-legal>Términos y privacidad</button>
           </div>
-          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.9')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
+          <div class="pequeno suave" style="margin-top:8px">© ConstruTrack <strong>v${esc(CONFIG.version || '3.1.0')}</strong> · <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></div>
         </div>
       </main>
       <div class="acceso-indicadores" aria-hidden="true">
@@ -594,12 +594,25 @@ function pantallaRegistro(parametros) {
   const codigoInv = typeof leerInvitacionPendiente === 'function' ? leerInvitacionPendiente() : '';
   const refUrl = (parametros.get('ref') || '').trim().toUpperCase();
   const planUrl = (parametros.get('plan') || '').trim().toUpperCase();
+  if (planUrl) {
+    try {
+      if (planUrl === 'PRUEBA_GUIADA') sessionStorage.removeItem('construtrack-plan-elegido');
+      else sessionStorage.setItem('construtrack-plan-elegido', planUrl);
+    } catch (e) { }
+  }
+  const NOMBRES_PLAN_REGISTRO = {
+    PRUEBA_GUIADA: 'Prueba Guiada · 1 mes gratuito (sujeta a aprobación de AteStackDev)',
+    BASICO: 'Plan Básico · $4,99/mes ($49,99/año · hasta 5 usuarios y 1 proyecto)',
+    CUADRILLA: 'Plan Cuadrilla · $14,99/mes ($149/año · hasta 15 usuarios y 3 proyectos)',
+    CONSTRUCTORA_PRO: 'Constructora Pro · $24,99/mes ($249/año · hasta 45 usuarios y 12 proyectos)',
+    CORPORATIVO: 'Plan Corporativo · $39,99/mes ($390/año · Usuarios y proyectos ilimitados)',
+  };
   marcoAcceso(`
     <div class="acceso-volver-fila"><a class="acceso-volver" href="#inicio">← Volver al inicio</a></div>
     <h1>Crea tu cuenta</h1>
     <p class="bajada">Elige cómo vas a usar ConstruTrack.</p>
     ${planUrl ? `<div class="mensaje mensaje-info pequeno" role="status">
-      Plan seleccionado: <strong>${esc(planUrl === 'PRUEBA_GUIADA' ? 'Prueba Guiada · 1 mes gratuito (sujeta a aprobación de AteStackDev)' : planUrl.replace('_', ' '))}</strong>. Completa tus datos para registrar tu empresa.
+      Plan seleccionado: <strong>${esc(NOMBRES_PLAN_REGISTRO[planUrl] || planUrl.replace('_', ' '))}</strong>. Completa tus datos para registrar tu empresa.
     </div>` : ''}
     ${codigoInv ? `<div class="mensaje mensaje-info pequeno" role="status">
       Código de invitación detectado: <strong>${esc(codigoInv)}</strong>.<br>

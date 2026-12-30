@@ -2,6 +2,15 @@ const CATEGORIAS_INVENTARIO = [['HERRAMIENTA', 'Herramienta'], ['EQUIPO', 'Equip
 
 async function vistaInventario() {
   const zona = contenido();
+  if (typeof Suscripcion !== 'undefined' && !Suscripcion.moduloPermitido(estado.usuario, 'inventario')) {
+    zona.innerHTML = Suscripcion.vistaBloqueadaPorPlan(
+      'Inventario',
+      'Controla la entrega, custodia y devolución de herramientas, maquinaria y materiales asignados a cada trabajador y proyecto.',
+      'CONSTRUCTORA_PRO',
+      'Constructora Pro ($24,99/mes)'
+    );
+    return;
+  }
   const [articulos, personas, obras] = await Promise.all([Api.inventario(), Api.listarUsuarios(), Api.obras()]);
   const filtro = (estado.filtroInventario || '').toLowerCase();
   const categoria = estado.categoriaInventario || '';

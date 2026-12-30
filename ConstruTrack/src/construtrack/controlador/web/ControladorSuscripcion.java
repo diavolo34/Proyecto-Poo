@@ -219,6 +219,10 @@ public class ControladorSuscripcion implements ControladorWeb {
                 .numero("cupoMaximoPersonal", s.cupoMaximoPersonal())
                 .numero("proyectosActivos", empresa.listarObras().size())
                 .numero("cupoMaximoProyectos", s.cupoMaximoProyectos())
+                .logico("permiteNovedades", s.permiteNovedades())
+                .logico("permiteExcelFotos", s.permiteExcelFotos())
+                .logico("permiteInventario", s.permiteInventario())
+                .logico("permiteTalento", s.permiteTalento())
                 .texto("codigoReferido", s.getCodigoReferidoPropio())
                 .numero("pagosPendientes", s.pagosPendientesRevision())
                 .toString();
@@ -255,6 +259,10 @@ public class ControladorSuscripcion implements ControladorWeb {
                 .numero("cupoMaximoPersonal", s.cupoMaximoPersonal())
                 .numero("proyectosActivos", empresa.listarObras().size())
                 .numero("cupoMaximoProyectos", s.cupoMaximoProyectos())
+                .logico("permiteNovedades", s.permiteNovedades())
+                .logico("permiteExcelFotos", s.permiteExcelFotos())
+                .logico("permiteInventario", s.permiteInventario())
+                .logico("permiteTalento", s.permiteTalento())
                 .texto("codigoReferido", s.getCodigoReferidoPropio())
                 .texto("referidoPor", s.getReferidoPorCodigo())
                 .numero("mesesBonoReferidos", s.getMesesBonoReferidos())
@@ -291,15 +299,16 @@ public class ControladorSuscripcion implements ControladorWeb {
     private static String jsonCatalogoPlanes() {
         List<PlanComercial> visibles = Arrays.asList(
                 PlanComercial.PRUEBA_GUIADA,
+                PlanComercial.BASICO,
                 PlanComercial.CUADRILLA,
                 PlanComercial.CONSTRUCTORA_PRO,
                 PlanComercial.CORPORATIVO
         );
         return Json.lista(visibles, plan -> {
-            int cupo = Math.max(1, plan.getCupoPersonalBase());
-            double porPersonaMes = plan.getPrecioMensualUsd() <= 0 ? 0.0
+            int cupo = plan.getCupoPersonalBase();
+            double porPersonaMes = (plan.getPrecioMensualUsd() <= 0 || cupo <= 0) ? 0.0
                     : Math.round((plan.getPrecioMensualUsd() / cupo) * 100.0) / 100.0;
-            double porPersonaAnual = plan.getPrecioAnualUsd() <= 0 ? 0.0
+            double porPersonaAnual = (plan.getPrecioAnualUsd() <= 0 || cupo <= 0) ? 0.0
                     : Math.round(((plan.getPrecioAnualUsd() / 12.0) / cupo) * 100.0) / 100.0;
             return new JsonObjeto()
                     .texto("codigo", plan.name())
@@ -312,6 +321,13 @@ public class ControladorSuscripcion implements ControladorWeb {
                     .numero("porPersonaMensualUsd", porPersonaMes)
                     .numero("porPersonaAnualUsd", porPersonaAnual)
                     .numero("precioPersonaExtraUsd", plan.getPrecioPersonaExtraUsd())
+                    .logico("permiteCuposExtra", plan.permiteCuposExtra())
+                    .logico("ilimitado", plan.esIlimitado())
+                    .logico("permiteNovedades", plan.permiteNovedades())
+                    .logico("permiteExcelFotos", plan.permiteExcelFotos())
+                    .logico("permiteInventario", plan.permiteInventario())
+                    .logico("permiteTalento", plan.permiteTalento())
+                    .numero("diasRetencionFotos", plan.getDiasRetencionFotos())
                     .logico("destacado", plan == PlanComercial.CONSTRUCTORA_PRO)
                     .texto("resumen", plan.getResumen())
                     .toString();

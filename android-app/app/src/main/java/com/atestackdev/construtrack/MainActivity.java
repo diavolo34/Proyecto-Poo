@@ -909,12 +909,12 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.0.9");
+        s.setUserAgentString(s.getUserAgentString() + " ConstruTrackAndroid/3.1.0");
 
         SharedPreferences prefs = preferencias();
-        if (prefs.getInt("apk_build", 0) < 309) {
+        if (prefs.getInt("apk_build", 0) < 310) {
             webView.clearCache(true);
-            prefs.edit().putInt("apk_build", 309).apply();
+            prefs.edit().putInt("apk_build", 310).apply();
         }
 
         webView.addJavascriptInterface(new PuenteNativo(this), "ConstruTrackAndroid");
@@ -1469,7 +1469,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String versionApp() {
-            return "3.0.9";
+            return "3.1.0";
         }
 
         @JavascriptInterface

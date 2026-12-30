@@ -82,7 +82,28 @@ class DescargaApkTest {
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/version.json")).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, verJson.statusCode());
-            assertTrue(verJson.body().contains("\"3.0.9\""));
+            assertTrue(verJson.body().contains("\"3.1.0\""));
+            assertTrue(verJson.body().contains("ConstruTrack_PC.exe"));
+
+            HttpResponse<byte[]> respPc = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/descargas/ConstruTrack_PC.exe")).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200, respPc.statusCode());
+            assertEquals("application/octet-stream",
+                    respPc.headers().firstValue("Content-Type").orElse(""));
+            assertTrue(respPc.headers().firstValue("Content-Disposition").orElse("")
+                    .contains("ConstruTrack_PC.exe"));
+            byte[] exePc = respPc.body();
+            assertTrue(exePc.length > 15_000, "El ejecutable de Windows debe tener contenido real compilado");
+            assertEquals('M', (char) exePc[0]);
+            assertEquals('Z', (char) exePc[1]);
+
+            HttpResponse<String> manifestResp = cliente.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/manifest.webmanifest")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, manifestResp.statusCode());
+            assertTrue(manifestResp.body().contains("window-controls-overlay"));
+            assertTrue(manifestResp.body().contains("shortcuts"));
 
             HttpResponse<String> assetLinks = cliente.send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + puerto + "/.well-known/assetlinks.json")).GET().build(),

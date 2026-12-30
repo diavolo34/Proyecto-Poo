@@ -32,9 +32,11 @@ public class ArchivosEstaticos implements HttpHandler {
         try (InputStream entrada = archivo; OutputStream salida = exchange.getResponseBody()) {
             byte[] bytes = entrada.readAllBytes();
             exchange.getResponseHeaders().add("Content-Type", tipo);
-            if (ruta.toLowerCase(Locale.ROOT).endsWith(".apk")) {
-                String nombreApk = ruta.substring(ruta.lastIndexOf('/') + 1);
-                exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"" + nombreApk + "\"");
+            String rMin = ruta.toLowerCase(Locale.ROOT);
+            if (rMin.endsWith(".apk") || rMin.endsWith(".exe")) {
+                String nombreDescarga = ruta.substring(ruta.lastIndexOf('/') + 1);
+                exchange.getResponseHeaders().set("Content-Disposition",
+                        "attachment; filename=\"" + nombreDescarga + "\"");
             }
             if ("HEAD".equalsIgnoreCase(metodo)) {
                 exchange.sendResponseHeaders(200, -1);
@@ -96,6 +98,9 @@ public class ArchivosEstaticos implements HttpHandler {
         }
         if (r.endsWith(".apk")) {
             return "application/vnd.android.package-archive";
+        }
+        if (r.endsWith(".exe")) {
+            return "application/octet-stream";
         }
         return null;
     }

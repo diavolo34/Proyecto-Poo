@@ -43,13 +43,20 @@ const Suscripcion = (() => {
     const datos = await Api.miSuscripcion();
     if (!zona.isConnected) return;
     const s = datos.suscripcion;
+    if (estado.usuario) {
+      estado.usuario.suscripcion = s;
+    }
     const planesPagos = (datos.planes || []).filter((p) => p.codigo !== 'PRUEBA_GUIADA');
     const canales = datos.canalesPago || [];
     const enIosNativo = typeof esAppIOS === 'function' && esAppIOS();
 
-    if (estado.usuario) {
-      estado.usuario.suscripcion = s;
-    }
+    const parametrosRuta = typeof ruta === 'function' ? ruta().parametros : new URLSearchParams();
+    let planGuardado = '';
+    try { planGuardado = sessionStorage.getItem('construtrack-plan-elegido') || ''; } catch (e) { }
+    const planPreseleccionado = (parametrosRuta.get('plan') || planGuardado || '').toUpperCase();
+    const codigoInicial = planesPagos.some((p) => p.codigo === planPreseleccionado)
+      ? planPreseleccionado
+      : 'CONSTRUCTORA_PRO';
 
     const urlReferido = `${location.origin}${location.pathname}#registro?tipo=gerente&ref=${encodeURIComponent(s.codigoReferido || '')}`;
 
@@ -138,12 +145,28 @@ const Suscripcion = (() => {
         </div>
 
         <div class="sub-planes-grid" id="sub-tarjetas-planes">
-          ${planesPagos.map((p) => `
+          ${planesPagos.map((p) => {
+            const seleccionado = p.codigo === codigoInicial;
+            const lineaCupo = p.ilimitado
+              ? '✓ <strong>Personal y proyectos 100 % ilimitados</strong>'
+              : `✓ Hasta <strong>${p.cupoPersonalBase} personas</strong>${p.porPersonaMensualUsd > 0 ? ` (${formatoUsd(p.porPersonaMensualUsd)}/pers.)` : ''}`;
+            const lineaObras = p.ilimitado
+              ? '✓ <strong>Multiempresa</strong> y todos los módulos sin límite'
+              : (p.proyectosMaximos > 0 ? `✓ Hasta <strong>${p.proyectosMaximos} ${p.proyectosMaximos === 1 ? 'proyecto activo' : 'proyectos activos'}</strong>` : '✓ <strong>Proyectos y áreas ilimitadas</strong>');
+            const lineaModulos = p.codigo === 'BASICO'
+              ? '🔒 Sin Permisos, Excel (.xlsx), Inventario ni Talento'
+              : (p.codigo === 'CUADRILLA'
+                ? '✓ Permisos y reposos · 🔒 Sin Excel (.xlsx) ni Inventario'
+                : '✓ Excel (.xlsx) con fotos, Inventario y Talento Humano');
+            const lineaExtras = p.ilimitado
+              ? '✓ Sin recargos por trabajador adicional'
+              : (p.permiteCuposExtra ? `✓ Persona adicional: <strong>+${formatoUsd(p.precioPersonaExtraUsd)}/mes</strong>` : '✓ Tope fijo de 5 personas');
+            return `
             <label class="sub-plan-opcion${p.destacado ? ' destacado' : ''}" data-card-plan="${esc(p.codigo)}">
-              <input type="radio" name="plan_elegido_ui" value="${esc(p.codigo)}" ${p.destacado ? 'checked' : ''}>
+              <input type="radio" name="plan_elegido_ui" value="${esc(p.codigo)}" ${seleccionado ? 'checked' : ''}>
               <div class="sub-plan-top">
                 <strong>${esc(p.nombre)}</strong>
-                ${p.destacado ? '<span class="chip chip-azul">Recomendado</span>' : ''}
+                ${p.destacado ? '<span class="chip chip-azul">Recomendado</span>' : (p.ilimitado ? '<span class="chip chip-verde">Ilimitado</span>' : '')}
               </div>
               <div class="sub-plan-precio" data-precio-mes="${p.precioMensualUsd}" data-precio-anual="${p.precioAnualUsd}" data-eq-anual="${p.precioMensualEquivAnualUsd}">
                 <span class="sub-monto-principal">${formatoUsd(p.precioMensualUsd)}</span>
@@ -151,12 +174,13 @@ const Suscripcion = (() => {
               </div>
               <div class="pequeno suave sub-plan-subprecio">Anual: ${formatoUsd(p.precioAnualUsd)}/año (${formatoUsd(p.precioMensualEquivAnualUsd)}/mes)</div>
               <ul class="sub-plan-lista pequeno">
-                <li>✓ Hasta <strong>${p.cupoPersonalBase} personas</strong> activas (${formatoUsd(p.porPersonaMensualUsd)}/pers.)</li>
-                <li>✓ ${p.proyectosMaximos > 0 ? `Hasta <strong>${p.proyectosMaximos} proyectos</strong> activos` : '<strong>Proyectos y áreas ilimitadas</strong>'}</li>
-                <li>✓ Persona adicional: <strong>+${formatoUsd(p.precioPersonaExtraUsd)}/mes</strong></li>
+                <li>${lineaCupo}</li>
+                <li>${lineaObras}</li>
+                <li>${lineaModulos}</li>
+                <li>${lineaExtras}</li>
               </ul>
             </label>
-          `).join('')}
+          `;}).join('')}
         </div>
 
         <form id="form-reportar-pago" class="sub-form-pago" novalidate>
@@ -303,7 +327,13 @@ const Suscripcion = (() => {
         });
         const elegidoRadio = zona.querySelector('input[name="plan_elegido_ui"]:checked');
         const pElegido = elegidoRadio ? mapaPlanes[elegidoRadio.value] : planesPagos[0];
-        const extras = Math.max(0, parseInt(inputExtras.value, 10) || 0);
+        if (pElegido && !pElegido.permiteCuposExtra) {
+          inputExtras.value = '0';
+          inputExtras.disabled = true;
+        } else {
+          inputExtras.disabled = false;
+        }
+        const extras = (pElegido && pElegido.permiteCuposExtra) ? Math.max(0, parseInt(inputExtras.value, 10) || 0) : 0;
         if (pElegido && lblTotal) {
           const total = cicloActual === 'ANUAL'
             ? (pElegido.precioAnualUsd + extras * pElegido.precioPersonaExtraUsd * 10)
@@ -617,9 +647,10 @@ const Suscripcion = (() => {
         <div class="campo">
           <label for="adm-plan">Plan a asignar *</label>
           <select id="adm-plan" name="plan">
-            <option value="CUADRILLA" ${emp.plan === 'CUADRILLA' ? 'selected' : ''}>1. Plan Cuadrilla ($39/mes · hasta 15 pers.)</option>
-            <option value="CONSTRUCTORA_PRO" ${emp.plan === 'CONSTRUCTORA_PRO' ? 'selected' : ''}>2. Constructora Pro ($99/mes · hasta 40 pers.)</option>
-            <option value="CORPORATIVO" ${emp.plan === 'CORPORATIVO' ? 'selected' : ''}>3. Plan Corporativo ($219/mes · hasta 100 pers.)</option>
+            <option value="BASICO" ${emp.plan === 'BASICO' ? 'selected' : ''}>1. Plan Básico ($4,99/mes · hasta 5 pers. · 1 obra)</option>
+            <option value="CUADRILLA" ${emp.plan === 'CUADRILLA' ? 'selected' : ''}>2. Plan Cuadrilla ($14,99/mes · hasta 15 pers. · 3 obras)</option>
+            <option value="CONSTRUCTORA_PRO" ${emp.plan === 'CONSTRUCTORA_PRO' ? 'selected' : ''}>3. Constructora Pro ($24,99/mes · hasta 45 pers. · 12 obras)</option>
+            <option value="CORPORATIVO" ${emp.plan === 'CORPORATIVO' ? 'selected' : ''}>4. Plan Corporativo ($39,99/mes · Todo 100 % ilimitado)</option>
             <option value="PRUEBA_GUIADA" ${emp.plan === 'PRUEBA_GUIADA' ? 'selected' : ''}>0. Prueba Guiada (1 mes gratis · hasta 15 pers.)</option>
             <option value="EXENTO_ADMIN" ${emp.esExenta ? 'selected' : ''}>★ Exenta de cobro · Empresa propia ($0 ilimitada)</option>
           </select>
@@ -713,11 +744,46 @@ const Suscripcion = (() => {
     </div>`;
   }
 
+  function moduloPermitido(u, vistaId) {
+    if (!u || !u.suscripcion || Api.esDemo() || u.suscripcion.esExenta) return true;
+    const s = u.suscripcion;
+    if (vistaId === 'permisos' || vistaId === 'reportes-proyecto') return s.permiteNovedades !== false;
+    if (vistaId === 'inventario') return s.permiteInventario !== false;
+    if (vistaId === 'talento') return s.permiteTalento !== false;
+    return true;
+  }
+
+  function vistaBloqueadaPorPlan(tituloVista, descripcion, planRequeridoCodigo, planRequeridoTexto) {
+    const esGer = estado.usuario && estado.usuario.rol === 'Gerente';
+    const enIosNativo = typeof esAppIOS === 'function' && esAppIOS();
+    const planActual = (estado.usuario && estado.usuario.suscripcion && estado.usuario.suscripcion.planNombre) || 'Plan Básico';
+    return encabezado('', tituloVista) + `
+      <section class="tarjeta sub-tarjeta-bloqueo" aria-labelledby="t-mod-bloqueado">
+        <div class="sub-bloqueo-icono" aria-hidden="true">🔒</div>
+        <span class="chip chip-amarillo">Función no incluida en ${esc(planActual)}</span>
+        <h2 id="t-mod-bloqueado" style="margin:10px 0 6px">Desbloquea «${esc(tituloVista)}» mejorando tu plan</h2>
+        <p class="suave" style="max-width:540px;margin:0 auto 16px">${esc(descripcion)}</p>
+        <div class="sub-bloqueo-caja-plan">
+          Disponible a partir de <strong>${esc(planRequeridoTexto)}</strong>
+        </div>
+        <div class="acciones" style="justify-content:center;margin-top:16px">
+          ${esGer
+            ? (enIosNativo
+              ? '<a class="btn btn-primario" href="#mi-suscripcion">Ver estado de mi suscripción</a>'
+              : `<a class="btn btn-primario btn-grande" href="#mi-suscripcion?plan=${encodeURIComponent(planRequeridoCodigo)}">🚀 Mejorar a ${esc(planRequeridoTexto)}</a>`)
+            : '<span class="pequeno suave">Solicita al Gerente de tu empresa actualizar la suscripción en «Mi suscripción».</span>'}
+          <a class="btn btn-contorno" href="#asistencia">Volver a Asistencia</a>
+        </div>
+      </section>`;
+  }
+
   return {
     vistaGerente,
     vistaPanelMaestro,
     abrirModalPanelMaestro,
     bannerEstadoEnApp,
     chipEstadoSuscripcion,
+    moduloPermitido,
+    vistaBloqueadaPorPlan,
   };
 })();

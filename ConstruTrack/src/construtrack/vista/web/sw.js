@@ -1,9 +1,10 @@
-const CACHE_NOMBRE = 'construtrack-estatico-v3.0.9';
+const CACHE_NOMBRE = 'construtrack-estatico-v3.1.0';
 const RECURSOS_BASE = [
   './app.html',
   './index.html',
   './manifest.webmanifest',
-  './css/estilos.css?v=3.0.9',
+  './css/estilos.css?v=3.1.0',
+  './favicon.ico',
   './img/logo.svg',
   './img/apple-touch-icon.png',
   './img/icon-192.png',
@@ -33,7 +34,10 @@ self.addEventListener('fetch', (evento) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/api/') || url.pathname.endsWith('/version.json') || url.pathname.endsWith('.apk')) {
+  if (url.pathname.includes('/api/')
+      || url.pathname.endsWith('/version.json')
+      || url.pathname.endsWith('.apk')
+      || url.pathname.endsWith('.exe')) {
     return;
   }
 

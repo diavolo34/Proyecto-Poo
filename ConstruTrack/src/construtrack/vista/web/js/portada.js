@@ -294,3 +294,16 @@ if (typeof registrarServiceWorkerSeguro === 'function') {
     });
   });
 }());
+
+(function resaltarDescargaRecomendada() {
+  if (typeof InstalarWebApp === 'undefined') return;
+  const plat = InstalarWebApp.detectarPlataforma();
+  const clave = plat === 'windows' ? 'windows'
+    : (plat === 'android' ? 'android'
+      : (plat === 'ios' ? 'ios' : 'web'));
+  const tarjeta = document.querySelector(`[data-plataforma-card="${clave}"]`);
+  if (!tarjeta) return;
+  tarjeta.classList.add('lp-descarga-recomendada');
+  const badge = tarjeta.querySelector('[data-badge-recomendado]');
+  if (badge) badge.hidden = false;
+}());

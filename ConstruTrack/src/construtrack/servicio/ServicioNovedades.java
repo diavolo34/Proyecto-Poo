@@ -39,6 +39,7 @@ public class ServicioNovedades extends ServicioBase {
             LocalDate desde, LocalDate hasta, String descripcion, Map<String, String> extras) {
         verificarAcceso(registra, categoria);
         return modificar(() -> {
+            empresaDe(registra).verificarModuloNovedades();
             Usuario afectado = buscar(registra, cedulaAfectado);
             Map<String, String> datosExtra = new HashMap<>(extras == null ? Map.of() : extras);
             if (categoria == Categoria.REPORTE_OBRA && datosExtra.getOrDefault("obra", "").isBlank() && afectado.getObra() != null) {

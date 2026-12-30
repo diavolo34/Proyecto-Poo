@@ -10,10 +10,11 @@
   <meta name="apple-mobile-web-app-title" content="ConstruTrack">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="shortcut icon" href="favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/estilos.css?v=3.0.9">
-  <link rel="stylesheet" href="css/portada.css?v=3.0.9">
+  <link rel="stylesheet" href="css/estilos.css?v=3.1.0">
+  <link rel="stylesheet" href="css/portada.css?v=3.1.0">
 </head>
 <body class="lp">
   <a class="saltar" href="#principal">Saltar al contenido principal</a>
@@ -39,6 +40,7 @@
         <a href="#soluciones">Soluciones</a>
         <a href="#tutorial">Cómo funciona</a>
         <a href="#planes">Planes</a>
+        <a href="#descargas">Descargas</a>
         <a href="#perfiles">Perfiles</a>
         <a href="#resultados">Resultados</a>
         <a href="#contacto">Contacto</a>
@@ -111,7 +113,15 @@
           <span><strong>✓ 98,6 % puntualidad</strong> en tiempo real</span>
         </div>
 
-        <div class="lp-hero-apk lp-anim-5">
+        <div class="lp-hero-apk lp-hero-descargas lp-anim-5">
+          <a class="lp-btn-apk lp-btn-apk-primario" href="descargas/ConstruTrack_PC.exe" download="ConstruTrack_PC.exe">
+            <span class="lp-apk-icono" aria-hidden="true">💻</span>
+            <span><strong>Descargar para Windows PC (.exe)</strong><small>Windows 10 / 11 · Acceso directo e interfaz dedicada</small></span>
+          </a>
+          <button class="lp-btn-apk" type="button" data-instalar-pwa>
+            <span class="lp-apk-icono" aria-hidden="true">🌐</span>
+            <span><strong>Instalar Web App en 1 clic</strong><small>Windows, Mac, Linux y Móvil · Sin descargas pesadas</small></span>
+          </button>
           <a class="lp-btn-apk" href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">
             <span class="lp-apk-icono" aria-hidden="true">📱</span>
             <span><strong>Descargar App Android (.apk)</strong><small>Android 8.0+ · Cámara GPS y QR integrados</small></span>
@@ -491,83 +501,84 @@
         </header>
 
         <div class="lp-planes-grid lp-aparece">
-          <article class="lp-plan-card lp-plan-prueba">
+          <article class="lp-plan-card" data-plan-mes="$4,99" data-plan-anual="$49,99" data-plan-eq="Anual: $49,99 / año ($4,17/mes · ahorra 2 meses)" data-plan-pers-mes="~$1,00 / persona al mes" data-plan-pers-anual="$0,83 / persona al mes (plan anual)">
             <div>
-              <span class="lp-plan-etiqueta lp-etiqueta-prueba">Sujeta a aprobación</span>
-              <h3>Prueba Guiada</h3>
-              <p class="lp-plan-cupo">Hasta 15 personas · 30 días</p>
+              <span class="lp-plan-etiqueta">Micro-Cuadrillas · Inicio</span>
+              <h3>Plan Básico</h3>
+              <p class="lp-plan-cupo">Hasta 5 personas · 1 proyecto</p>
               <div class="lp-plan-precio-box">
-                <div class="lp-plan-monto"><strong>$0</strong> <span>USD / 1 mes único</span></div>
-                <div class="lp-plan-submonto">Autorización directa por AteStackDev</div>
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$4,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $49,99 / año ($4,17/mes · ahorra 2 meses)</div>
               </div>
+              <div class="lp-plan-por-persona lp-js-pers">~$1,00 / persona al mes</div>
               <ul class="lp-plan-lista">
-                <li><span>✓</span> <strong>1 proyecto piloto real</strong> durante 30 días</li>
-                <li><span>✓</span> Cámara GPS en vivo, mapa y código QR dinámico</li>
-                <li><span>✓</span> Exportación de planilla Excel (.xlsx) con fotos</li>
-                <li><span>✓</span> Conserva tus datos al pasar a un plan comercial</li>
+                <li><span>✓</span> <strong>Función base:</strong> entrada y salida con GPS y QR</li>
+                <li><span>✓</span> Fotografía verificada en obra (historial 7 días)</li>
+                <li><span>✓</span> Horarios 24 h, áreas, puestos y reportes CSV / TXT</li>
+                <li><span>🔒</span> Sin Permisos/Reposos, Excel (.xlsx) ni Inventario</li>
               </ul>
             </div>
-            <a class="btn btn-contorno lp-btn-borde-claro btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=PRUEBA_GUIADA">Solicitar 1 mes gratuito</a>
+            <a class="btn btn-contorno btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=BASICO">Empezar con Plan Básico</a>
           </article>
 
-          <article class="lp-plan-card" data-plan-mes="$39" data-plan-anual="$390" data-plan-eq="Anual: $390 / año ($32,50/mes)" data-plan-pers-mes="$2,60 / persona al mes" data-plan-pers-anual="$2,17 / persona al mes (plan anual)">
+          <article class="lp-plan-card" data-plan-mes="$14,99" data-plan-anual="$149" data-plan-eq="Anual: $149 / año ($12,42/mes · ahorra $30)" data-plan-pers-mes="$1,00 / persona al mes" data-plan-pers-anual="$0,83 / persona al mes (plan anual)">
             <div>
               <span class="lp-plan-etiqueta">Contratistas y Cuadrillas</span>
               <h3>Plan Cuadrilla</h3>
               <p class="lp-plan-cupo">Incluye hasta 15 personas activas</p>
               <div class="lp-plan-precio-box">
-                <div class="lp-plan-monto"><strong class="lp-js-monto">$39</strong> <span class="lp-js-unidad">USD / mes</span></div>
-                <div class="lp-plan-submonto lp-js-sub">Anual: $390 / año ($32,50/mes)</div>
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$14,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $149 / año ($12,42/mes · ahorra $30)</div>
               </div>
-              <div class="lp-plan-por-persona lp-js-pers">$2,60 / persona al mes</div>
+              <div class="lp-plan-por-persona lp-js-pers">$1,00 / persona al mes</div>
               <ul class="lp-plan-lista">
                 <li><span>✓</span> <strong>1 empresa</strong> y hasta <strong>3 proyectos</strong> activos</li>
-                <li><span>✓</span> Asistencia con <strong>fotografía GPS</strong> y geocerca</li>
-                <li><span>✓</span> Horarios flexibles 24 h, áreas y puestos</li>
-                <li><span>✓</span> Permisos, reposos y reportes CSV / TXT</li>
-                <li><span>✓</span> Persona adicional: <strong>+$2,80 USD / mes</strong></li>
+                <li><span>✓</span> Asistencia con <strong>fotografía GPS</strong> (60 días)</li>
+                <li><span>✓</span> <strong>Permisos, reposos médicos</strong> y reportes de obra</li>
+                <li><span>✓</span> Control de horas extra y exportación CSV / TXT</li>
+                <li><span>✓</span> Persona adicional: <strong>+$1,20 USD / mes</strong></li>
               </ul>
             </div>
             <a class="btn btn-secundario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CUADRILLA">Elegir Plan Cuadrilla</a>
           </article>
 
-          <article class="lp-plan-card lp-plan-destacado" data-plan-mes="$99" data-plan-anual="$990" data-plan-eq="Anual: $990 / año ($82,50/mes · ahorra $198)" data-plan-pers-mes="$2,48 / persona al mes" data-plan-pers-anual="$2,06 / persona al mes (plan anual)">
+          <article class="lp-plan-card lp-plan-destacado" data-plan-mes="$24,99" data-plan-anual="$249" data-plan-eq="Anual: $249 / año ($20,75/mes · ahorra $50)" data-plan-pers-mes="$0,56 / persona al mes" data-plan-pers-anual="$0,46 / persona al mes (plan anual)">
             <div>
               <span class="lp-plan-etiqueta lp-etiqueta-destacada">★ Más elegido · Recomendado</span>
               <h3>Constructora Pro</h3>
-              <p class="lp-plan-cupo">Incluye hasta 40 personas activas</p>
+              <p class="lp-plan-cupo">Incluye hasta 45 personas activas</p>
               <div class="lp-plan-precio-box">
-                <div class="lp-plan-monto"><strong class="lp-js-monto">$99</strong> <span class="lp-js-unidad">USD / mes</span></div>
-                <div class="lp-plan-submonto lp-js-sub">Anual: $990 / año ($82,50/mes · ahorra $198)</div>
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$24,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $249 / año ($20,75/mes · ahorra $50)</div>
               </div>
-              <div class="lp-plan-por-persona lp-js-pers">$2,48 / persona al mes</div>
+              <div class="lp-plan-por-persona lp-js-pers">$0,56 / persona al mes</div>
               <ul class="lp-plan-lista">
-                <li><span>✓</span> <strong>Proyectos y áreas ilimitadas</strong> + QR cada 30 s</li>
+                <li><span>✓</span> Hasta <strong>12 proyectos</strong> simultáneos + QR cada 30 s</li>
                 <li><span>✓</span> <strong>Planilla Excel (.xlsx)</strong> con fotos GPS incrustadas</li>
                 <li><span>✓</span> <strong>Inventario de herramientas</strong> y Talento Humano</li>
                 <li><span>✓</span> App iPhone y Android con Face ID / huella y 2FA</li>
-                <li><span>✓</span> Persona adicional: <strong>+$2,40 USD / mes</strong></li>
+                <li><span>✓</span> Persona adicional: <strong>+$0,90 USD / mes</strong></li>
               </ul>
             </div>
             <a class="btn btn-primario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CONSTRUCTORA_PRO">Empezar con Constructora Pro</a>
           </article>
 
-          <article class="lp-plan-card" data-plan-mes="$219" data-plan-anual="$2.190" data-plan-eq="Anual: $2.190 / año ($182,50/mes · ahorra $438)" data-plan-pers-mes="$2,19 / persona al mes" data-plan-pers-anual="$1,83 / persona al mes (plan anual)">
+          <article class="lp-plan-card" data-plan-mes="$39,99" data-plan-anual="$390" data-plan-eq="Anual: $390 / año ($32,50/mes · ahorra $90)" data-plan-pers-mes="Personal y obras 100 % ilimitados" data-plan-pers-anual="Personal, obras y empresas ilimitadas">
             <div>
-              <span class="lp-plan-etiqueta">Grupos y Consorcios</span>
+              <span class="lp-plan-etiqueta">Todo Ilimitado · Consorcios</span>
               <h3>Plan Corporativo</h3>
-              <p class="lp-plan-cupo">Incluye hasta 100 personas activas</p>
+              <p class="lp-plan-cupo">Trabajadores y proyectos ilimitados</p>
               <div class="lp-plan-precio-box">
-                <div class="lp-plan-monto"><strong class="lp-js-monto">$219</strong> <span class="lp-js-unidad">USD / mes</span></div>
-                <div class="lp-plan-submonto lp-js-sub">Anual: $2.190 / año ($182,50/mes · ahorra $438)</div>
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$39,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $390 / año ($32,50/mes · ahorra $90)</div>
               </div>
-              <div class="lp-plan-por-persona lp-js-pers">$2,19 / persona al mes</div>
+              <div class="lp-plan-por-persona lp-js-pers">Personal y obras 100 % ilimitados</div>
               <ul class="lp-plan-lista">
-                <li><span>✓</span> Todo lo incluido en Constructora Pro sin límites</li>
-                <li><span>✓</span> Gestión <strong>multiempresa</strong> para varias razones sociales</li>
-                <li><span>✓</span> Ficha fotográfica completa de todo el personal</li>
-                <li><span>✓</span> Atención prioritaria y acompañamiento inicial</li>
-                <li><span>✓</span> Persona adicional: <strong>+$1,90 USD / mes</strong></li>
+                <li><span>✓</span> <strong>Trabajadores y proyectos ilimitados</strong> sin recargo</li>
+                <li><span>✓</span> Gestión <strong>multiempresa</strong> sin límite de empresas</li>
+                <li><span>✓</span> Excel (.xlsx) con fotos, Inventario y Talento ilimitados</li>
+                <li><span>✓</span> Historial fotográfico completo y respaldos diarios</li>
+                <li><span>✓</span> Soporte VIP prioritario y acompañamiento directo</li>
               </ul>
             </div>
             <a class="btn btn-secundario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CORPORATIVO">Elegir Plan Corporativo</a>
@@ -575,7 +586,9 @@
         </div>
 
         <p class="lp-planes-nota lp-aparece">
-          <strong>Programa de Referidos B2B:</strong> cada constructora activa recibe su propio código de invitación y obtiene <strong>1 mes adicional sin costo</strong> por cada empresa colega referida que contrate su plan.
+          <strong>Prueba Guiada (1 mes gratuito sujeto a aprobación):</strong> ¿Quieres evaluar ConstruTrack en una obra piloto antes de elegir tu plan?
+          <a href="app.html#registro?tipo=gerente&amp;plan=PRUEBA_GUIADA"><strong>Solicita tu Prueba Guiada aquí</strong></a>.
+          Además, con nuestro <strong>Programa de Referidos B2B</strong> obtienes <strong>1 mes gratis</strong> por cada empresa colega que actives.
         </p>
       </div>
     </section>
@@ -592,6 +605,107 @@
         <h3 class="lp-subtitulo-obras" id="titulo-obras" hidden>Proyectos destacados en ejecución</h3>
         <div id="lista-obras" class="lp-obras-grid" aria-live="polite">
           <p class="lp-cargando"><span class="girando"></span> Actualizando indicadores operativos…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTRO DE DESCARGAS MULTIPLATAFORMA -->
+    <section class="lp-seccion lp-seccion-suave" id="descargas" aria-labelledby="t-descargas">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-aparece">
+          <p class="lp-antetitulo">Aplicaciones Oficiales · Versión 3.1.0</p>
+          <h2 id="t-descargas">Descarga o instala ConstruTrack en todos tus dispositivos</h2>
+          <p>Dirige proyectos desde tu computadora de escritorio en oficina y coordina la marcación fotográfica con GPS de tus cuadrillas en campo desde cualquier teléfono móvil.</p>
+        </header>
+
+        <div class="lp-descargas-grid lp-aparece">
+          <article class="lp-descarga-card" data-plataforma-card="windows">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">💻</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu equipo</span>
+              </div>
+              <span class="lp-plan-etiqueta">Escritorio Windows 10 / 11</span>
+              <h3>ConstruTrack para PC (.exe)</h3>
+              <p class="lp-descarga-desc">Ejecutable nativo ultraligero para gerencia, administración y supervisión en oficina.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Crea automáticamente tu ícono en <strong>Escritorio y Menú Inicio</strong></li>
+                <li><span>✓</span> Abre en <strong>ventana propia</strong> sin pestañas del navegador</li>
+                <li><span>✓</span> Exportación directa de planillas <strong>Excel (.xlsx) con fotos</strong></li>
+                <li><span>✓</span> Compatible con Windows 10 y 11 (64 y 32 bits · 32 KB)</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <a class="btn btn-primario btn-bloque" href="descargas/ConstruTrack_PC.exe" download="ConstruTrack_PC.exe">💻 Descargar para Windows (.exe)</a>
+              <span class="lp-descarga-meta">ConstruTrack_PC.exe · v3.1.0 · AteStackDev</span>
+            </div>
+          </article>
+
+          <article class="lp-descarga-card" data-plataforma-card="web">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">🌐</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu equipo</span>
+              </div>
+              <span class="lp-plan-etiqueta lp-etiqueta-destacada">Instalación Web Instantánea</span>
+              <h3>Web App en 1 Clic (PWA)</h3>
+              <p class="lp-descarga-desc">Instala ConstruTrack directamente desde tu navegador como una aplicación independiente en 2 segundos.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Funciona en <strong>Windows, macOS, Linux, Chromebook y Móvil</strong></li>
+                <li><span>✓</span> Se ancla a tu <strong>Barra de Tareas o Dock</strong> con su ícono oficial</li>
+                <li><span>✓</span> Actualizaciones automáticas al instante sin reinstalar</li>
+                <li><span>✓</span> Accesos rápidos a Asistencia, Supervisión y Suscripción</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <button class="btn btn-primario btn-bloque" type="button" data-instalar-pwa>🌐 Instalar Web App ahora</button>
+              <span class="lp-descarga-meta">Chrome · Edge · Safari · Brave · v3.1.0</span>
+            </div>
+          </article>
+
+          <article class="lp-descarga-card" data-plataforma-card="android">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">📱</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu teléfono</span>
+              </div>
+              <span class="lp-plan-etiqueta">Android 8.0 o superior</span>
+              <h3>Aplicación Android (.apk)</h3>
+              <p class="lp-descarga-desc">Paquete nativo firmado por AteStackDev para personal en obra, supervisores y residentes.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>Cámara GPS en vivo</strong> y validación dentro del radio de obra</li>
+                <li><span>✓</span> Escáner de <strong>código QR dinámico</strong> e inicio con huella</li>
+                <li><span>✓</span> Notificaciones operativas y respaldo de marcación sin señal</li>
+                <li><span>✓</span> Paquete firmado con esquema de seguridad Android V2 + V3</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <a class="btn btn-secundario btn-bloque" data-descargar-apk href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK Android</a>
+              <span class="lp-descarga-meta">ConstruTrack.apk · v3.1.0 · Build 310</span>
+            </div>
+          </article>
+
+          <article class="lp-descarga-card" data-plataforma-card="ios">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">🍏</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu iPhone</span>
+              </div>
+              <span class="lp-plan-etiqueta">iPhone y iPad · iOS 15+</span>
+              <h3>ConstruTrack para iOS</h3>
+              <p class="lp-descarga-desc">Experiencia nativa a pantalla completa en dispositivos Apple sin depender de tiendas externas.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Acceso biométrico rápido con <strong>Face ID y Touch ID</strong></li>
+                <li><span>✓</span> Fotografía verificada con ubicación GPS puntual en obra</li>
+                <li><span>✓</span> Ícono oficial en tu pantalla de inicio en 2 toques desde Safari</li>
+                <li><span>✓</span> Compatible con iPhone y iPad desde iOS 15 en adelante</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <button class="btn btn-secundario btn-bloque" type="button" data-instalar-ios>🍏 Instalar en iPhone / iPad</button>
+              <span class="lp-descarga-meta">Safari iOS / iPadOS · v3.1.0</span>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -625,11 +739,13 @@
         </div>
         <div class="lp-cta-panel-accion">
           <h3>Empieza a usar ConstruTrack hoy</h3>
-          <p>Activa el espacio privado de tu empresa en minutos o instala la aplicación en iPhone (iOS) y Android.</p>
+          <p>Activa el espacio privado de tu empresa en minutos o descarga la aplicación en Windows PC, Web, iPhone (iOS) y Android.</p>
           <a class="btn btn-primario btn-grande btn-bloque" href="app.html#registro?tipo=gerente">Registrar mi empresa</a>
           <a class="btn btn-secundario btn-grande btn-bloque" href="app.html#login">Iniciar sesión</a>
-          <button class="btn btn-contorno btn-bloque" type="button" data-instalar-ios>🍏 Instalar en iPhone / iPad (iOS v3.0.9)</button>
-          <a class="btn btn-contorno btn-bloque" data-descargar-apk href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK para Android (v3.0.9)</a>
+          <a class="btn btn-contorno btn-bloque" href="descargas/ConstruTrack_PC.exe" download="ConstruTrack_PC.exe">💻 Descargar para Windows PC (.exe v3.1.0)</a>
+          <button class="btn btn-contorno btn-bloque" type="button" data-instalar-pwa>🌐 Instalar Web App en 1 clic (PWA v3.1.0)</button>
+          <button class="btn btn-contorno btn-bloque" type="button" data-instalar-ios>🍏 Instalar en iPhone / iPad (iOS v3.1.0)</button>
+          <a class="btn btn-contorno btn-bloque" data-descargar-apk href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK para Android (v3.1.0)</a>
           <a class="btn btn-contorno btn-bloque" href="mailto:atestackdev@gmail.com?subject=Informaci%C3%B3n%20Comercial%20ConstruTrack">Escribir a AteStackDev</a>
         </div>
       </div>
@@ -650,6 +766,7 @@
           <li><a href="#soluciones">Módulos operativos</a></li>
           <li><a href="#tutorial">Cómo funciona</a></li>
           <li><a href="#planes">Planes y precios</a></li>
+          <li><a href="#descargas">Descargar aplicaciones</a></li>
           <li><a href="#perfiles">Perfiles de uso</a></li>
         </ul>
       </nav>
@@ -673,17 +790,17 @@
       </div>
     </div>
     <div class="lp-contenedor lp-pie-final">
-      <span>© 2026 ConstruTrack v3.0.9 · Obra original creada por <strong>AteStackDev</strong>. Todos los derechos reservados. Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">OpenStreetMap contributors</a> (ODbL).</span>
+      <span>© 2026 ConstruTrack v3.1.0 · Obra original creada por <strong>AteStackDev</strong>. Todos los derechos reservados. Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">OpenStreetMap contributors</a> (ODbL).</span>
       <span><button type="button" class="lp-btn-legal lp-btn-legal-acento" data-abrir-legal="terminos">Términos, Privacidad y Licencias</button> · Contacto: <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></span>
     </div>
   </footer>
 
-  <script src="js/config.js?v=3.0.9"></script>
-  <script src="js/ui.js?v=3.0.9"></script>
-  <script src="js/api.js?v=3.0.9"></script>
-  <script src="js/tutorial.js?v=3.0.9"></script>
-  <script src="js/legal.js?v=3.0.9"></script>
-  <script src="js/chatbot.js?v=3.0.9"></script>
-  <script src="js/portada.js?v=3.0.9"></script>
+  <script src="js/config.js?v=3.1.0"></script>
+  <script src="js/ui.js?v=3.1.0"></script>
+  <script src="js/api.js?v=3.1.0"></script>
+  <script src="js/tutorial.js?v=3.1.0"></script>
+  <script src="js/legal.js?v=3.1.0"></script>
+  <script src="js/chatbot.js?v=3.1.0"></script>
+  <script src="js/portada.js?v=3.1.0"></script>
 </body>
 </html>

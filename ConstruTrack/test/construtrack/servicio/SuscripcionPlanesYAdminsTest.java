@@ -267,11 +267,17 @@ class SuscripcionPlanesYAdminsTest {
     @Test
     @DisplayName("API HTTP completa: catálogo de planes, reporte de comprobante, aprobación admin, bono por referido y persistencia")
     void apiHttpComprobantePagoReferidoYPersistencia() throws Exception {
-        // 1. Catálogo público GET /api/planes
+        // 1. Catálogo público GET /api/planes con los 4 planes comerciales + Prueba Guiada
         HttpResponse<String> planesResp = get("/api/planes", null);
         assertEquals(200, planesResp.statusCode());
+        assertTrue(planesResp.body().contains("BASICO"));
+        assertTrue(planesResp.body().contains("4.99"));
+        assertTrue(planesResp.body().contains("CUADRILLA"));
+        assertTrue(planesResp.body().contains("14.99"));
         assertTrue(planesResp.body().contains("CONSTRUCTORA_PRO"));
-        assertTrue(planesResp.body().contains("990"));
+        assertTrue(planesResp.body().contains("249"));
+        assertTrue(planesResp.body().contains("CORPORATIVO"));
+        assertTrue(planesResp.body().contains("390"));
 
         // 2. Registrar Admin (manzanofrancisco69@gmail.com) + Empresa A (referidora) + Empresa B (referida)
         String regAdmin = post("/api/registro", "{\"correo\":\"manzanofrancisco69@gmail.com\",\"nombre\":\"Francisco\","
@@ -329,7 +335,7 @@ class SuscripcionPlanesYAdminsTest {
         assertEquals(EstadoSuscripcion.ACTIVA, empB.getSuscripcion().getEstado());
         assertEquals(PlanComercial.CONSTRUCTORA_PRO, empB.getSuscripcion().getPlan());
         assertEquals(CicloFacturacion.ANUAL, empB.getSuscripcion().getCiclo());
-        assertEquals(42, empB.getSuscripcion().cupoMaximoPersonal(), "40 base + 2 extra");
+        assertEquals(47, empB.getSuscripcion().cupoMaximoPersonal(), "45 base + 2 extra");
         assertEquals(365L, empB.getSuscripcion().diasRestantes(servicios.suscripcion().hoy()));
 
         // Constructora Pionera recibió automáticamente +30 días de bono por referido (30 + 30 = 60 días)
@@ -340,21 +346,154 @@ class SuscripcionPlanesYAdminsTest {
         Plataforma recargada = repositorio.cargar();
         Empresa deltaCargada = recargada.buscarEmpresa("Ingeniería Delta");
         assertEquals(PlanComercial.CONSTRUCTORA_PRO, deltaCargada.getSuscripcion().getPlan());
-        assertEquals(42, deltaCargada.getSuscripcion().cupoMaximoPersonal());
+        assertEquals(47, deltaCargada.getSuscripcion().cupoMaximoPersonal());
         assertEquals(1, deltaCargada.getSuscripcion().getPagos().size());
         assertEquals(1, recargada.buscarEmpresa("Constructora Pionera").getSuscripcion().getMesesBonoReferidos());
     }
 
     @Test
-    @DisplayName("La portada pública incluye la sección Planes y Precios con la prueba guiada y los 3 planes comerciales")
+    @DisplayName("Plan Básico ($4,99) permite asistencia base para 5 usuarios y 1 proyecto pero bloquea módulos avanzados; Plan Corporativo ($39,99) es 100% ilimitado")
+    void planBasicoBloqueaModulosAvanzadosYCorporativoEsIlimitado() {
+        Cuenta admin = servicios.registro().registrar(Map.of(
+                "correo", "atestackdev@gmail.com",
+                "nombre", "AteStack",
+                "apellido", "Dev",
+                "documento", "10999888",
+                "telefono", "+58 412 9998877",
+                "clave", "Admin1234",
+                "confirmacion", "Admin1234"
+        ));
+        Cuenta micro = servicios.registro().registrar(Map.of(
+                "tipo", "gerente",
+                "empresa", "Remodelaciones Express",
+                "correo", "contacto@remodelaciones.com",
+                "nombre", "Pedro",
+                "apellido", "Salazar",
+                "documento", "18555666",
+                "telefono", "+58 414 5556677",
+                "clave", "Micro1234",
+                "confirmacion", "Micro1234"
+        ));
+
+        // Plan Básico rechaza cupos adicionales (> 0)
+        assertThrows(construtrack.modelo.excepciones.DatoInvalidoException.class, () ->
+                servicios.suscripcion().cambiarPlanComoAdmin(admin, null, Map.of(
+                        "empresa", "Remodelaciones Express",
+                        "plan", "BASICO",
+                        "ciclo", "MENSUAL",
+                        "cuposExtra", "2"
+                )));
+
+        // Activar Plan Básico ($4,99/mes · tope fijo 5 personas y 1 proyecto)
+        servicios.suscripcion().cambiarPlanComoAdmin(admin, null, Map.of(
+                "empresa", "Remodelaciones Express",
+                "plan", "BASICO",
+                "ciclo", "MENSUAL",
+                "cuposExtra", "0"
+        ));
+        Empresa empMicro = plataforma.buscarEmpresa("Remodelaciones Express");
+        assertEquals(PlanComercial.BASICO, empMicro.getSuscripcion().getPlan());
+        assertEquals(5, empMicro.getSuscripcion().cupoMaximoPersonal());
+        assertEquals(1, empMicro.getSuscripcion().cupoMaximoProyectos());
+
+        // Funciones base permitidas: 1 proyecto, marcación de asistencia y exportación CSV
+        servicios.obras().crear(micro.getUsuario(), Map.of(
+                "nombre", "Local Centro",
+                "ubicacion", "Av. Bolívar",
+                "inicio", "2026-12-28",
+                "fin", "2027-02-01"
+        ));
+        assertNotNull(servicios.asistencia().marcarEntrada(micro.getUsuario()));
+        assertNotNull(servicios.supervision().exportar(micro.getUsuario(), "asistencia", "csv", "ultimos7"));
+
+        // El 2do proyecto se bloquea en Plan Básico
+        assertThrows(OperacionInvalidaException.class, () -> servicios.obras().crear(micro.getUsuario(), Map.of(
+                "nombre", "Local Norte",
+                "ubicacion", "Av. Libertador",
+                "inicio", "2026-12-28",
+                "fin", "2027-02-01"
+        )));
+
+        // Puede registrar 4 trabajadores más (1 gerente + 4 = 5); el 6to se bloquea
+        for (int i = 1; i <= 4; i++) {
+            servicios.personal().registrar(micro.getUsuario(), Map.of(
+                    "rol", "Empleado",
+                    "cedula", String.valueOf(32000000 + i),
+                    "nombre", "Operario Basico " + (char) ('A' + i),
+                    "clave", "Obrero123",
+                    "dias", "LU,MA,MI,JU,VI",
+                    "horaEntrada", "08:00",
+                    "horaSalida", "17:00"
+            ));
+        }
+        assertThrows(OperacionInvalidaException.class, () -> servicios.personal().registrar(micro.getUsuario(), Map.of(
+                "rol", "Empleado",
+                "cedula", "32000099",
+                "nombre", "Operario Sexto",
+                "clave", "Obrero123",
+                "dias", "LU,MA,MI,JU,VI",
+                "horaEntrada", "08:00",
+                "horaSalida", "17:00"
+        )));
+
+        // Módulos avanzados bloqueados en Plan Básico: Excel .xlsx, Permisos/Reportes, Inventario y Talento Humano
+        assertThrows(OperacionInvalidaException.class,
+                () -> servicios.supervision().exportar(micro.getUsuario(), "asistencia", "xlsx", "ultimos7"));
+        assertThrows(OperacionInvalidaException.class,
+                () -> servicios.novedades().registrar(micro.getUsuario(),
+                        construtrack.modelo.novedades.Categoria.LICENCIA,
+                        "PERMISO_LABORAL", "32000001",
+                        java.time.LocalDate.of(2026, 12, 29), java.time.LocalDate.of(2026, 12, 29),
+                        "Cita personal", Map.of()));
+        assertThrows(OperacionInvalidaException.class,
+                () -> servicios.inventario().crear(micro.getUsuario(), Map.of(
+                        "categoria", "HERRAMIENTA",
+                        "nombre", "Taladro Bosch",
+                        "cantidad", "2"
+                )));
+        assertThrows(OperacionInvalidaException.class,
+                () -> servicios.talento().registrarEgreso(micro.getUsuario(), "32000001", Map.of(
+                        "tipo", "RENUNCIA",
+                        "fecha", "2026-12-28",
+                        "motivo", "Fin de contrato"
+                )));
+
+        // Mejorar a Plan Corporativo ($39,99/mes · $390/año) desbloquea cupos ilimitados (0) y todos los módulos
+        servicios.suscripcion().cambiarPlanComoAdmin(admin, null, Map.of(
+                "empresa", "Remodelaciones Express",
+                "plan", "CORPORATIVO",
+                "ciclo", "ANUAL",
+                "cuposExtra", "0"
+        ));
+        assertEquals(PlanComercial.CORPORATIVO, empMicro.getSuscripcion().getPlan());
+        assertEquals(0, empMicro.getSuscripcion().cupoMaximoPersonal(), "0 = personal ilimitado");
+        assertEquals(0, empMicro.getSuscripcion().cupoMaximoProyectos(), "0 = proyectos ilimitados");
+        assertTrue(empMicro.getSuscripcion().getPlan().esIlimitado());
+        assertNotNull(servicios.obras().crear(micro.getUsuario(), Map.of(
+                "nombre", "Local Norte",
+                "ubicacion", "Av. Libertador",
+                "inicio", "2026-12-28",
+                "fin", "2027-02-01"
+        )));
+        assertNotNull(servicios.inventario().crear(micro.getUsuario(), Map.of(
+                "categoria", "HERRAMIENTA",
+                "nombre", "Taladro Bosch",
+                "cantidad", "2"
+        )));
+        assertNotNull(servicios.supervision().exportar(micro.getUsuario(), "asistencia", "xlsx", "ultimos7"));
+    }
+
+    @Test
+    @DisplayName("La portada pública incluye la sección Planes y Precios con los 4 planes comerciales y la prueba guiada")
     void portadaIncluyePlanesYPrecios() throws Exception {
         HttpResponse<String> portada = get("/index.html", null);
         assertEquals(200, portada.statusCode());
         assertTrue(portada.body().contains("id=\"planes\""));
-        assertTrue(portada.body().contains("Prueba Guiada"));
+        assertTrue(portada.body().contains("Plan Básico"));
         assertTrue(portada.body().contains("Plan Cuadrilla"));
         assertTrue(portada.body().contains("Constructora Pro"));
         assertTrue(portada.body().contains("Plan Corporativo"));
+        assertTrue(portada.body().contains("Prueba Guiada"));
     }
 
     private HttpResponse<String> get(String ruta, String token) throws Exception {

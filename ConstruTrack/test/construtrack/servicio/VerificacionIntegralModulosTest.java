@@ -184,19 +184,20 @@ class VerificacionIntegralModulosTest {
     }
 
     @Test
-    @DisplayName("Recorrido integral por todos los módulos de ConstruTrack v3.0.9 sin fallos")
+    @DisplayName("Recorrido integral por todos los módulos de ConstruTrack v3.1.0 sin fallos")
     void verificacionIntegralDeTodosLosModulos() throws Exception {
-        // Recursos estáticos v3.0.9, biometría y ausencia de handlers inline prohibidos por CSP
+        // Recursos estáticos v3.1.0, biometría y ausencia de handlers inline prohibidos por CSP
         HttpResponse<String> appHtml = get("/app.html", null);
         assertEquals(200, appHtml.statusCode());
-        assertTrue(appHtml.body().contains("js/biometria.js?v=3.0.9"));
-        assertTrue(appHtml.body().contains("js/suscripcion.js?v=3.0.9"));
+        assertTrue(appHtml.body().contains("js/biometria.js?v=3.1.0"));
+        assertTrue(appHtml.body().contains("js/suscripcion.js?v=3.1.0"));
         HttpResponse<String> bioJs = get("/js/biometria.js", null);
         assertEquals(200, bioJs.statusCode());
         assertTrue(bioJs.body().contains("ofrecerPrimeraVez"));
         HttpResponse<String> verJson = get("/version.json", null);
         assertEquals(200, verJson.statusCode());
-        assertTrue(verJson.body().contains("\"3.0.9\""));
+        assertTrue(verJson.body().contains("\"3.1.0\""));
+        assertTrue(verJson.body().contains("ConstruTrack_PC.exe"));
 
         Path dirJs = Path.of("ConstruTrack/src/construtrack/vista/web/js");
         if (Files.isDirectory(dirJs)) {

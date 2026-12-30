@@ -40,7 +40,7 @@ function registrarServiceWorkerSeguro() {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=3.0.9').catch(() => {});
+    navigator.serviceWorker.register('sw.js?v=3.1.0').catch(() => {});
   });
 }
 
@@ -666,11 +666,143 @@ const InstalarIOS = {
   },
 };
 
+const InstalarWebApp = {
+  eventoDiferido: null,
+
+  detectarPlataforma() {
+    if (typeof navigator === 'undefined') return 'web';
+    if (esDispositivoIOS()) return 'ios';
+    const ua = (navigator.userAgent || '').toLowerCase();
+    if (ua.includes('android')) return 'android';
+    if (ua.includes('win')) return 'windows';
+    if (ua.includes('mac')) return 'macos';
+    if (ua.includes('linux')) return 'linux';
+    return 'web';
+  },
+
+  disponibleEnUnClic() {
+    return Boolean(this.eventoDiferido);
+  },
+
+  async instalar() {
+    if (esAppNativa() || esPwaStandalone()) {
+      aviso('¡ConstruTrack ya se está ejecutando como aplicación instalada en tu dispositivo!');
+      return;
+    }
+    if (esDispositivoIOS()) {
+      InstalarIOS.abrirGuia();
+      return;
+    }
+    if (this.eventoDiferido) {
+      const promptActual = this.eventoDiferido;
+      this.eventoDiferido = null;
+      try {
+        promptActual.prompt();
+        const resultado = await promptActual.userChoice;
+        if (resultado && resultado.outcome === 'accepted') {
+          aviso('¡Instalando ConstruTrack en tu dispositivo!');
+        }
+      } catch (_) {
+        this.abrirCentroModal();
+      }
+      return;
+    }
+    this.abrirCentroModal();
+  },
+
+  abrirCentroModal() {
+    const plat = this.detectarPlataforma();
+    const esMac = plat === 'macos';
+    const esWin = plat === 'windows';
+    const pasosPwa = esMac
+      ? 'En <strong>Chrome o Edge</strong> haz clic en el ícono <strong>⊕ Instalar ConstruTrack</strong> en la barra de direcciones. En <strong>Safari (macOS Sonoma+)</strong> abre <strong>Archivo → Agregar al Dock</strong>.'
+      : 'En <strong>Google Chrome, Microsoft Edge o Brave</strong> haz clic en el ícono <strong>⊕ Instalar ConstruTrack</strong> a la derecha de la barra de direcciones (o abre el menú <strong>⋮ → Guardar y compartir → Instalar ConstruTrack</strong>).';
+
+    const m = Modal.abrir('Instalar o Descargar ConstruTrack (v3.1.0)', `
+      <div class="ios-guia-cuerpo">
+        <div class="ios-guia-cabecera">
+          <img src="img/icon-192.png" width="56" height="56" alt="ConstruTrack" class="ios-guia-icono">
+          <div>
+            <span class="chip chip-azul">Multiplataforma · Windows · Mac · Android · iOS</span>
+            <h3 style="margin:4px 0 2px">Elige cómo instalar ConstruTrack</h3>
+            <p class="pequeno suave" style="margin:0">Ventana dedicada sin barras del navegador, acceso directo en el Escritorio y conexión en tiempo real.</p>
+          </div>
+        </div>
+        <ol class="ios-guia-pasos">
+          <li>
+            <span class="ios-guia-icono-paso" aria-hidden="true">🌐</span>
+            <div>
+              <strong>Opción 1 · Instalar Web App directa desde el navegador (Windows / Mac / Linux)</strong>
+              <p class="pequeno suave" style="margin:4px 0 0">${pasosPwa}</p>
+            </div>
+          </li>
+          <li>
+            <span class="ios-guia-icono-paso" aria-hidden="true">💻</span>
+            <div>
+              <strong>Opción 2 · Ejecutable nativo para Windows PC (.exe · 32 KB)${esWin ? ' · Recomendado para tu PC' : ''}</strong>
+              <p class="pequeno suave" style="margin:4px 0 8px">Descarga <code>ConstruTrack_PC.exe</code> (Windows 10 y 11). Al abrirlo crea automáticamente el ícono oficial en tu Escritorio y Menú Inicio.</p>
+              <a class="btn btn-primario btn-chico" href="descargas/ConstruTrack_PC.exe" download="ConstruTrack_PC.exe">💻 Descargar ConstruTrack_PC.exe</a>
+            </div>
+          </li>
+          <li>
+            <span class="ios-guia-icono-paso" aria-hidden="true">📱</span>
+            <div>
+              <strong>Opción 3 · Teléfonos Android (.apk) y iPhone / iPad (iOS)</strong>
+              <p class="pequeno suave" style="margin:4px 0 8px">Lleva el control de asistencia con fotografía GPS, código QR y huella / Face ID en obra.</p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <a class="btn btn-secundario btn-chico" href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK Android</a>
+                <button type="button" class="btn btn-contorno btn-chico" id="modal-ir-guia-ios">🍏 Guía para iPhone / iPad</button>
+              </div>
+            </div>
+          </li>
+        </ol>
+        <div class="acciones">
+          <a class="btn btn-secundario" href="app.html">Abrir versión Web</a>
+          <button type="button" class="btn btn-primario" data-cerrar>Listo</button>
+        </div>
+      </div>
+    `);
+    const btnGuiaIos = m && m.querySelector('#modal-ir-guia-ios');
+    if (btnGuiaIos) {
+      btnGuiaIos.addEventListener('click', () => {
+        Modal.cerrar();
+        InstalarIOS.abrirGuia();
+      });
+    }
+  },
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (ev) => {
+    ev.preventDefault();
+    InstalarWebApp.eventoDiferido = ev;
+    document.documentElement.classList.add('pwa-instalable');
+  });
+  window.addEventListener('appinstalled', () => {
+    InstalarWebApp.eventoDiferido = null;
+    document.documentElement.classList.remove('pwa-instalable');
+    aviso('¡ConstruTrack quedó instalada correctamente en tu dispositivo!');
+  });
+}
+
 document.addEventListener('click', (ev) => {
-  const btnIos = ev.target.closest && ev.target.closest('[data-instalar-ios]');
+  if (!ev.target || !ev.target.closest) return;
+  const btnIos = ev.target.closest('[data-instalar-ios]');
   if (btnIos) {
     ev.preventDefault();
     InstalarIOS.abrirGuia();
+    return;
+  }
+  const btnPwa = ev.target.closest('[data-instalar-pwa]');
+  if (btnPwa) {
+    ev.preventDefault();
+    InstalarWebApp.instalar();
+    return;
+  }
+  const btnCentro = ev.target.closest('[data-abrir-descargas]');
+  if (btnCentro) {
+    ev.preventDefault();
+    InstalarWebApp.abrirCentroModal();
   }
 });
 

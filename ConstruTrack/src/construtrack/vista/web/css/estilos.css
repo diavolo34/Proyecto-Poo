@@ -2172,7 +2172,7 @@ html.es-app-ios [data-instalar-ios] {
 }
 .sub-planes-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -2298,8 +2298,52 @@ html.es-app-ios [data-instalar-ios] {
   background: var(--fondo);
   font-size: 13px;
 }
+.lateral-candado {
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.78;
+}
+.lateral-item-bloqueado .lateral-texto {
+  opacity: 0.85;
+}
+.sub-tarjeta-bloqueo {
+  text-align: center;
+  padding: 36px 24px;
+  max-width: 640px;
+  margin: 18px auto;
+  border: 1.5px dashed var(--borde);
+}
+.sub-bloqueo-icono {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--acento-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+.sub-bloqueo-caja-plan {
+  display: inline-block;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  font-size: 13.5px;
+}
+@media (max-width: 1180px) {
+  .sub-planes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 860px) {
-  .sub-rejilla-resumen,
+  .sub-rejilla-resumen {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
   .sub-planes-grid {
     grid-template-columns: 1fr;
   }

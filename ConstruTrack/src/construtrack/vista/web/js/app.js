@@ -421,13 +421,16 @@ function dibujarApp(vista) {
           <button type="button" class="lateral-cerrar-movil" id="cerrar-menu-lateral" aria-label="Cerrar menú">✕</button>
         </div>
         <div class="lateral-lista-opciones">
-          ${grupos.map((g) => (g ? `<div class="titulo-lateral">${esc(g)}</div>` : '') + disponibles.filter((v) => v.grupo === g).map((v, idx) =>
-            `<a href="#${v.id}" style="--item-idx:${idx}" ${v.id === vista.id ? 'aria-current="page"' : ''}><span class="lateral-icono" aria-hidden="true">${v.icono}</span><span class="lateral-texto">${esc(v.titulo)}</span></a>`).join('')).join('')}
+          ${grupos.map((g) => (g ? `<div class="titulo-lateral">${esc(g)}</div>` : '') + disponibles.filter((v) => v.grupo === g).map((v, idx) => {
+            const bloqueadoPlan = typeof Suscripcion !== 'undefined' && !Suscripcion.moduloPermitido(u, v.id);
+            const candado = bloqueadoPlan ? '<span class="lateral-candado" aria-label="Requiere plan superior" title="Incluido en un plan superior">🔒</span>' : '';
+            return `<a href="#${v.id}" style="--item-idx:${idx}" ${v.id === vista.id ? 'aria-current="page"' : ''}${bloqueadoPlan ? ' class="lateral-item-bloqueado"' : ''}><span class="lateral-icono" aria-hidden="true">${v.icono}</span><span class="lateral-texto">${esc(v.titulo)}</span>${candado}</a>`;
+          }).join('')).join('')}
         </div>
         <div class="lateral-acciones-movil">
           <button type="button" class="btn btn-contorno btn-chico btn-bloque" id="abrir-guia-lateral">🎓 Ver tutorial de uso</button>
         </div>
-        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.0.9')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button></div>
+        <div class="firma-lateral">© ConstruTrack <strong>v${esc(CONFIG.version || '3.1.0')}</strong> · <strong>AteStackDev</strong><br><a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a> · <button type="button" class="btn-texto-pie" id="abrir-legal-lateral" style="font-size:11.5px">Términos y privacidad</button>${(typeof esAppNativa === 'function' && !esAppNativa() && typeof esPwaStandalone === 'function' && !esPwaStandalone()) ? ' · <button type="button" class="btn-texto-pie" data-abrir-descargas style="font-size:11.5px">💻 Instalar App</button>' : ''}</div>
       </nav>
       <main class="contenido" id="principal" tabindex="-1"><p class="vacio"><span class="girando"></span> Cargando…</p></main>
     </div>`;

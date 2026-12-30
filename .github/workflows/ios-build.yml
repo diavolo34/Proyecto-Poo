@@ -9,7 +9,7 @@ on:
 
 jobs:
   validar-proyecto-ios:
-    name: Validar Proyecto Nativo iOS (Swift 5 / Xcode v3.0.9)
+    name: Validar Proyecto Nativo iOS (Swift 5 / Xcode v3.1.0)
     runs-on: ubuntu-latest
     steps:
       - name: Clonar repositorio
@@ -36,7 +36,7 @@ jobs:
           pbx = (root / "ConstruTrack.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
           assert pbx.count("{") == pbx.count("}"), "project.pbxproj desbalanceado"
           assert "com.atestackdev.construtrack" in pbx
-          assert "MARKETING_VERSION = 3.0.9;" in pbx
+          assert "MARKETING_VERSION = 3.1.0;" in pbx
 
           swift_files = [
               "AppDelegate.swift",
@@ -57,7 +57,7 @@ jobs:
               fn = icons_dir / img["filename"]
               assert fn.is_file() and fn.stat().st_size > 200, f"Falta icono iOS: {fn}"
 
-          print("Proyecto iOS Swift 5 / Xcode v3.0.9 validado exitosamente.")
+          print("Proyecto iOS Swift 5 / Xcode v3.1.0 validado exitosamente.")
           PY
 
   compilar-xcode-macos:
@@ -105,7 +105,7 @@ jobs:
       - name: Subir artefactos iOS
         uses: actions/upload-artifact@v4
         with:
-          name: ConstruTrack-iOS-v3.0.9
+          name: ConstruTrack-iOS-v3.1.0
           path: |
             artifacts_ios/ConstruTrack-iOS-Unsigned.ipa
             artifacts_ios/ConstruTrack-iPhoneSimulator.app.zip
