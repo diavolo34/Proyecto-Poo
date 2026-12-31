@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ConstruTrack · Control de Asistencia, Personal y Operaciones en Obra | AteStackDev</title>
+  <meta name="description" content="ConstruTrack: solución empresarial para constructoras y contratistas. Controla la asistencia en obra con fotografía y ubicación verificada, supervisa cuadrillas, autoriza permisos, administra herramientas y descarga reportes ejecutivos en Excel.">
+  <meta name="theme-color" content="#E07A1F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ConstruTrack">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/estilos.css?v=3.1.0">
+  <link rel="stylesheet" href="css/portada.css?v=3.1.0">
+</head>
+<body class="lp">
+  <a class="saltar" href="#principal">Saltar al contenido principal</a>
+
+  <div class="lp-barra-top">
+    <div class="lp-contenedor lp-barra-top-fila">
+      <span>Solución integral de control de asistencia y gestión de obras · Un producto de <strong>AteStackDev</strong></span>
+      <div class="lp-barra-top-der">
+        <span id="estado-servidor" class="lp-estado-pill" aria-live="polite">Conectando…</span>
+        <a href="mailto:atestackdev@gmail.com" class="lp-correo-top">✉ atestackdev@gmail.com</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="lp-cabecera" id="lp-cabecera">
+    <div class="lp-contenedor lp-cabecera-fila">
+      <a class="marca lp-marca" href="index.html" aria-label="ConstruTrack, inicio">
+        <span id="logo-cabecera"></span>
+        <span>ConstruTrack <small class="lp-submarca">by AteStackDev</small></span>
+      </a>
+      <nav class="lp-nav" id="lp-menu" aria-label="Navegación principal">
+        <a href="#producto">El Producto</a>
+        <a href="#soluciones">Soluciones</a>
+        <a href="#tutorial">Cómo funciona</a>
+        <a href="#planes">Planes</a>
+        <a href="#descargas">Descargas</a>
+        <a href="#perfiles">Perfiles</a>
+        <a href="#resultados">Resultados</a>
+        <a href="#contacto">Contacto</a>
+        <a class="lp-solo-menu" href="app.html#login">Iniciar sesión</a>
+        <a class="lp-solo-menu" href="app.html#registro?tipo=gerente">Registrar mi empresa</a>
+      </nav>
+      <div class="lp-cabecera-acciones">
+        <a class="btn btn-contorno lp-ocultar-movil" href="app.html#login">Iniciar sesión</a>
+        <a class="btn btn-primario" href="app.html#registro?tipo=gerente">Empezar ahora</a>
+        <button class="lp-menu-boton" id="lp-menu-boton" type="button" aria-expanded="false" aria-controls="lp-menu" aria-label="Abrir el menú">
+          <span aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="principal" class="lp-main" tabindex="-1">
+
+    <!-- HERO CARRUSEL DE PORTADA CON TÍTULO CENTRADO Y ANIMACIÓN -->
+    <section class="lp-hero" id="lp-hero" aria-labelledby="lp-titulo">
+      <div class="lp-hero-carrusel" aria-hidden="true">
+        <div class="lp-hero-slide activo" style="background-image:url('img/corp-hero.jpg')" data-leyenda="Dirección y supervisión ejecutiva en cada frente de obra"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/corp-checkin-gps.jpg')" data-leyenda="Registro de ingreso con fotografía en vivo y ubicación verificada"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/acceso-bg-1.jpg')" data-leyenda="Coordinación simultánea de proyectos y cuadrillas en campo"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/acceso-bg-3.jpg')" data-leyenda="Puntualidad comprobable y asistencia lista para nómina"></div>
+        <div class="lp-hero-slide" style="background-image:url('img/acceso-bg-4.jpg')" data-leyenda="Custodia responsable de herramientas, equipos y dotación"></div>
+        <div class="lp-hero-velo"></div>
+      </div>
+      <div class="lp-hero-halo lp-hero-halo-1" aria-hidden="true"></div>
+      <div class="lp-hero-halo lp-hero-halo-2" aria-hidden="true"></div>
+
+      <button class="lp-carrusel-flecha lp-carrusel-prev" id="lp-hero-prev" type="button" aria-label="Imagen anterior de portada">‹</button>
+      <button class="lp-carrusel-flecha lp-carrusel-next" id="lp-hero-next" type="button" aria-label="Siguiente imagen de portada">›</button>
+
+      <div class="lp-contenedor lp-hero-centro">
+        <div class="lp-insignia-hero lp-anim-1">
+          <span class="lp-punto-acento" aria-hidden="true"></span>
+          Gestión de Asistencia y Productividad para la Construcción
+        </div>
+
+        <h1 id="lp-titulo" class="lp-titulo-centrado lp-anim-2">
+          <span class="solo-lector">Supervisa cada proyecto con fotografía y ubicación en obra, puntualidad comprobable, reportes ejecutivos en Excel y herramientas bajo control</span>
+          <span aria-hidden="true">
+            <span class="lp-titulo-linea">Supervisa cada proyecto con</span>
+            <span class="lp-rotador" id="lp-rotador" data-palabras="fotografía y ubicación en obra|puntualidad 100 % comprobable|reportes Excel con evidencia|varias empresas en una sola cuenta|herramientas bajo custodia">
+              <span class="lp-resalte lp-rotador-palabra">fotografía y ubicación en obra</span>
+            </span>
+          </span>
+        </h1>
+
+        <p class="lp-bajada lp-anim-3">
+          Elimina la incertidumbre sobre quién está realmente en cada frente de trabajo.
+          ConstruTrack centraliza el registro de asistencia desde el teléfono móvil, la supervisión de cuadrillas,
+          la autorización de permisos y reposos, el control de equipos asignados y los reportes listos para nómina.
+        </p>
+
+        <form class="lp-hero-formulario lp-anim-4" id="form-empezar" novalidate>
+          <label for="correo-empezar" class="solo-lector">Correo empresarial</label>
+          <div class="lp-hero-campo">
+            <input id="correo-empezar" name="correo" type="email" autocomplete="email" placeholder="gerencia@tuconstructora.com" aria-describedby="ayuda-empezar">
+            <button class="btn btn-primario btn-grande" type="submit">Crear mi empresa</button>
+          </div>
+          <p class="lp-ayuda" id="ayuda-empezar">Puesta en marcha en minutos: registra tu empresa como Gerente o incorpórate a varias empresas con una misma cuenta.</p>
+        </form>
+
+        <div class="lp-hero-sellos lp-anim-5">
+          <span><strong>✓ Evidencia visual</strong> al iniciar turno</span>
+          <span><strong>✓ Planillas Excel</strong> con foto por jornada</span>
+          <span><strong>✓ Multiempresa</strong> con un mismo usuario</span>
+          <span><strong>✓ 98,6 % puntualidad</strong> en tiempo real</span>
+        </div>
+
+        <div class="lp-hero-apk lp-hero-descargas lp-anim-5">
+          <a class="lp-btn-apk lp-btn-apk-primario" href="descargas/ConstruTrack_PC.exe" download="ConstruTrack_PC.exe">
+            <span class="lp-apk-icono" aria-hidden="true">💻</span>
+            <span><strong>Descargar para Windows PC (.exe)</strong><small>Windows 10 / 11 · Acceso directo e interfaz dedicada</small></span>
+          </a>
+          <button class="lp-btn-apk" type="button" data-instalar-pwa>
+            <span class="lp-apk-icono" aria-hidden="true">🌐</span>
+            <span><strong>Instalar Web App en 1 clic</strong><small>Windows, Mac, Linux y Móvil · Sin descargas pesadas</small></span>
+          </button>
+          <a class="lp-btn-apk" href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">
+            <span class="lp-apk-icono" aria-hidden="true">📱</span>
+            <span><strong>Descargar App Android (.apk)</strong><small>Android 8.0+ · Cámara GPS y QR integrados</small></span>
+          </a>
+        </div>
+
+        <div class="lp-carrusel-barra lp-anim-5" aria-label="Selector de escenas de portada">
+          <span class="lp-carrusel-leyenda" id="lp-hero-leyenda">Dirección y supervisión ejecutiva en cada frente de obra</span>
+          <div class="lp-carrusel-puntos" role="tablist">
+            <button type="button" class="lp-carrusel-punto activo" data-hero-slide="0" aria-label="Escena 1" aria-selected="true"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="1" aria-label="Escena 2" aria-selected="false"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="2" aria-label="Escena 3" aria-selected="false"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="3" aria-label="Escena 4" aria-selected="false"><span></span></button>
+            <button type="button" class="lp-carrusel-punto" data-hero-slide="4" aria-label="Escena 5" aria-selected="false"><span></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FRANJA DE BENEFICIOS DE NEGOCIO -->
+    <section class="lp-franja-pilares" aria-label="Beneficios principales">
+      <div class="lp-contenedor lp-pilares-rejilla">
+        <article class="lp-pilar lp-aparece">
+          <span class="lp-pilar-num">01</span>
+          <h2>Presencia Real Comprobada</h2>
+          <p>Cada trabajador registra su llegada con fotografía tomada al instante, hora oficial, dirección exacta del sitio y mapa de referencia.</p>
+        </article>
+        <article class="lp-pilar lp-aparece lp-delay-1">
+          <span class="lp-pilar-num">02</span>
+          <h2>Nómina y Horas Extra Exactas</h2>
+          <p>Calcula automáticamente retardos, horas trabajadas y tiempo adicional, pagando únicamente lo que fue revisado y aprobado.</p>
+        </article>
+        <article class="lp-pilar lp-aparece lp-delay-2">
+          <span class="lp-pilar-num">03</span>
+          <h2>Protección de Herramientas</h2>
+          <p>Conoce en todo momento quién tiene cada equipo o maquinaria, en qué obra se encuentra y cuándo debe devolverlo.</p>
+        </article>
+        <article class="lp-pilar lp-aparece lp-delay-3">
+          <span class="lp-pilar-num">04</span>
+          <h2>Respaldo en Cada Decisión</h2>
+          <p>Permisos, reposos médicos, incidencias y desvinculaciones quedan documentados con responsable, nota formal y comprobantes.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- PRESENTACIÓN COMERCIAL DEL PRODUCTO -->
+    <section class="lp-seccion lp-seccion-clara" id="producto" aria-labelledby="t-empresa">
+      <div class="lp-contenedor lp-institucional-rejilla">
+        <div class="lp-aparece lp-aparece-izq">
+          <p class="lp-antetitulo">Por qué elegir ConstruTrack</p>
+          <h2 id="t-empresa">Diseñado para resolver el control diario de empresas con personal en campo</h2>
+          <p class="lp-parrafo-formal">
+            Dirigir varios proyectos al mismo tiempo exige información confiable sin depender de partes en papel ni mensajes dispersos.
+            <strong>ConstruTrack</strong> reúne en una sola plataforma ejecutiva la asistencia diaria, la organización por especialidades,
+            el seguimiento de plazos de obra y la custodia de activos.
+          </p>
+          <p class="lp-parrafo-formal">
+            Desde el primer día tu gerencia obtiene visibilidad completa: sabes exactamente cuántas personas ingresaron a cada obra,
+            detectas ausencias o retrasos a tiempo, respaldas cada incapacidad médica con su justificativo y descargas reportes en Excel
+            listos para administración, auditoría o presentación ante clientes.
+          </p>
+          <div class="lp-metricas-institucionales">
+            <div class="lp-caja-metrica">
+              <strong>Adaptado a tu Estructura</strong>
+              <span>Organiza tu empresa por proyectos, áreas de especialidad y cargos, manteniendo cada operación ordenada y privada.</span>
+            </div>
+            <div class="lp-caja-metrica">
+              <strong>Cero Pérdida de Información</strong>
+              <span>Todo el historial laboral, entregas de equipos y autorizaciones gerenciales permanece disponible para consulta inmediata.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lp-aparece lp-aparece-der lp-evidencia-card">
+          <div class="lp-evidencia-foto">
+            <img src="img/corp-checkin-gps.jpg" width="960" height="720" alt="Profesional en obra registrando su asistencia matutina desde el teléfono móvil">
+            <div class="lp-sello-demo">
+              <div class="lp-sello-demo-titulo">Torre Empresarial · Frente Estructura</div>
+              <div class="lp-sello-demo-hora">
+                <span class="lp-sello-reloj">06:58</span>
+                <span class="lp-sello-ampm">a.m.</span>
+                <span class="lp-sello-barra"></span>
+                <span>14 de dic 2026<br><small>Lunes · Ingreso verificado</small></span>
+              </div>
+              <div class="lp-sello-demo-dir">📍 Av. Principal, Sector Empresarial</div>
+              <div class="lp-sello-demo-gps">Ubicación confirmada dentro del perímetro de la obra</div>
+            </div>
+          </div>
+          <div class="lp-evidencia-pie">
+            <strong>Registro fotográfico con ubicación integrada</strong>
+            <p>Cada entrada conserva la imagen del trabajador con fecha, hora oficial y dirección del sitio, disponible en su historial y en el reporte Excel.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOLUCIONES INTERACTIVAS -->
+    <section class="lp-seccion" id="soluciones" aria-labelledby="t-soluciones">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-aparece">
+          <p class="lp-antetitulo">Soluciones Integrales</p>
+          <h2 id="t-soluciones">Todo lo que tu operación necesita en un solo lugar</h2>
+          <p>Explora cómo cada módulo impulsa el orden administrativo, la puntualidad y la rentabilidad de tus proyectos.</p>
+        </header>
+
+        <div class="lp-tabs-contenedor lp-aparece">
+          <div class="lp-tabs-lista" role="tablist" aria-label="Soluciones de ConstruTrack">
+            <button type="button" class="lp-tab activo" role="tab" aria-selected="true" data-solucion="sol-asistencia">
+              <span>📸</span> Asistencia Verificada
+            </button>
+            <button type="button" class="lp-tab" role="tab" aria-selected="false" data-solucion="sol-supervision">
+              <span>📊</span> Supervisión y Reportes Excel
+            </button>
+            <button type="button" class="lp-tab" role="tab" aria-selected="false" data-solucion="sol-aprobaciones">
+              <span>📋</span> Permisos y Cronograma
+            </button>
+            <button type="button" class="lp-tab" role="tab" aria-selected="false" data-solucion="sol-inventario">
+              <span>🛠</span> Equipos y Talento Humano
+            </button>
+          </div>
+
+          <div class="lp-tab-panel lp-panel-activo" id="sol-asistencia" role="tabpanel">
+            <div class="lp-solucion-grid">
+              <div class="lp-solucion-info">
+                <span class="lp-tag-modulo">Control de Ingreso</span>
+                <h3>Asistencia confiable desde cualquier frente de obra</h3>
+                <p>Garantiza que cada jornada registrada corresponda a personal realmente presente en el sitio asignado:</p>
+                <ul class="lp-lista-checks">
+                  <li><strong>Fotografía tomada al momento:</strong> Captura en directo con sello automático de hora oficial, dirección del lugar, proyecto y mapa de ubicación.</li>
+                  <li><strong>Validación por perímetro de obra:</strong> Verifica si la marcación se realizó dentro del área definida para el proyecto.</li>
+                  <li><strong>Código dinámico en acceso:</strong> Opción de mostrar un código visual en la entrada de la obra que se renueva cada 30 segundos.</li>
+                  <li><strong>Revisión sin frenar la operación:</strong> Si un trabajador marca fuera de rango, el ingreso queda pendiente para que su supervisor lo confirme revisando el mapa y la foto.</li>
+                </ul>
+                <a class="btn btn-primario" href="app.html#registro?tipo=gerente">Implementar en mi empresa</a>
+              </div>
+              <div class="lp-solucion-media">
+                <img src="img/corp-checkin-gps.jpg" width="960" height="720" alt="Registro de entrada con evidencia fotográfica en obra">
+              </div>
+            </div>
+          </div>
+
+          <div class="lp-tab-panel oculto" id="sol-supervision" role="tabpanel">
+            <div class="lp-solucion-grid">
+              <div class="lp-solucion-info">
+                <span class="lp-tag-modulo">Control Ejecutivo</span>
+                <h3>Indicadores claros, alertas automáticas y Excel con fotografías</h3>
+                <p>Convierte los registros diarios en información lista para tomar decisiones y cerrar nómina sin errores:</p>
+                <ul class="lp-lista-checks">
+                  <li><strong>Planilla Excel con evidencia visual:</strong> Descarga el reporte de asistencias con la fotografía de cada entrada integrada directamente en su fila.</li>
+                  <li><strong>Doble verificación en el historial:</strong> Consulta en un clic tanto el punto exacto en el mapa como la imagen capturada por el colaborador.</li>
+                  <li><strong>Control transparente de horas extra:</strong> Distingue automáticamente horas adicionales en días hábiles y en días libres para su autorización.</li>
+                  <li><strong>Alertas preventivas:</strong> Recibe avisos inmediatos ante ausencias seguidas sin justificar, retardos frecuentes, equipos vencidos o retrasos en proyectos.</li>
+                </ul>
+                <a class="btn btn-primario" href="app.html#login">Acceder al panel ejecutivo</a>
+              </div>
+              <div class="lp-solucion-media">
+                <img src="img/producto-supervision.png" width="1280" height="760" alt="Panel ejecutivo de puntualidad, alertas y descarga de reportes">
+              </div>
+            </div>
+          </div>
+
+          <div class="lp-tab-panel oculto" id="sol-aprobaciones" role="tabpanel">
+            <div class="lp-solucion-grid">
+              <div class="lp-solucion-info">
+                <span class="lp-tag-modulo">Orden Administrativo</span>
+                <h3>Autorizaciones formales y seguimiento de proyectos</h3>
+                <p>Centraliza todas las solicitudes del personal y el avance de tus obras con respaldo documental completo:</p>
+                <ul class="lp-lista-checks">
+                  <li><strong>Gestión de permisos y reposos médicos:</strong> Registra datos del centro de salud y adjunta el comprobante digital para revisión de la gerencia.</li>
+                  <li><strong>Justificación automática de días:</strong> Al aprobarse un reposo médico, esos días quedan cubiertos como incapacidad y se evita marcar asistencia por error.</li>
+                  <li><strong>Aprobación gerencial con constancia:</strong> Cada decisión incluye una nota obligatoria y deja registro de quién autorizó y en qué fecha.</li>
+                  <li><strong>Avance y prórrogas de proyectos:</strong> Controla qué obras están planificadas, en ejecución o concluidas, recibiendo alertas ante cualquier cambio de fecha.</li>
+                </ul>
+                <a class="btn btn-primario" href="app.html#registro?tipo=gerente">Organizar mis proyectos</a>
+              </div>
+              <div class="lp-solucion-media">
+                <img src="img/producto-tablero.png" width="1280" height="760" alt="Panel visual de solicitudes pendientes, aprobadas y seguimiento de novedades">
+              </div>
+            </div>
+          </div>
+
+          <div class="lp-tab-panel oculto" id="sol-inventario" role="tabpanel">
+            <div class="lp-solucion-grid">
+              <div class="lp-solucion-info">
+                <span class="lp-tag-modulo">Patrimonio y Personal</span>
+                <h3>Custodia de herramientas y gestión de talento humano</h3>
+                <p>Reduce pérdidas de material en obra y lleva un control impecable del ciclo laboral de tu equipo:</p>
+                <ul class="lp-lista-checks">
+                  <li><strong>Préstamo responsable de equipos:</strong> Registra entregas de herramientas y maquinaria por colaborador, proyecto y fecha prevista de devolución.</li>
+                  <li><strong>Estado al recibir:</strong> Documenta si el equipo regresó operativo, con daños para mantenimiento o extraviado.</li>
+                  <li><strong>Cierre laboral ordenado:</strong> Procesa renuncias y despidos verificando comprobante de pago, carta correspondiente y devolución de implementos.</li>
+                  <li><strong>Expediente laboral descargable:</strong> Desactiva el acceso de inmediato conservando todo el respaldo histórico del trabajador.</li>
+                </ul>
+                <a class="btn btn-primario" href="app.html#registro?tipo=gerente">Proteger mis activos</a>
+              </div>
+              <div class="lp-solucion-media">
+                <img src="img/producto-obras.png" width="1280" height="760" alt="Control de proyectos activos, personal asignado y herramientas entregadas">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TUTORIAL BREVE DE USO -->
+    <section class="lp-seccion lp-seccion-oscura" id="tutorial" aria-labelledby="t-tutorial">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-encabezado-claro lp-aparece">
+          <p class="lp-antetitulo lp-antetitulo-ambar">Guía Rápida de Uso</p>
+          <h2 id="t-tutorial">Cómo empezar a trabajar en 4 pasos simples</h2>
+          <p>Una experiencia intuitiva para todo tu equipo, desde la gerencia hasta el personal en obra. Selecciona un perfil para ver su recorrido.</p>
+        </header>
+
+        <div class="lp-tutorial-selector lp-aparece" role="tablist" aria-label="Recorrido según tu perfil">
+          <button type="button" class="lp-tut-btn activo" role="tab" aria-selected="true" data-tutorial="tut-gerente">
+            1. Soy Gerente (Poner en marcha mi empresa)
+          </button>
+          <button type="button" class="lp-tut-btn" role="tab" aria-selected="false" data-tutorial="tut-empleado">
+            2. Soy Colaborador (Registrar mi jornada)
+          </button>
+          <button type="button" class="lp-tut-btn" role="tab" aria-selected="false" data-tutorial="tut-supervisor">
+            3. Soy Supervisor (Coordinar y descargar Excel)
+          </button>
+        </div>
+
+        <div class="lp-tut-panel lp-panel-activo" id="tut-gerente" role="tabpanel">
+          <div class="lp-pasos-grid">
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 1</div>
+              <h3>Registra tu empresa</h3>
+              <p>Pulsa <strong>«Crear mi empresa»</strong>, completa tus datos y escribe el nombre de tu constructora para abrir tu espacio corporativo.</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 2</div>
+              <h3>Define proyectos y áreas</h3>
+              <p>Crea tus obras indicando ubicación y fechas estimadas, y organiza las áreas de trabajo (Electricidad, Plomería, Obra civil, Logística).</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 3</div>
+              <h3>Invita a tu equipo</h3>
+              <p>En <strong>«Registro de personal»</strong> genera invitaciones individuales asignando cargo y proyecto, y envíalas por correo en un clic.</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 4</div>
+              <h3>Supervisa y descarga reportes</h3>
+              <p>Autoriza permisos o reposos desde tu panel, controla tu inventario y exporta en <strong>«Supervisión»</strong> la planilla Excel con fotografías.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="lp-tut-panel oculto" id="tut-empleado" role="tabpanel">
+          <div class="lp-pasos-grid">
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 1</div>
+              <h3>Ingresa con tu invitación</h3>
+              <p>Crea tu cuenta eligiendo <em>«Me uno a una empresa»</em> e introduce el código personal que te entregó tu gerente para vincularte a tu obra.</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 2</div>
+              <h3>Inicia tu jornada</h3>
+              <p>Al llegar al sitio entra en <strong>«Asistencia»</strong> y pulsa <strong>«Marcar entrada»</strong> (escaneando el código de acceso si tu proyecto lo solicita).</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 3</div>
+              <h3>Toma tu foto en el sitio</h3>
+              <p>Captura tu fotografía desde la cámara integrada: quedará registrada automáticamente con la hora, la dirección del lugar y el mapa.</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 4</div>
+              <h3>Registra salida y consulta</h3>
+              <p>Al finalizar el turno pulsa <strong>«Marcar salida»</strong>. En todo momento puedes revisar tus jornadas, ubicación, fotos, permisos y equipos a cargo.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="lp-tut-panel oculto" id="tut-supervisor" role="tabpanel">
+          <div class="lp-pasos-grid">
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 1</div>
+              <h3>Coordina tu área</h3>
+              <p>Organiza a tu cuadrilla asignada y muestra en pantalla el código de ingreso diario cuando la obra requiera validación presencial.</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 2</div>
+              <h3>Revisa ubicación y fotografía</h3>
+              <p>En <strong>«Supervisión»</strong> o en el historial de cada persona, abre el mapa y la foto de entrada para validar cualquier marcación observada.</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 3</div>
+              <h3>Gestiona novedades y horas extra</h3>
+              <p>Aprueba el tiempo adicional trabajado, carga permisos o justificativos médicos de tu personal y notifica ajustes en los plazos de obra.</p>
+            </article>
+            <article class="lp-paso-card">
+              <div class="lp-paso-badge">Paso 4</div>
+              <h3>Obtén el Excel de asistencias</h3>
+              <p>En <strong>«Reportes»</strong> elige <em>Excel con fotos</em> para descargar al instante el informe completo con horarios, direcciones e imágenes.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="lp-tutorial-cta">
+          <a class="btn btn-primario btn-grande" href="app.html#registro?tipo=gerente">Comenzar con mi empresa</a>
+          <a class="btn lp-btn-claro btn-grande" href="app.html#registro?tipo=unirme">Unirme con invitación</a>
+          <button class="btn lp-btn-borde-claro btn-grande" type="button" id="lp-abrir-arqui">Hablar con el asistente Arqui</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERFILES OPERATIVOS -->
+    <section class="lp-seccion lp-seccion-clara" id="perfiles" aria-labelledby="t-roles">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-aparece">
+          <p class="lp-antetitulo">Organización Clara</p>
+          <h2 id="t-roles">Una vista a la medida de cada responsabilidad</h2>
+          <p>ConstruTrack adapta sus herramientas según la función de cada integrante dentro de tu empresa.</p>
+        </header>
+        <div class="lp-roles-grid">
+          <article class="lp-rol-card lp-aparece">
+            <div class="lp-rol-cabecera">
+              <img src="img/rol-empleado.svg" width="52" height="52" alt="">
+              <div>
+                <span class="lp-rol-etiqueta">Personal en Obra</span>
+                <h3>Colaborador / Técnico</h3>
+              </div>
+            </div>
+            <ul>
+              <li>Registra su entrada diaria con fotografía y ubicación verificada en segundos.</li>
+              <li>Consulta su historial transparente de jornadas, mapa y evidencia fotográfica.</li>
+              <li>Visualiza sus permisos autorizados y las herramientas entregadas bajo su cuidado.</li>
+            </ul>
+          </article>
+
+          <article class="lp-rol-card lp-rol-destacado lp-aparece lp-delay-1">
+            <div class="lp-rol-cabecera">
+              <img src="img/rol-supervisor.svg" width="52" height="52" alt="">
+              <div>
+                <span class="lp-rol-etiqueta">Liderazgo en Campo</span>
+                <h3>Supervisor de Área</h3>
+              </div>
+            </div>
+            <ul>
+              <li>Verifica en mapa y fotografía dónde marcó cada integrante de su cuadrilla.</li>
+              <li>Autoriza horas extra, gestiona inicio y cierre de obras e informa prórrogas.</li>
+              <li>Carga permisos, reposos médicos e incidencias y descarga reportes en Excel.</li>
+            </ul>
+          </article>
+
+          <article class="lp-rol-card lp-aparece lp-delay-2">
+            <div class="lp-rol-cabecera">
+              <img src="img/rol-gerente.svg" width="52" height="52" alt="">
+              <div>
+                <span class="lp-rol-etiqueta">Dirección Empresarial</span>
+                <h3>Gerente General</h3>
+              </div>
+            </div>
+            <ul>
+              <li>Configura la empresa, sus áreas de especialidad, puestos e invitaciones de personal.</li>
+              <li>Aprueba o rechaza con nota formal permisos, reposos e informes de proyecto.</li>
+              <li>Administra el inventario completo de equipos y los cierres laborales en Talento Humano.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANES Y PRECIOS COMERCIALES -->
+    <section class="lp-seccion lp-seccion-suave" id="planes" aria-labelledby="t-planes">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-aparece">
+          <p class="lp-antetitulo">Licenciamiento Empresarial Transparente</p>
+          <h2 id="t-planes">Planes adaptados al tamaño de tus cuadrillas y proyectos</h2>
+          <p>Incluyen asistencia fotográfica verificada por GPS, control de proyectos, permisos laborales, soporte móvil en iPhone y Android y actualizaciones continuas.</p>
+          <div class="lp-planes-switch" id="lp-planes-toggle" role="group" aria-label="Modalidad de pago">
+            <button type="button" class="lp-switch-btn activo" data-lp-ciclo="mensual">Pago Mensual</button>
+            <button type="button" class="lp-switch-btn" data-lp-ciclo="anual">Pago Anual <span class="lp-switch-pill">2 meses gratis</span></button>
+          </div>
+        </header>
+
+        <div class="lp-planes-grid lp-aparece">
+          <article class="lp-plan-card" data-plan-mes="$4,99" data-plan-anual="$49,99" data-plan-eq="Anual: $49,99 / año ($4,17/mes · ahorra 2 meses)" data-plan-pers-mes="~$1,00 / persona al mes" data-plan-pers-anual="$0,83 / persona al mes (plan anual)">
+            <div>
+              <span class="lp-plan-etiqueta">Micro-Cuadrillas · Inicio</span>
+              <h3>Plan Básico</h3>
+              <p class="lp-plan-cupo">Hasta 5 personas · 1 proyecto</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$4,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $49,99 / año ($4,17/mes · ahorra 2 meses)</div>
+              </div>
+              <div class="lp-plan-por-persona lp-js-pers">~$1,00 / persona al mes</div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>Función base:</strong> entrada y salida con GPS y QR</li>
+                <li><span>✓</span> Fotografía verificada en obra (historial 7 días)</li>
+                <li><span>✓</span> Horarios 24 h, áreas, puestos y reportes CSV / TXT</li>
+                <li><span>🔒</span> Sin Permisos/Reposos, Excel (.xlsx) ni Inventario</li>
+              </ul>
+            </div>
+            <a class="btn btn-contorno btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=BASICO">Empezar con Plan Básico</a>
+          </article>
+
+          <article class="lp-plan-card" data-plan-mes="$14,99" data-plan-anual="$149" data-plan-eq="Anual: $149 / año ($12,42/mes · ahorra $30)" data-plan-pers-mes="$1,00 / persona al mes" data-plan-pers-anual="$0,83 / persona al mes (plan anual)">
+            <div>
+              <span class="lp-plan-etiqueta">Contratistas y Cuadrillas</span>
+              <h3>Plan Cuadrilla</h3>
+              <p class="lp-plan-cupo">Incluye hasta 15 personas activas</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$14,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $149 / año ($12,42/mes · ahorra $30)</div>
+              </div>
+              <div class="lp-plan-por-persona lp-js-pers">$1,00 / persona al mes</div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>1 empresa</strong> y hasta <strong>3 proyectos</strong> activos</li>
+                <li><span>✓</span> Asistencia con <strong>fotografía GPS</strong> (60 días)</li>
+                <li><span>✓</span> <strong>Permisos, reposos médicos</strong> y reportes de obra</li>
+                <li><span>✓</span> Control de horas extra y exportación CSV / TXT</li>
+                <li><span>✓</span> Persona adicional: <strong>+$1,20 USD / mes</strong></li>
+              </ul>
+            </div>
+            <a class="btn btn-secundario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CUADRILLA">Elegir Plan Cuadrilla</a>
+          </article>
+
+          <article class="lp-plan-card lp-plan-destacado" data-plan-mes="$24,99" data-plan-anual="$249" data-plan-eq="Anual: $249 / año ($20,75/mes · ahorra $50)" data-plan-pers-mes="$0,56 / persona al mes" data-plan-pers-anual="$0,46 / persona al mes (plan anual)">
+            <div>
+              <span class="lp-plan-etiqueta lp-etiqueta-destacada">★ Más elegido · Recomendado</span>
+              <h3>Constructora Pro</h3>
+              <p class="lp-plan-cupo">Incluye hasta 45 personas activas</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$24,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $249 / año ($20,75/mes · ahorra $50)</div>
+              </div>
+              <div class="lp-plan-por-persona lp-js-pers">$0,56 / persona al mes</div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Hasta <strong>12 proyectos</strong> simultáneos + QR cada 30 s</li>
+                <li><span>✓</span> <strong>Planilla Excel (.xlsx)</strong> con fotos GPS incrustadas</li>
+                <li><span>✓</span> <strong>Inventario de herramientas</strong> y Talento Humano</li>
+                <li><span>✓</span> App iPhone y Android con Face ID / huella y 2FA</li>
+                <li><span>✓</span> Persona adicional: <strong>+$0,90 USD / mes</strong></li>
+              </ul>
+            </div>
+            <a class="btn btn-primario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CONSTRUCTORA_PRO">Empezar con Constructora Pro</a>
+          </article>
+
+          <article class="lp-plan-card" data-plan-mes="$39,99" data-plan-anual="$390" data-plan-eq="Anual: $390 / año ($32,50/mes · ahorra $90)" data-plan-pers-mes="Personal y obras 100 % ilimitados" data-plan-pers-anual="Personal, obras y empresas ilimitadas">
+            <div>
+              <span class="lp-plan-etiqueta">Todo Ilimitado · Consorcios</span>
+              <h3>Plan Corporativo</h3>
+              <p class="lp-plan-cupo">Trabajadores y proyectos ilimitados</p>
+              <div class="lp-plan-precio-box">
+                <div class="lp-plan-monto"><strong class="lp-js-monto">$39,99</strong> <span class="lp-js-unidad">USD / mes</span></div>
+                <div class="lp-plan-submonto lp-js-sub">Anual: $390 / año ($32,50/mes · ahorra $90)</div>
+              </div>
+              <div class="lp-plan-por-persona lp-js-pers">Personal y obras 100 % ilimitados</div>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>Trabajadores y proyectos ilimitados</strong> sin recargo</li>
+                <li><span>✓</span> Gestión <strong>multiempresa</strong> sin límite de empresas</li>
+                <li><span>✓</span> Excel (.xlsx) con fotos, Inventario y Talento ilimitados</li>
+                <li><span>✓</span> Historial fotográfico completo y respaldos diarios</li>
+                <li><span>✓</span> Soporte VIP prioritario y acompañamiento directo</li>
+              </ul>
+            </div>
+            <a class="btn btn-secundario btn-bloque" href="app.html#registro?tipo=gerente&amp;plan=CORPORATIVO">Elegir Plan Corporativo</a>
+          </article>
+        </div>
+
+        <p class="lp-planes-nota lp-aparece">
+          <strong>Prueba Guiada (1 mes gratuito sujeto a aprobación):</strong> ¿Quieres evaluar ConstruTrack en una obra piloto antes de elegir tu plan?
+          <a href="app.html#registro?tipo=gerente&amp;plan=PRUEBA_GUIADA"><strong>Solicita tu Prueba Guiada aquí</strong></a>.
+          Además, con nuestro <strong>Programa de Referidos B2B</strong> obtienes <strong>1 mes gratis</strong> por cada empresa colega que actives.
+        </p>
+      </div>
+    </section>
+
+    <!-- RESULTADOS E INDICADORES EN VIVO (SIN MENCIONES TÉCNICAS) -->
+    <section class="lp-seccion" id="resultados" aria-labelledby="t-obras">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-aparece">
+          <p class="lp-antetitulo">Impacto Operativo en Vivo</p>
+          <h2 id="t-obras">Resultados medibles en cada frente de trabajo</h2>
+          <p>Visibilidad inmediata sobre la operación diaria de las empresas y proyectos gestionados en ConstruTrack.</p>
+        </header>
+        <div id="cifras" class="lp-cifras-grid" aria-live="polite"></div>
+        <h3 class="lp-subtitulo-obras" id="titulo-obras" hidden>Proyectos destacados en ejecución</h3>
+        <div id="lista-obras" class="lp-obras-grid" aria-live="polite">
+          <p class="lp-cargando"><span class="girando"></span> Actualizando indicadores operativos…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTRO DE DESCARGAS MULTIPLATAFORMA -->
+    <section class="lp-seccion lp-seccion-suave" id="descargas" aria-labelledby="t-descargas">
+      <div class="lp-contenedor">
+        <header class="lp-encabezado lp-aparece">
+          <p class="lp-antetitulo">Aplicaciones Oficiales · Versión 3.1.0</p>
+          <h2 id="t-descargas">Descarga o instala ConstruTrack en todos tus dispositivos</h2>
+          <p>Dirige proyectos desde tu computadora de escritorio en oficina y coordina la marcación fotográfica con GPS de tus cuadrillas en campo desde cualquier teléfono móvil.</p>
+        </header>
+
+        <div class="lp-descargas-grid lp-aparece">
+          <article class="lp-descarga-card" data-plataforma-card="windows">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">💻</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu equipo</span>
+              </div>
+              <span class="lp-plan-etiqueta">Escritorio Windows 10 / 11</span>
+              <h3>ConstruTrack para PC (.exe)</h3>
+              <p class="lp-descarga-desc">Ejecutable nativo ultraligero para gerencia, administración y supervisión en oficina.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Crea automáticamente tu ícono en <strong>Escritorio y Menú Inicio</strong></li>
+                <li><span>✓</span> Abre en <strong>ventana propia</strong> sin pestañas del navegador</li>
+                <li><span>✓</span> Exportación directa de planillas <strong>Excel (.xlsx) con fotos</strong></li>
+                <li><span>✓</span> Compatible con Windows 10 y 11 (64 y 32 bits · 32 KB)</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <a class="btn btn-primario btn-bloque" href="descargas/ConstruTrack_PC.exe" download="ConstruTrack_PC.exe">💻 Descargar para Windows (.exe)</a>
+              <span class="lp-descarga-meta">ConstruTrack_PC.exe · v3.1.0 · AteStackDev</span>
+            </div>
+          </article>
+
+          <article class="lp-descarga-card" data-plataforma-card="web">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">🌐</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu equipo</span>
+              </div>
+              <span class="lp-plan-etiqueta lp-etiqueta-destacada">Instalación Web Instantánea</span>
+              <h3>Web App en 1 Clic (PWA)</h3>
+              <p class="lp-descarga-desc">Instala ConstruTrack directamente desde tu navegador como una aplicación independiente en 2 segundos.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Funciona en <strong>Windows, macOS, Linux, Chromebook y Móvil</strong></li>
+                <li><span>✓</span> Se ancla a tu <strong>Barra de Tareas o Dock</strong> con su ícono oficial</li>
+                <li><span>✓</span> Actualizaciones automáticas al instante sin reinstalar</li>
+                <li><span>✓</span> Accesos rápidos a Asistencia, Supervisión y Suscripción</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <button class="btn btn-primario btn-bloque" type="button" data-instalar-pwa>🌐 Instalar Web App ahora</button>
+              <span class="lp-descarga-meta">Chrome · Edge · Safari · Brave · v3.1.0</span>
+            </div>
+          </article>
+
+          <article class="lp-descarga-card" data-plataforma-card="android">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">📱</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu teléfono</span>
+              </div>
+              <span class="lp-plan-etiqueta">Android 8.0 o superior</span>
+              <h3>Aplicación Android (.apk)</h3>
+              <p class="lp-descarga-desc">Paquete nativo firmado por AteStackDev para personal en obra, supervisores y residentes.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> <strong>Cámara GPS en vivo</strong> y validación dentro del radio de obra</li>
+                <li><span>✓</span> Escáner de <strong>código QR dinámico</strong> e inicio con huella</li>
+                <li><span>✓</span> Notificaciones operativas y respaldo de marcación sin señal</li>
+                <li><span>✓</span> Paquete firmado con esquema de seguridad Android V2 + V3</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <a class="btn btn-secundario btn-bloque" data-descargar-apk href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK Android</a>
+              <span class="lp-descarga-meta">ConstruTrack.apk · v3.1.0 · Build 310</span>
+            </div>
+          </article>
+
+          <article class="lp-descarga-card" data-plataforma-card="ios">
+            <div>
+              <div class="lp-descarga-top">
+                <span class="lp-descarga-icono" aria-hidden="true">🍏</span>
+                <span class="lp-descarga-badge" data-badge-recomendado hidden>★ Recomendado para tu iPhone</span>
+              </div>
+              <span class="lp-plan-etiqueta">iPhone y iPad · iOS 15+</span>
+              <h3>ConstruTrack para iOS</h3>
+              <p class="lp-descarga-desc">Experiencia nativa a pantalla completa en dispositivos Apple sin depender de tiendas externas.</p>
+              <ul class="lp-plan-lista">
+                <li><span>✓</span> Acceso biométrico rápido con <strong>Face ID y Touch ID</strong></li>
+                <li><span>✓</span> Fotografía verificada con ubicación GPS puntual en obra</li>
+                <li><span>✓</span> Ícono oficial en tu pantalla de inicio en 2 toques desde Safari</li>
+                <li><span>✓</span> Compatible con iPhone y iPad desde iOS 15 en adelante</li>
+              </ul>
+            </div>
+            <div class="lp-descarga-pie">
+              <button class="btn btn-secundario btn-bloque" type="button" data-instalar-ios>🍏 Instalar en iPhone / iPad</button>
+              <span class="lp-descarga-meta">Safari iOS / iPadOS · v3.1.0</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACTO COMERCIAL ATESTACKDEV -->
+    <section class="lp-cta-corporativo" id="contacto" aria-labelledby="t-contacto">
+      <div class="lp-contenedor lp-cta-grid lp-aparece">
+        <div>
+          <p class="lp-antetitulo lp-antetitulo-claro">Lleva tu operación al siguiente nivel</p>
+          <h2 id="t-contacto">Moderniza hoy el control de personal y proyectos de tu constructora</h2>
+          <p>
+            ConstruTrack es una solución empresarial creada por <strong>AteStackDev</strong> para compañías que exigen
+            puntualidad comprobable, orden administrativo y respaldo total en cada obra.
+          </p>
+          <div class="lp-contacto-datos">
+            <a class="lp-tarjeta-contacto" href="mailto:atestackdev@gmail.com">
+              <span class="lp-contacto-icono">✉</span>
+              <div>
+                <strong>Atención comercial y soporte</strong>
+                <span>atestackdev@gmail.com</span>
+              </div>
+            </a>
+            <div class="lp-tarjeta-contacto">
+              <span class="lp-contacto-icono">★</span>
+              <div>
+                <strong>Creado por</strong>
+                <span>AteStackDev</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="lp-cta-panel-accion">
+          <h3>Empieza a usar ConstruTrack hoy</h3>
+          <p>Activa el espacio privado de tu empresa en minutos o descarga la aplicación en Windows PC, Web, iPhone (iOS) y Android.</p>
+          <a class="btn btn-primario btn-grande btn-bloque" href="app.html#registro?tipo=gerente">Registrar mi empresa</a>
+          <a class="btn btn-secundario btn-grande btn-bloque" href="app.html#login">Iniciar sesión</a>
+          <a class="btn btn-contorno btn-bloque" href="descargas/ConstruTrack_PC.exe" download="ConstruTrack_PC.exe">💻 Descargar para Windows PC (.exe v3.1.0)</a>
+          <button class="btn btn-contorno btn-bloque" type="button" data-instalar-pwa>🌐 Instalar Web App en 1 clic (PWA v3.1.0)</button>
+          <button class="btn btn-contorno btn-bloque" type="button" data-instalar-ios>🍏 Instalar en iPhone / iPad (iOS v3.1.0)</button>
+          <a class="btn btn-contorno btn-bloque" data-descargar-apk href="descargas/ConstruTrack.apk" download="ConstruTrack.apk">📱 Descargar APK para Android (v3.1.0)</a>
+          <a class="btn btn-contorno btn-bloque" href="mailto:atestackdev@gmail.com?subject=Informaci%C3%B3n%20Comercial%20ConstruTrack">Escribir a AteStackDev</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-pie">
+    <div class="lp-contenedor lp-pie-rejilla">
+      <div class="lp-pie-marca">
+        <a class="marca" href="index.html"><img src="img/logo.svg" width="32" height="32" alt="">ConstruTrack</a>
+        <p>Solución empresarial para el control de asistencia en obra con evidencia fotográfica, supervisión de cuadrillas, custodia de equipos y reportes ejecutivos.</p>
+        <p class="lp-firma-destacada">Creado por <strong>AteStackDev</strong> · <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></p>
+      </div>
+      <nav aria-labelledby="pie-producto">
+        <h2 id="pie-producto">Soluciones</h2>
+        <ul>
+          <li><a href="#producto">El Producto</a></li>
+          <li><a href="#soluciones">Módulos operativos</a></li>
+          <li><a href="#tutorial">Cómo funciona</a></li>
+          <li><a href="#planes">Planes y precios</a></li>
+          <li><a href="#descargas">Descargar aplicaciones</a></li>
+          <li><a href="#perfiles">Perfiles de uso</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="pie-cuenta">
+        <h2 id="pie-cuenta">Plataforma</h2>
+        <ul>
+          <li><a href="app.html#login">Iniciar sesión</a></li>
+          <li><a href="app.html#registro?tipo=gerente">Registrar mi empresa</a></li>
+          <li><a href="app.html#registro?tipo=unirme">Unirme a mi equipo</a></li>
+          <li><button type="button" class="lp-btn-legal" data-abrir-legal="terminos">Términos y privacidad</button></li>
+          <li><button type="button" class="lp-btn-legal" data-abrir-legal="licencias">Licencias y derechos de autor</button></li>
+        </ul>
+      </nav>
+      <div>
+        <h2 id="pie-contacto">Contacto</h2>
+        <ul aria-labelledby="pie-contacto">
+          <li><strong>Creado por:</strong> AteStackDev</li>
+          <li><strong>Correo:</strong> <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></li>
+          <li><strong>Sector:</strong> Construcción, ingeniería y operaciones en campo</li>
+        </ul>
+      </div>
+    </div>
+    <div class="lp-contenedor lp-pie-final">
+      <span>© 2026 ConstruTrack v3.1.0 · Obra original creada por <strong>AteStackDev</strong>. Todos los derechos reservados. Cartografía © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">OpenStreetMap contributors</a> (ODbL).</span>
+      <span><button type="button" class="lp-btn-legal lp-btn-legal-acento" data-abrir-legal="terminos">Términos, Privacidad y Licencias</button> · Contacto: <a href="mailto:atestackdev@gmail.com">atestackdev@gmail.com</a></span>
+    </div>
+  </footer>
+
+  <script src="js/config.js?v=3.1.0"></script>
+  <script src="js/ui.js?v=3.1.0"></script>
+  <script src="js/api.js?v=3.1.0"></script>
+  <script src="js/tutorial.js?v=3.1.0"></script>
+  <script src="js/legal.js?v=3.1.0"></script>
+  <script src="js/chatbot.js?v=3.1.0"></script>
+  <script src="js/portada.js?v=3.1.0"></script>
+</body>
+</html>
